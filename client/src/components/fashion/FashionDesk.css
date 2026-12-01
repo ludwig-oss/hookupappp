@@ -255,9 +255,44 @@
 .fashion-tryon-canvas {
   max-width: 100%;
   max-height: 100%;
+  touch-action: none;
+  cursor: grab;
 }
 
-.fashion-fit-badge {
+.fashion-stylist-read {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 8px 0 4px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(245, 158, 11, 0.08);
+  color: #f3e6d0;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.fashion-stylist-read strong {
+  color: #f6d48a;
+  font-size: 13px;
+}
+
+.fashion-stylist-read.is-best {
+  background: rgba(245, 158, 11, 0.18);
+}
+
+.fashion-stylist-read p {
+  margin: 0;
+}
+
+.fashion-best-line {
+  margin: 0 0 10px;
+  color: #f6d48a;
+  font-size: 14px;
+}
+
+.fashion-fit-badge,
+.fashion-fit-turn {
   position: absolute;
   top: 10px;
   left: 10px;
@@ -270,6 +305,11 @@
   border: 1px solid rgba(245, 158, 11, 0.5);
   border-radius: 999px;
   padding: 4px 8px;
+}
+
+.fashion-fit-turn {
+  left: auto;
+  right: 10px;
 }
 
 .fashion-card-copy {

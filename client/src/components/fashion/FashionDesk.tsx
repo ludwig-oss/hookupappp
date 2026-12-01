@@ -1,4 +1,4 @@
-import { useContext, useEffect, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { AuthContext } from '../../context/AuthContext';
 import { profileAPI } from '../../api/profile';
 import PhotoVerificationModal from '../PhotoVerificationModal';
@@ -15,6 +15,7 @@ import { checkFaceInPhoto } from '../../lib/fashionFaceCheck';
 import { prepareAndUploadFile } from '../../lib/uploadMedia';
 import { restoredRecordsForEmail } from '../../lib/googleAuthSession';
 import OutfitOptionCard from './OutfitOptionCard';
+import type { StylistRead } from '../../lib/stylistPick';
 import { wardrobeAudience } from '../../data/wardrobeCatalog';
 import './FashionDesk.css';
 
@@ -60,6 +61,11 @@ export default function FashionDesk({
 }) {
   const { user, updateUser } = useContext(AuthContext);
   const attire = wardrobeAudience((user as { gender?: string } | null)?.gender);
+  const [scores, setScores] = useState<Partial<Record<'A' | 'B', number>>>({});
+  const onScore = useCallback((label: 'A' | 'B', read: StylistRead) => {
+    setScores((prev) => (prev[label] === read.outfit ? prev : { ...prev, [label]: read.outfit }));
+  }, []);
+  const best = scores.A != null && scores.B != null ? (scores.A >= scores.B ? 'A' : 'B') : null;
   const [showSelfie, setShowSelfie] = useState(false);
   const selfieDue = Boolean(user?.id) && !user?.photoVerifiedAt;
   const selfieLocked = Boolean(user?.photoLock?.locked) && selfieDue;
@@ -464,10 +470,17 @@ export default function FashionDesk({
       )}
 
       {tab === 'closet' && (
-        <div className="fashion-pair">
-          <OutfitOptionCard label="A" seed={1} avatarUrl={faceUrl} personUrl={bodyUrl || faceUrl} audience={attire} />
-          <OutfitOptionCard label="B" seed={419} avatarUrl={faceUrl} personUrl={bodyUrl || faceUrl} audience={attire} />
-        </div>
+        <>
+          {best ? (
+            <p className="fashion-best-line">
+              Option {best} is the one I would send a client out in, at {Math.max(scores.A || 0, scores.B || 0)}%. The shoe percentage is scored on its own, the last thing a stylist checks.
+            </p>
+          ) : null}
+          <div className="fashion-pair">
+            <OutfitOptionCard label="A" seed={1} avatarUrl={faceUrl} personUrl={bodyUrl || faceUrl} audience={attire} winner={best === 'A'} onScore={onScore} />
+            <OutfitOptionCard label="B" seed={419} avatarUrl={faceUrl} personUrl={bodyUrl || faceUrl} audience={attire} winner={best === 'B'} onScore={onScore} />
+          </div>
+        </>
       )}
 
       {tab !== 'closet' && (

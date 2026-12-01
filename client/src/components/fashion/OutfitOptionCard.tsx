@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { fashionAPI, type RackPiece } from '../../api/fashion';
 import { catalogFor, pieceMatchesAudience, type WardrobeAudience, type WardrobePiece } from '../../data/wardrobeCatalog';
 import BodyFitCanvas from './BodyFitCanvas';
+import { readOutfit, type StylistRead } from '../../lib/stylistPick';
 
 type PieceSlot = 'tops' | 'bottoms' | 'shoes';
 type Mode = 'clothes' | 'body';
@@ -313,6 +314,7 @@ export default function OutfitOptionCard({
   personUrl,
   winner,
   audience = null,
+  onScore,
 }: {
   label: 'A' | 'B';
   seed: number;
@@ -320,6 +322,7 @@ export default function OutfitOptionCard({
   personUrl?: string | null;
   winner?: boolean;
   audience?: WardrobeAudience | null;
+  onScore?: (label: 'A' | 'B', read: StylistRead) => void;
 }) {
   const saved = useMemo(() => catalogFor(audience), [audience]);
   const [lists, setLists] = useState(saved);
@@ -658,9 +661,27 @@ export default function OutfitOptionCard({
   }, [bottoms, bottomIndex, label, shoes, shoeIndex, tops, topIndex]);
 
   const worn = useMemo(() => {
-    const rows = dressOn && dress ? [dress] : [top, bottom, shoe];
+    const rows = dressOn && dress ? [dress, shoe] : [top, bottom, shoe];
     return rows.filter((item): item is WardrobePiece => Boolean(item));
   }, [bottom, dress, dressOn, shoe, top]);
+
+  const stylist = useMemo(() => {
+    const pieces = dressOn && dress
+      ? [
+          { title: dress.title, slot: 'dress' as const },
+          ...(shoe ? [{ title: shoe.title, slot: 'shoes' as const }] : []),
+        ]
+      : [
+          ...(top ? [{ title: top.title, slot: 'top' as const }] : []),
+          ...(bottom ? [{ title: bottom.title, slot: 'bottom' as const }] : []),
+          ...(shoe ? [{ title: shoe.title, slot: 'shoes' as const }] : []),
+        ];
+    return pieces.length ? readOutfit(pieces) : null;
+  }, [bottom, dress, dressOn, shoe, top]);
+
+  useEffect(() => {
+    if (stylist) onScore?.(label, stylist);
+  }, [label, onScore, stylist]);
 
   const paint = (color: string) => {
     setHue(color);
@@ -742,6 +763,10 @@ export default function OutfitOptionCard({
             shoeUrl={shoe?.imageUrl}
             dressUrl={dressOn && dress ? dress.imageUrl : null}
             faceUrl={localPerson || avatarUrl}
+            topTitle={!dressOn || !dress ? top?.title : null}
+            bottomTitle={!dressOn || !dress ? bottom?.title : null}
+            shoeTitle={shoe?.title}
+            dressTitle={dressOn && dress ? dress.title : null}
           />
           {mode === 'clothes' ? (
             <div className="fashion-fit-rail">
@@ -828,6 +853,15 @@ export default function OutfitOptionCard({
         </div>
         {note ? <p className="fashion-fresh">{note}</p> : null}
         <h3>{worn.map((item) => item.title).join(' + ')}</h3>
+        {stylist ? (
+          <div className={`fashion-stylist-read${winner ? ' is-best' : ''}`}>
+            {winner ? <strong>Stylist’s pick · {stylist.outfit}%</strong> : <strong>Stylist edit · {stylist.outfit}%</strong>}
+            <span>
+              Shoes {stylist.shoes}% — {stylist.shoeLine}
+            </span>
+            <p>{stylist.line}</p>
+          </div>
+        ) : null}
         <ul>
           {worn.map((item) => (
             <li key={item.id}>

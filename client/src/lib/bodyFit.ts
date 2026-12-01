@@ -9,6 +9,10 @@ export type BodyFitPieces = {
   shoeUrl?: string | null;
   dressUrl?: string | null;
   faceUrl?: string | null;
+  topTitle?: string | null;
+  bottomTitle?: string | null;
+  shoeTitle?: string | null;
+  dressTitle?: string | null;
 };
 
 const W = 640;

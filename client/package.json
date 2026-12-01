@@ -21,10 +21,12 @@
     "@simplewebauthn/browser": "^10.0.0",
     "@stripe/react-stripe-js": "^2.4.0",
     "@stripe/stripe-js": "^2.4.0",
+    "@types/three": "^0.170.0",
     "axios": "^1.6.2",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
-    "react-router-dom": "^6.21.1"
+    "react-router-dom": "^6.21.1",
+    "three": "^0.170.0"
   },
   "devDependencies": {
     "@types/react": "^18.2.45",

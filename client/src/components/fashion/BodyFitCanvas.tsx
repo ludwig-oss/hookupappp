@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { paintBodyFit, type BodyBuild, type BodyFitPieces } from '../../lib/bodyFit';
+import { loadFitCuts, type BodyBuild, type BodyFitPieces } from '../../lib/bodyFit';
+import { createBodyView } from '../../lib/bodyView3d';
 
 export default function BodyFitCanvas({
   build,
@@ -9,28 +10,36 @@ export default function BodyFitCanvas({
   dressUrl,
   faceUrl,
 }: BodyFitPieces & { build: BodyBuild }) {
-  const ref = useRef<HTMLCanvasElement>(null);
+  const hostRef = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(true);
   const who = build === 'female' ? 'Female' : 'Male';
 
   useEffect(() => {
-    const canvas = ref.current;
-    if (!canvas) return;
+    const host = hostRef.current;
+    if (!host) return;
     const ac = new AbortController();
+    const view = createBodyView(host, build);
     setBusy(true);
-    paintBodyFit(canvas, build, { topUrl, bottomUrl, shoeUrl, dressUrl, faceUrl }, ac.signal)
+    view.ready
+      .then(() => loadFitCuts({ topUrl, bottomUrl, shoeUrl, dressUrl, faceUrl }, ac.signal))
+      .then((cuts) => {
+        if (ac.signal.aborted) return;
+        view.dress(cuts);
+      })
       .catch(() => undefined)
       .finally(() => {
         if (!ac.signal.aborted) setBusy(false);
       });
-    return () => ac.abort();
+    return () => {
+      ac.abort();
+      view.dispose();
+    };
   }, [bottomUrl, build, dressUrl, faceUrl, shoeUrl, topUrl]);
 
   return (
-    <div className="fashion-fit-stage">
-      <canvas ref={ref} className="fashion-tryon-canvas" aria-label={`${who} body wearing this outfit`} />
-      <span className="fashion-fit-badge">{who} fit</span>
-      {busy ? <p className="fashion-fitting">Fitting the clothes on the {who.toLowerCase()} model…</p> : null}
+    <div className="fashion-fit-stage" ref={hostRef}>
+      <span className="fashion-fit-badge">{who} model</span>
+      {busy ? <p className="fashion-fitting">Dressing the {who.toLowerCase()} 3D model…</p> : null}
     </div>
   );
 }

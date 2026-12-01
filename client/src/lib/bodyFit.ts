@@ -426,6 +426,22 @@ async function loadCut(url: string | null | undefined, signal?: AbortSignal): Pr
   }
 }
 
+/** Cut the current pieces out of their product photos so they can be projected onto a 3D mannequin. */
+export async function loadFitCuts(
+  pieces: BodyFitPieces,
+  signal?: AbortSignal
+): Promise<{ top: Cut | null; bottom: Cut | null; shoes: Cut | null; dress: Cut | null; face: Cut | null }> {
+  const dressOn = Boolean(pieces.dressUrl);
+  const [top, bottom, shoes, dress, face] = await Promise.all([
+    dressOn ? Promise.resolve(null) : loadCut(pieces.topUrl, signal),
+    dressOn ? Promise.resolve(null) : loadCut(pieces.bottomUrl, signal),
+    loadCut(pieces.shoeUrl, signal),
+    dressOn ? loadCut(pieces.dressUrl, signal) : Promise.resolve(null),
+    loadCut(pieces.faceUrl, signal),
+  ]);
+  return { top, bottom, shoes, dress, face };
+}
+
 /** Draw the current pieces on a male or female mannequin. No remote try-on queue. */
 export async function paintBodyFit(
   canvas: HTMLCanvasElement,

@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import axios from 'axios';
-import { API_BASE } from '../../api/config';
 import { fashionAPI, type RackPiece } from '../../api/fashion';
 import { catalogFor, pieceMatchesAudience, type WardrobeAudience, type WardrobePiece } from '../../data/wardrobeCatalog';
-import { freeVirtualTryOn } from '../../lib/freeTryOn';
+import BodyFitCanvas from './BodyFitCanvas';
 
 type PieceSlot = 'tops' | 'bottoms' | 'shoes';
 type Mode = 'clothes' | 'body';
@@ -241,11 +239,6 @@ function seekToken(value: string) {
   return value.trim().toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40);
 }
 
-function shoesInPhoto(item: WardrobePiece) {
-  if (item.slot !== 'bottoms' || /bootcut|boot-cut/i.test(item.title)) return false;
-  return /\b(worn|wearing|outfit|lookbook|ootd|styled|person|feet|foot|sneakers?|trainers?|shoes)\b|full[- ]?length|on[- ]?body/i.test(`${item.title} ${item.imageUrl}`);
-}
-
 function mergeSlot(online: WardrobePiece[], saved: WardrobePiece[]) {
   const seen = new Set<string>();
   const titles = new Set<string>();
@@ -261,26 +254,9 @@ function mergeSlot(online: WardrobePiece[], saved: WardrobePiece[]) {
   return out;
 }
 
-async function asBlob(source: string | Blob): Promise<Blob> {
-  if (source instanceof Blob) return source;
-  try {
-    const direct = await fetch(source);
-    if (direct.ok) return await direct.blob();
-  } catch {
-    /* Store hosts that block the browser fall through to our image proxy. */
-  }
-  const response = await axios.get(`${API_BASE}/api/fashion/garment-image`, {
-    params: { url: source },
-    responseType: 'blob',
-    timeout: 20000,
-  });
-  return response.data as Blob;
-}
-
-function SlotRow({
+function FitControl({
   item,
-  tall,
-  whole,
+  label,
   picked,
   seekLabel,
   onPrev,
@@ -288,9 +264,8 @@ function SlotRow({
   onPick,
   onSeek,
 }: {
-  item: WardrobePiece;
-  tall?: boolean;
-  whole?: boolean;
+  item: WardrobePiece | null;
+  label: string;
   picked?: boolean;
   seekLabel?: string;
   onPrev: () => void;
@@ -298,37 +273,22 @@ function SlotRow({
   onPick: () => void;
   onSeek?: (value: string) => void;
 }) {
-  const [crop, setCrop] = useState(() => shoesInPhoto(item));
   const [draft, setDraft] = useState('');
-  const photoRef = useRef<HTMLImageElement>(null);
-  const applyCrop = (img: HTMLImageElement | null) => {
-    const portrait = Boolean(img && img.complete && img.naturalHeight > img.naturalWidth * 1.15);
-    setCrop(shoesInPhoto(item) || portrait);
-  };
-  useEffect(() => {
-    applyCrop(photoRef.current);
-  }, [item]);
-  const frame = whole ? 'is-whole' : item.slot === 'tops' ? 'is-top' : item.slot === 'bottoms' ? 'is-bottom' : item.slot === 'shoes' ? 'is-shoes' : 'is-dress';
   return (
-    <div className={`fashion-slot ${frame}${tall ? ' is-dress' : ''}${picked ? ' is-picked' : ''}${crop ? ' is-crop-shoes' : ''}`}>
-      <button type="button" className="fashion-slot-arrow" onClick={onPrev} aria-label={`Previous ${item.slot}`}>
-        {'<'}
-      </button>
-      <button type="button" className="fashion-slot-photo" onClick={onPick}>
-        <img
-          ref={photoRef}
-          src={item.imageUrl}
-          alt={item.title}
-          referrerPolicy="no-referrer"
-          onLoad={(event) => applyCrop(event.currentTarget)}
-        />
-      </button>
-      <button type="button" className="fashion-slot-arrow" onClick={onNext} aria-label={`Next ${item.slot}`}>
-        {'>'}
-      </button>
+    <div className={`fashion-fit-slot${picked ? ' is-picked' : ''}`}>
+      <div className="fashion-fit-slot-row">
+        <button type="button" onClick={onPrev} aria-label={`Previous ${label}`}>
+          {'<'}
+        </button>
+        <button type="button" className="fashion-fit-thumb" onClick={onPick}>
+          {item ? <img src={item.imageUrl} alt="" referrerPolicy="no-referrer" /> : <span>{label}</span>}
+        </button>
+        <button type="button" onClick={onNext} aria-label={`Next ${label}`}>
+          {'>'}
+        </button>
+      </div>
       {onSeek && seekLabel ? (
         <form
-          className="fashion-slot-seek"
           onSubmit={(event) => {
             event.preventDefault();
             onSeek(draft);
@@ -378,8 +338,6 @@ export default function OutfitOptionCard({
   const [dressOn, setDressOn] = useState(false);
   const [mode, setMode] = useState<Mode>('clothes');
   const [shop, setShop] = useState<WardrobePiece | null>(null);
-  const [fitting, setFitting] = useState(false);
-  const [tryOnUrl, setTryOnUrl] = useState<string | null>(null);
   const [note, setNote] = useState('');
   const [localPerson, setLocalPerson] = useState<string | null>(null);
   const listsRef = useRef(lists);
@@ -750,34 +708,12 @@ export default function OutfitOptionCard({
     const aim = STYLE_ORDER[(STYLE_ORDER.indexOf(styleAim) + 1) % STYLE_ORDER.length];
     applyStyle(lists, aim, salt);
     setMode('clothes');
-    setTryOnUrl(null);
     setNote('');
     void loadMore();
   };
 
-  const tryOn = async () => {
-    const garment = dressOn && dress ? dress : top;
-    const photo = localPerson || personUrl;
-    if (!garment) return;
-    if (!photo) {
-      setMode('body');
-      setNote('Upload your photo in this card, then try on.');
-      return;
-    }
+  const showOnBody = () => {
     setMode('body');
-    setFitting(true);
-    setNote('');
-    setTryOnUrl(null);
-    try {
-      const [person, cloth] = await Promise.all([asBlob(photo), asBlob(garment.imageUrl)]);
-      const url = await freeVirtualTryOn(person, cloth, `${garment.brand} ${garment.title}`);
-      setTryOnUrl(url);
-    } catch {
-      setTryOnUrl(null);
-      setNote('The public try-on queue is busy. Your clothes stay right here — try again in a moment.');
-    } finally {
-      setFitting(false);
-    }
   };
 
   return (
@@ -794,31 +730,34 @@ export default function OutfitOptionCard({
           <button type="button" className={mode === 'clothes' ? 'is-on' : ''} onClick={() => setMode('clothes')}>
             Clothes
           </button>
-          <button type="button" className={mode === 'body' ? 'is-on' : ''} onClick={() => void tryOn()}>
+          <button type="button" className={mode === 'body' ? 'is-on' : ''} onClick={showOnBody}>
             On Body
           </button>
         </div>
-        {mode === 'body' ? (
-          <div className="fashion-on-body">
-            {fitting ? <p className="fashion-fitting">Fitting garment onto your photo...</p> : null}
-            {tryOnUrl && !fitting ? <img className="fashion-tryon" src={tryOnUrl} alt="You wearing this outfit" /> : null}
-            {note && !fitting ? <p className="fashion-fitting">{note}</p> : null}
-          </div>
-        ) : (
-          <div className="fashion-stack">
-            {dressOn && dress ? (
-              <SlotRow
-                item={dress}
-                whole
-                onPrev={() => step('dresses', -1)}
-                onNext={() => step('dresses', 1)}
-                onPick={() => setShop(dress)}
-              />
-            ) : (
-              <>
-                {top ? (
-                  <SlotRow
+        <div className={`fashion-fit${mode === 'body' ? ' is-full' : ''}`}>
+          <BodyFitCanvas
+            build={audience === 'women' ? 'female' : 'male'}
+            topUrl={!dressOn || !dress ? top?.imageUrl : null}
+            bottomUrl={!dressOn || !dress ? bottom?.imageUrl : null}
+            shoeUrl={shoe?.imageUrl}
+            dressUrl={dressOn && dress ? dress.imageUrl : null}
+            faceUrl={localPerson || avatarUrl}
+          />
+          {mode === 'clothes' ? (
+            <div className="fashion-fit-rail">
+              {dressOn && dress ? (
+                <FitControl
+                  item={dress}
+                  label="Dress"
+                  onPrev={() => step('dresses', -1)}
+                  onNext={() => step('dresses', 1)}
+                  onPick={() => setShop(dress)}
+                />
+              ) : (
+                <>
+                  <FitControl
                     item={top}
+                    label="Top"
                     picked={focus === 'tops'}
                     seekLabel="Search tops"
                     onSeek={(value) => runSeek('tops', value)}
@@ -832,10 +771,9 @@ export default function OutfitOptionCard({
                     }}
                     onPick={() => setFocus('tops')}
                   />
-                ) : null}
-                {bottom ? (
-                  <SlotRow
+                  <FitControl
                     item={bottom}
+                    label="Trousers"
                     picked={focus === 'bottoms'}
                     seekLabel="Search trousers"
                     onSeek={(value) => runSeek('bottoms', value)}
@@ -849,19 +787,11 @@ export default function OutfitOptionCard({
                     }}
                     onPick={() => setFocus('bottoms')}
                   />
-                ) : (
-                  <div className="fashion-slot is-bottom">
-                    <p className="fashion-slot-wait">Trousers</p>
-                    <form className="fashion-slot-seek" onSubmit={(event) => { event.preventDefault(); runSeek('bottoms', (event.currentTarget.elements.namedItem('q') as HTMLInputElement).value); }}>
-                      <input name="q" placeholder="Search trousers" aria-label="Search trousers" />
-                    </form>
-                  </div>
-                )}
-              </>
-            )}
-            {shoe && !(dressOn && dress) ? (
-              <SlotRow
+                </>
+              )}
+              <FitControl
                 item={shoe}
+                label="Shoes"
                 picked={focus === 'shoes'}
                 seekLabel="Search shoes"
                 onSeek={(value) => runSeek('shoes', value)}
@@ -875,16 +805,9 @@ export default function OutfitOptionCard({
                 }}
                 onPick={() => setFocus('shoes')}
               />
-            ) : dressOn && dress ? null : (
-              <div className="fashion-slot is-shoes">
-                <p className="fashion-slot-wait">Shoes</p>
-                <form className="fashion-slot-seek" onSubmit={(event) => { event.preventDefault(); runSeek('shoes', (event.currentTarget.elements.namedItem('q') as HTMLInputElement).value); }}>
-                  <input name="q" placeholder="Search shoes" aria-label="Search shoes" />
-                </form>
-              </div>
-            )}
-          </div>
-        )}
+            </div>
+          ) : null}
+        </div>
       </div>
       <div className="fashion-card-copy">
         <div className="fashion-opt">Option {label}</div>
@@ -956,7 +879,7 @@ export default function OutfitOptionCard({
             {dressOn ? 'Separates' : allowDress ? 'Dress' : 'Overall'}
           </button>
         ) : null}
-        <button type="button" onClick={() => void tryOn()} disabled={fitting}>
+        <button type="button" onClick={showOnBody}>
           Try On
         </button>
         <label className="fashion-photo-pick">

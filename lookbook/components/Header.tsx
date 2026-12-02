@@ -58,11 +58,11 @@ export function Header({
 
   return (
     <header className="shrink-0 bg-white">
-      <div className="flex items-end justify-between gap-4 px-5 py-4 sm:px-7">
-        <h1 className="font-display text-[28px] font-bold leading-none tracking-[0.14em] sm:text-[36px]">LOOKBOOK FASHION</h1>
-        <div className="mb-1 flex shrink-0 items-center gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+        <h1 className="font-semibold">LOOKBOOK FASHION</h1>
+        <div className="flex flex-wrap items-center gap-3">
           <div ref={brandBox} className="relative">
-            <label className="flex items-center gap-2 text-[10px] font-semibold tracking-[0.16em]">
+            <label className="flex items-center gap-2 font-medium">
               BRAND
               <input
                 value={open ? query : showingShuffle ? "" : brand}
@@ -76,24 +76,24 @@ export function Header({
                   setQuery(event.target.value);
                   setOpen(true);
                 }}
-                className="w-44 border border-black bg-white px-2 py-1 text-[10px] font-semibold tracking-[0.06em] outline-none"
+                className="w-44 border border-black bg-white px-3 py-2 font-medium outline-none focus:outline focus:outline-1 focus:outline-match"
               />
             </label>
             {open ? (
               <ul className="absolute right-0 z-30 mt-1 max-h-52 w-56 overflow-y-auto border border-black bg-white text-left" role="listbox">
                 <li>
-                  <button type="button" onClick={() => chooseBrand(SHUFFLE_LABEL)} className="block w-full px-2 py-1.5 text-left text-[10px] font-semibold tracking-[0.08em] hover:bg-black hover:text-white">
+                  <button type="button" onClick={() => chooseBrand(SHUFFLE_LABEL)} className="block w-full px-3 py-2 text-left font-medium hover:bg-black hover:text-white">
                     {SHUFFLE_LABEL}
                   </button>
                 </li>
                 {matches.map((name) => (
                   <li key={name}>
-                    <button type="button" onClick={() => chooseBrand(name)} className="block w-full px-2 py-1.5 text-left text-[10px] tracking-[0.08em] hover:bg-black hover:text-white">
+                    <button type="button" onClick={() => chooseBrand(name)} className="block w-full px-3 py-2 text-left hover:bg-black hover:text-white">
                       {name}
                     </button>
                   </li>
                 ))}
-                {matches.length === 0 ? <li className="px-2 py-2 text-[10px] tracking-[0.08em]">No house by that name</li> : null}
+                {matches.length === 0 ? <li className="px-3 py-2">No house by that name</li> : null}
               </ul>
             ) : null}
           </div>
@@ -105,25 +105,23 @@ export function Header({
                 .catch(() => setStatus("The new batch did not arrive."));
             }}
             disabled={pulling}
-            className="text-[10px] font-semibold tracking-[0.14em] disabled:opacity-60"
+            className="font-medium text-match disabled:opacity-60"
           >
             {pulling ? "FETCHING" : "FETCH NEW DESIGNER DROP"}
           </button>
-          <button type="button" onClick={onAdd} className="text-[10px] font-semibold tracking-[0.16em]">
+          <button type="button" onClick={onAdd} className="font-medium">
             + ADD GARMENT URL
           </button>
         </div>
       </div>
-      {status ? <p className="px-5 pb-2 text-[11px] leading-5 sm:px-7">{status}</p> : null}
-      <nav className="nav-scroll flex gap-7 overflow-x-auto bg-black px-5 py-3 sm:gap-9 sm:px-7" aria-label="Shop">
+      {status ? <p className="px-4 pb-3">{status}</p> : null}
+      <nav className="nav-scroll flex gap-4 overflow-x-auto bg-black px-4 py-3" aria-label="Shop">
         {LINKS.map((link) => (
           <button
             key={link}
             type="button"
             onClick={() => onNavigate(link)}
-            className={`shrink-0 text-[11px] font-medium tracking-[0.22em] text-white ${
-              active === link ? "underline decoration-white decoration-1 underline-offset-[6px]" : ""
-            }`}
+            className={`shrink-0 font-medium ${active === link ? "text-match" : "text-white"}`}
           >
             {link}
           </button>

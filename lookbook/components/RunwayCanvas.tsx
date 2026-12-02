@@ -24,9 +24,9 @@ export function RunwayCanvas({
 }) {
   return (
     <aside className="flex min-h-0 flex-col border-l border-black bg-white">
-      <div className="flex items-center justify-between gap-2 px-2 py-2">
-        <p className="text-[9px] font-semibold tracking-[0.16em]">RUNWAY LOOK</p>
-        <button type="button" onClick={() => onCutout(!cutout)} className="border border-black px-1.5 py-1 text-[8px] font-semibold tracking-[0.12em]" aria-pressed={cutout}>
+      <div className="flex items-center justify-between gap-2 px-3 py-3">
+        <p className="font-medium">RUNWAY LOOK</p>
+        <button type="button" onClick={() => onCutout(!cutout)} className="border border-black px-3 py-2 font-medium" aria-pressed={cutout}>
           {cutout ? "CUT OUT" : "MULTIPLY"}
         </button>
       </div>
@@ -37,7 +37,7 @@ export function RunwayCanvas({
         <Plate key={bag?.id ?? "bag"} garment={bag} cutout={false} start={0} end={1} className="absolute right-[2%] top-[18%] h-[34%] w-[28%]" onMiss={onMiss} />
         <Plate key={shoe?.id ?? "shoe"} garment={shoe} cutout={false} start={0} end={1} className="absolute bottom-[1%] left-[8%] h-[24%] w-[84%]" onMiss={onMiss} />
         {!top && !bottom && !shoe && !bag && !head ? (
-          <p className="absolute inset-0 flex items-center px-3 text-center text-[10px] tracking-[0.12em]">PULL CLOTHES, SHOES, OR BAGS</p>
+          <p className="absolute inset-0 flex items-center px-4 text-center">PULL CLOTHES, SHOES, OR BAGS</p>
         ) : null}
       </div>
     </aside>

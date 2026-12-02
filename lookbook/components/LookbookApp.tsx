@@ -572,8 +572,8 @@ export default function LookbookApp() {
           <div className="relative min-h-0 flex-1">
             {view === "mix" ? (
               <div className="grid h-full min-h-0 grid-cols-[minmax(0,1.15fr)_minmax(132px,0.85fr)]">
-                <div className="flex min-h-0 flex-col justify-center gap-1 overflow-y-auto px-1 py-2">
-                  {loadingFeed ? <p className="text-center text-[10px] tracking-[0.2em]">PULLING THE EDIT</p> : null}
+                <div className="flex min-h-0 flex-col justify-center gap-3 overflow-y-auto px-4 py-3">
+                  {loadingFeed ? <p className="text-center font-medium">PULLING THE EDIT</p> : null}
                   {shoeTab || bagTab || headTab ? null : (
                     <>
                       <CarouselRow label="TOPS" items={tops} selectedId={topId} emptyLabel="NO TOPS YET" onSelect={chooseTop} onBroken={(id) => skipBroken(id, tops, chooseTop)} onAdd={() => void pullLooks()} spinning={spinning || judging || Boolean(verdict)} />
@@ -603,52 +603,52 @@ export default function LookbookApp() {
             ) : null}
             {matched && clothingNav ? (
               <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center">
-                <div className="border-[3px] border-black bg-[#B967D3] px-8 py-3 font-display text-5xl font-bold tracking-[0.18em] text-white sm:px-12 sm:text-6xl" style={{ transform: "rotate(-12deg)" }}>
+                <div className="type-title border-[3px] border-black bg-match px-4 py-3 text-white" style={{ transform: "rotate(-12deg)" }}>
                   MATCH
                 </div>
               </div>
             ) : null}
           </div>
           {note && view !== "closet" ? (
-            <p className="mx-auto mb-2 max-w-xl px-4 text-center text-[11px] leading-5 tracking-[0.03em]">
-              <span className="inline-block border border-black bg-white px-4 py-2">{note}</span>
+            <p className="mx-auto mb-3 max-w-xl px-4 text-center">
+              <span className="inline-block border border-black bg-white px-3 py-2">{note}</span>
             </p>
           ) : null}
-          {carpetNote ? <p className="px-3 pb-1 text-center text-[10px] tracking-[0.08em]">{carpetNote}</p> : null}
+          {carpetNote ? <p className="px-4 pb-2 text-center">{carpetNote}</p> : null}
           {engineBadge || localBadge ? (
-            <p className="px-3 pb-1 text-center text-[9px] tracking-[0.04em] text-neutral-500">{engineBadge || localBadge}</p>
+            <p className="px-4 pb-2 text-center text-neutral-500">{engineBadge || localBadge}</p>
           ) : null}
-          <footer className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-black px-3 py-3">
+          <footer className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-black px-4 py-3">
             <div className="flex flex-wrap items-center gap-2">
-              <button type="button" onClick={dressMe} disabled={spinning} className="bevel px-3 py-2 text-[11px] disabled:opacity-60">
+              <button type="button" onClick={dressMe} disabled={spinning} className="bevel px-3 py-2 disabled:opacity-60">
                 {spinning ? "SPINNING" : "DRESS ME"}
               </button>
-              <button type="button" onClick={() => void judgeLook()} disabled={judging || spinning} className="bevel px-3 py-2 text-[11px] disabled:opacity-60">
+              <button type="button" onClick={() => void judgeLook()} disabled={judging || spinning} className="bevel px-3 py-2 disabled:opacity-60">
                 {judging ? "JUDGING" : "JUDGE THIS LOOK"}
               </button>
-              <button type="button" onClick={saveCarpet} className="bevel px-3 py-2 text-[10px]">
+              <button type="button" onClick={saveCarpet} className="bevel px-3 py-2">
                 SAVE RED CARPET LOOK
               </button>
-              <button type="button" onClick={shuffle} className="bg-black px-3 py-3 text-[11px] font-semibold tracking-[0.18em] text-white sm:px-4 sm:text-[12px] sm:tracking-[0.22em]">
+              <button type="button" onClick={shuffle} className="bg-black px-3 py-2 font-medium text-white">
                 SHUFFLE
               </button>
-              <button type="button" onClick={() => void styleMe()} disabled={styling} className="bg-black px-3 py-2 text-[10px] font-semibold tracking-[0.16em] text-white disabled:opacity-60">
+              <button type="button" onClick={() => void styleMe()} disabled={styling} className="bg-black px-3 py-2 font-medium text-white disabled:opacity-60">
                 {styling ? "STYLING" : "STYLE ME"}
               </button>
-              <button type="button" onClick={saveLook} className="border border-black px-3 py-2 text-[10px] font-semibold tracking-[0.14em]">
+              <button type="button" onClick={saveLook} className="border border-black px-3 py-2 font-medium">
                 SAVE
               </button>
             </div>
-            <button type="button" onClick={() => setNav("SHOES")} className="text-left text-[10px] font-semibold leading-4 tracking-[0.12em]">
+            <button type="button" onClick={() => setNav("SHOES")} className="text-left font-medium leading-5">
               OUTFIT {outfitPct}%
               <br />
               SHOES {shoesPct}%
             </button>
             <div className="flex flex-wrap items-center gap-2">
-              <button type="button" onClick={() => setView((current) => (current === "closet" ? "mix" : "closet"))} className="border border-black px-3 py-2 text-[10px] font-semibold tracking-[0.14em]">
+              <button type="button" onClick={() => setView((current) => (current === "closet" ? "mix" : "closet"))} className="border border-black px-3 py-2 font-medium">
                 {view === "closet" ? "MIX" : "CLOSET"}
               </button>
-              <button type="button" onClick={() => setView((current) => (current === "tryon" ? "mix" : "tryon"))} className="bg-black px-3 py-3 text-[11px] font-semibold tracking-[0.18em] text-white sm:px-4 sm:text-[12px] sm:tracking-[0.22em]">
+              <button type="button" onClick={() => setView((current) => (current === "tryon" ? "mix" : "tryon"))} className="bg-black px-3 py-2 font-medium text-white">
                 {view === "tryon" ? "MIX" : "TRY ON"}
               </button>
             </div>
@@ -678,8 +678,8 @@ function ClosetBoard({
   if (!saved.length) {
     return (
       <div className="flex h-full flex-col items-center justify-center px-8 text-center">
-        <p className="text-[12px] font-semibold tracking-[0.18em]">YOUR CLOSET IS EMPTY</p>
-        <p className="mt-3 max-w-sm text-[12px] leading-5">Save a look from the floor. It stays with this account on this browser, and the higher percentage is the one a stylist would send out.</p>
+        <p className="type-title">YOUR CLOSET IS EMPTY</p>
+        <p className="mt-3 max-w-sm">Save a look from the floor. It stays with this account on this browser, and the higher percentage is the one a stylist would send out.</p>
       </div>
     );
   }
@@ -687,7 +687,7 @@ function ClosetBoard({
   return (
     <div className="h-full overflow-y-auto px-4 py-4">
       {best ? (
-        <p className="mb-4 text-center text-[12px] leading-5 tracking-[0.04em]">
+        <p className="mb-4 text-center">
           This closet’s strongest look is {best.outfit}%. That is the one I would send a client out in.
         </p>
       ) : null}
@@ -698,11 +698,11 @@ function ClosetBoard({
           return (
             <button key={look.id} type="button" onClick={() => onWear(look)} className="border border-black p-3 text-left">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-[11px] font-semibold tracking-[0.14em]">OUTFIT {look.outfit}% · SHOES {look.shoes}%</p>
-                {look.id === bestId ? <span className="bg-[#B967D3] px-2 py-1 text-[9px] font-bold tracking-[0.14em] text-white">PICK</span> : null}
+                <p className="font-medium">OUTFIT {look.outfit}% · SHOES {look.shoes}%</p>
+                {look.id === bestId ? <span className="bg-match px-2 py-1 font-medium text-white">PICK</span> : null}
               </div>
-              <p className="mt-2 text-[11px] leading-5">{top?.name ?? "Top"} / {bottom?.name ?? "Bottom"}</p>
-              <p className="mt-1 text-[11px] leading-5 text-neutral-600">{look.note}</p>
+              <p className="type-title mt-2">{top?.name ?? "Top"} / {bottom?.name ?? "Bottom"}</p>
+              <p className="mt-2 text-neutral-600">{look.note}</p>
             </button>
           );
         })}

@@ -61,50 +61,48 @@ export function AddGarmentModal({
 
   return (
     <div className="absolute inset-0 z-40 flex items-center justify-center bg-white/80 p-4">
-      <div className="max-h-full w-full max-w-xl overflow-y-auto border-2 border-black bg-white p-5 sm:p-6">
-        <div className="flex items-start justify-between gap-4">
-          <h2 className="font-display text-2xl font-semibold tracking-[0.16em]">ADD GARMENT</h2>
-          <button type="button" onClick={onClose} className="text-[11px] tracking-[0.18em]">
+      <div className="max-h-full w-full max-w-xl overflow-y-auto border border-black bg-white p-4">
+        <div className="flex items-center justify-between gap-3">
+          <h2>ADD GARMENT</h2>
+          <button type="button" onClick={onClose} className="font-medium">
             CLOSE
           </button>
         </div>
 
-        <div className="mt-5 flex flex-wrap gap-2">
+        <div className="mt-4 flex flex-wrap gap-2">
           {CATEGORIES.map((item) => (
             <button
               key={item.id}
               type="button"
               onClick={() => setCategory(item.id)}
-              className={`border border-black px-3 py-2 text-[10px] tracking-[0.16em] ${
-                category === item.id ? "bg-black text-white" : "bg-white"
-              }`}
+              className={`border border-black px-3 py-2 font-medium ${category === item.id ? "bg-match text-white" : "bg-white"}`}
             >
               {item.label}
             </button>
           ))}
         </div>
 
-        <label className="mt-5 block text-[10px] tracking-[0.18em]">IMAGE URL</label>
+        <label className="mt-4 block font-medium">IMAGE URL</label>
         <input
           value={url}
           onChange={(event) => setUrl(event.target.value)}
           placeholder="https://"
-          className="mt-2 w-full border border-black px-3 py-2 text-sm outline-none"
+          className="mt-2 w-full border border-black px-3 py-2 outline-none focus:outline focus:outline-1 focus:outline-match"
         />
-        <label className="mt-3 block text-[10px] tracking-[0.18em]">NAME</label>
+        <label className="mt-3 block font-medium">NAME</label>
         <input
           value={name}
           onChange={(event) => setName(event.target.value)}
           placeholder="Optional"
-          className="mt-2 w-full border border-black px-3 py-2 text-sm outline-none"
+          className="mt-2 w-full border border-black px-3 py-2 outline-none focus:outline focus:outline-1 focus:outline-match"
         />
-        <button type="button" onClick={paste} className="mt-3 bg-black px-4 py-3 text-[11px] tracking-[0.18em] text-white">
+        <button type="button" onClick={paste} className="mt-3 bg-black px-4 py-2 font-medium text-white">
           ADD TO CAROUSEL
         </button>
 
-        <div className="my-5 h-px bg-black" />
+        <div className="my-4 h-px bg-black" />
 
-        <label className="block text-[10px] tracking-[0.18em]">SEARCH THE WEB</label>
+        <label className="block font-medium">SEARCH THE WEB</label>
         <div className="mt-2 flex gap-2">
           <input
             value={query}
@@ -113,17 +111,13 @@ export function AddGarmentModal({
               if (event.key === "Enter") void search();
             }}
             placeholder="prada shirt"
-            className="min-w-0 flex-1 border border-black px-3 py-2 text-sm outline-none"
+            className="min-w-0 flex-1 border border-black px-3 py-2 outline-none focus:outline focus:outline-1 focus:outline-match"
           />
-          <button
-            type="button"
-            onClick={() => void search()}
-            className="bg-black px-4 py-2 text-[11px] tracking-[0.16em] text-white"
-          >
+          <button type="button" onClick={() => void search()} className="bg-black px-4 py-2 font-medium text-white">
             {searching ? "..." : "SEARCH"}
           </button>
         </div>
-        {status ? <p className="mt-3 text-xs leading-5 tracking-wide">{status}</p> : null}
+        {status ? <p className="mt-3">{status}</p> : null}
         {hits.length ? (
           <div className="mt-4 grid grid-cols-3 gap-2">
             {hits.map((hit) => (
@@ -140,7 +134,7 @@ export function AddGarmentModal({
                 className="border border-black bg-white p-1 text-left"
               >
                 <img src={hit.image} alt="" className="h-24 w-full object-contain mix-blend-multiply" />
-                <span className="mt-1 block truncate text-[9px] tracking-[0.08em]">{hit.title.toUpperCase()}</span>
+                <span className="mt-2 block truncate">{hit.title.toUpperCase()}</span>
               </button>
             ))}
           </div>

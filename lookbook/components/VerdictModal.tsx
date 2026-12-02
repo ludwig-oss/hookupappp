@@ -28,17 +28,17 @@ export function VerdictModal({
           <p className={verdict.isMatch ? "verdict-banner verdict-yes" : "verdict-banner verdict-no"}>
             {verdict.isMatch ? "RED CARPET APPROVED!" : "MISMATCH! FASHION EMERGENCY"}
           </p>
-          <p className="mt-3 text-center text-sm font-bold">{verdict.verdictHeadline}</p>
-          <p className="mt-1 text-center text-xs">SCORE {verdict.score} / 10</p>
-          <p className="mt-3 text-xs leading-5">{verdict.stylistCritique}</p>
-          <p className="mt-3 border border-[#808080] bg-white p-2 text-xs leading-5">
-            <span className="font-bold">STYLING NOTE: </span>
+          <p className="type-title mt-3 text-center">{verdict.verdictHeadline}</p>
+          <p className="mt-2 text-center">SCORE {verdict.score} / 10</p>
+          <p className="mt-3">{verdict.stylistCritique}</p>
+          <p className="mt-3 border border-[#808080] bg-white p-3">
+            <span className="font-semibold">STYLING NOTE: </span>
             {verdict.stylingTip}
           </p>
-          <p className="mt-2 text-center text-[10px] tracking-[0.08em]">OUTFIT {verdict.outfit}% · SHOES {verdict.shoes}%</p>
-          {verdict.badge ? <p className="mt-2 text-center text-[9px] leading-4 text-neutral-600">{verdict.badge}</p> : null}
+          <p className="mt-3 text-center">OUTFIT {verdict.outfit}% · SHOES {verdict.shoes}%</p>
+          {verdict.badge ? <p className="mt-2 text-center text-neutral-600">{verdict.badge}</p> : null}
           <div className="mt-3 flex justify-end">
-            <button type="button" onClick={onClose} className="bevel px-4 py-1 text-xs">
+            <button type="button" onClick={onClose} className="bevel px-4 py-2">
               OK
             </button>
           </div>

@@ -40,9 +40,9 @@ export function CarouselRow({
 
   if (!garment) {
     return (
-      <section className="flex min-h-36 flex-col items-center justify-center gap-3 px-6 text-center">
-        <p className="text-[11px] font-medium tracking-[0.2em]">{emptyLabel}</p>
-        <button type="button" onClick={onAdd} className="text-[11px] tracking-[0.18em] underline underline-offset-4">
+      <section className="flex min-h-36 flex-col items-center justify-center gap-3 px-4 text-center">
+        <p className="font-medium">{emptyLabel}</p>
+        <button type="button" onClick={onAdd} className="font-medium text-match underline underline-offset-4">
           FETCH NEW DESIGNER DROP
         </button>
       </section>
@@ -60,7 +60,7 @@ export function CarouselRow({
         type="button"
         aria-label={`Previous ${label}`}
         onClick={() => step(-1)}
-        className="h-full text-3xl font-light leading-none"
+        className="h-full font-medium leading-none"
       >
         {"<"}
       </button>
@@ -78,7 +78,7 @@ export function CarouselRow({
         type="button"
         aria-label={`Next ${label}`}
         onClick={() => step(1)}
-        className="h-full text-3xl font-light leading-none"
+        className="h-full font-medium leading-none"
       >
         {">"}
       </button>
@@ -107,19 +107,19 @@ function GarmentSlide({
 
   return (
     <div className="text-center">
-      <div className="flex items-center justify-center gap-3">
-        <p className="text-[10px] font-medium tracking-[0.22em] text-neutral-500">{label}</p>
+      <div className="flex items-center justify-center gap-2">
+        <p className="font-medium text-neutral-500">{label}</p>
         <button
           type="button"
           aria-pressed={playing}
           onClick={() => onPlaying(!playing)}
-          className="border border-black px-2 py-1 text-[9px] font-semibold tracking-[0.14em]"
+          className="border border-black px-3 py-2 font-medium"
         >
           {playing ? "PAUSE" : "PLAY"}
         </button>
       </div>
       {broken ? (
-        <div className="mx-auto flex h-[24vh] max-h-56 min-h-28 items-center justify-center px-6 text-[11px] tracking-[0.14em]">
+        <div className="mx-auto flex h-[24vh] max-h-56 min-h-28 items-center justify-center px-4">
           THIS IMAGE DID NOT LOAD
         </div>
       ) : (
@@ -136,11 +136,11 @@ function GarmentSlide({
           className="mx-auto h-[24vh] max-h-56 min-h-28 w-auto max-w-full object-contain"
         />
       )}
-      <p className="mt-2">
-        <span className="inline-block border border-black px-2 py-0.5 text-[9px] font-semibold tracking-[0.16em]">{garment.designer.toUpperCase()}</span>
+      <p className="mt-3">
+        <span className="inline-block bg-match px-2 py-1 font-medium text-white">{garment.designer.toUpperCase()}</span>
       </p>
-      <p className="mt-1 text-[11px] font-semibold tracking-[0.14em]">{garment.name.toUpperCase()}</p>
-      <p className="mt-1 text-[10px] tracking-[0.18em] text-neutral-500">
+      <p className="type-title mt-2 font-semibold">{garment.name.toUpperCase()}</p>
+      <p className="mt-1 text-neutral-500">
         {String(index + 1).padStart(2, "0")} / {String(count).padStart(2, "0")}
       </p>
     </div>

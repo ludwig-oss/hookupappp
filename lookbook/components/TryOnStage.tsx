@@ -33,8 +33,8 @@ export function TryOnStage({
   onReplaceModel: (src: string) => void;
 }) {
   return (
-    <div className="relative flex h-full items-center justify-center px-3 py-2">
-      <label className="absolute right-3 top-3 z-30 cursor-pointer bg-black px-2 py-2 text-[9px] font-semibold tracking-[0.16em] text-white">
+    <div className="relative flex h-full items-center justify-center px-4 py-3">
+      <label className="absolute right-4 top-4 z-30 cursor-pointer bg-black px-3 py-2 font-medium text-white">
         REPLACE MODEL
         <input
           type="file"
@@ -47,7 +47,7 @@ export function TryOnStage({
           }}
         />
       </label>
-      <p className="absolute left-3 top-3 z-30 text-[9px] font-medium tracking-[0.16em]">DRAG TO PLACE</p>
+      <p className="absolute left-4 top-4 z-30 font-medium">DRAG TO PLACE</p>
       <div className="relative h-full max-h-full max-w-full" style={{ aspectRatio: "9 / 16" }}>
         <FashionModel src={modelSrc} />
         {bottom ? (

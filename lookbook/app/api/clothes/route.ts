@@ -1,25 +1,26 @@
 import { NextResponse } from "next/server";
-import { feedJobs } from "@/lib/brands";
+import { feedJobs, searchJobs } from "@/lib/brands";
 import { personaShift } from "@/lib/lookKey";
-import { isolatedCategory, makeGarment, mentionsBrand } from "@/lib/garments";
+import { makeGarment, mentionsBrand, pieceFromSearch } from "@/lib/garments";
 import { imageRatio } from "@/lib/imageSize";
 import { searchImages } from "@/lib/webSearch";
 import type { Category, Garment, SearchHit } from "@/lib/types";
 
-async function hitsToGarments(hits: SearchHit[], category: Category | null): Promise<Garment[]> {
+async function hitsToGarments(hits: SearchHit[], category: Category | null, queryText: string): Promise<Garment[]> {
   const checked = await Promise.all(
     hits.map(async (hit) => {
-      const house = mentionsBrand(hit.title);
+      const titledHouse = mentionsBrand(hit.title);
+      const house = titledHouse ?? mentionsBrand(queryText);
       if (!house) return null;
-      const piece = isolatedCategory(hit.title, hit.image, hit.ratio, Boolean(hit.pin));
-      if (!piece || (category && piece !== category)) return null;
       const ratio = hit.ratio ?? (await imageRatio(hit.image));
-      const confirmed = isolatedCategory(hit.title, hit.image, ratio, Boolean(hit.pin));
-      if (!confirmed || (category && confirmed !== category)) return null;
+      const piece = pieceFromSearch(hit.title, hit.image, ratio, Boolean(hit.pin), category);
+      if (!piece) return null;
+      const named = pieceFromSearch(hit.title, hit.image, ratio, Boolean(hit.pin), null);
+      if (!named && !titledHouse) return null;
       return makeGarment({
         src: hit.image,
         name: hit.title,
-        category: confirmed,
+        category: piece,
         designer: house,
         prefix: "web",
       });
@@ -43,15 +44,13 @@ export async function GET(request: Request) {
   }
 
   const forced = categoryParam === "bottom" || categoryParam === "shoes" || categoryParam === "top" || categoryParam === "bag" ? (categoryParam as Category) : null;
-  const jobs = query
-    ? [{ query: `${query} isolated white background flat lay`, category: forced ?? ("top" as Category) }]
-    : feedJobs(nav, page, brand, shift);
+  const jobs = query ? (forced ? searchJobs(query).map((job) => ({ ...job, category: forced })) : searchJobs(query)) : feedJobs(nav, page, brand, shift);
 
   try {
     const batches = await Promise.all(
       jobs.map(async (job) => {
         const found = await searchImages(job.query, page);
-        return { ...found, items: await hitsToGarments(found.hits, query ? forced : job.category) };
+        return { ...found, items: await hitsToGarments(found.hits, job.category, job.query) };
       }),
     );
     const seen = new Set<string>();

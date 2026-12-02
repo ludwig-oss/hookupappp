@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { BRANDS, SHUFFLE_LABEL } from "@/lib/brands";
+import { BRANDS, categoryFromSearch, SHUFFLE_LABEL } from "@/lib/brands";
 
 const LINKS = [
   "SPOTLIGHT",
@@ -25,6 +25,7 @@ export function Header({
   pulling,
   brand,
   onBrand,
+  onSearch,
 }: {
   active: NavLink;
   onNavigate: (link: NavLink) => void;
@@ -33,6 +34,7 @@ export function Header({
   pulling: boolean;
   brand: string;
   onBrand: (brand: string) => void;
+  onSearch: (text: string) => Promise<string>;
 }) {
   const [status, setStatus] = useState("");
   const [open, setOpen] = useState(false);
@@ -56,6 +58,24 @@ export function Header({
     setOpen(false);
   };
 
+  const submitSearch = (text: string) => {
+    const typed = text.trim();
+    if (!typed) {
+      chooseBrand(SHUFFLE_LABEL);
+      return;
+    }
+    const exact = BRANDS.find((name) => name.toLowerCase() === typed.toLowerCase());
+    if (exact && !categoryFromSearch(typed)) {
+      chooseBrand(exact);
+      return;
+    }
+    setQuery("");
+    setOpen(false);
+    void onSearch(typed)
+      .then((message) => setStatus(message))
+      .catch(() => setStatus("That search did not add anything."));
+  };
+
   return (
     <header className="shrink-0 bg-white">
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
@@ -66,8 +86,8 @@ export function Header({
               BRAND
               <input
                 value={open ? query : showingShuffle ? "" : brand}
-                placeholder={showingShuffle ? SHUFFLE_LABEL : "Search a house"}
-                aria-label="Filter by brand"
+                placeholder={showingShuffle ? "Brand, shoes, t-shirt, jeans" : "Search a house or a type"}
+                aria-label="Filter by brand or add a type"
                 onFocus={() => {
                   setQuery("");
                   setOpen(true);
@@ -75,6 +95,9 @@ export function Header({
                 onChange={(event) => {
                   setQuery(event.target.value);
                   setOpen(true);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") submitSearch(query);
                 }}
                 className="w-44 border border-black bg-white px-3 py-2 font-medium outline-none focus:outline focus:outline-1 focus:outline-match"
               />
@@ -86,6 +109,13 @@ export function Header({
                     {SHUFFLE_LABEL}
                   </button>
                 </li>
+                {query.trim() ? (
+                  <li>
+                    <button type="button" onClick={() => submitSearch(query)} className="block w-full px-3 py-2 text-left font-medium text-match hover:bg-black hover:text-white">
+                      {BRANDS.some((name) => name.toLowerCase() === query.trim().toLowerCase()) && !categoryFromSearch(query) ? query.trim() : `Add ${query.trim()}`}
+                    </button>
+                  </li>
+                ) : null}
                 {matches.map((name) => (
                   <li key={name}>
                     <button type="button" onClick={() => chooseBrand(name)} className="block w-full px-3 py-2 text-left hover:bg-black hover:text-white">

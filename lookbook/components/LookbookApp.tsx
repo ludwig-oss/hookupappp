@@ -9,7 +9,7 @@ import { TryOnStage, type Placement } from "@/components/TryOnStage";
 import { primeStylistAudio, VerdictModal } from "@/components/VerdictModal";
 import { RunwayCanvas } from "@/components/RunwayCanvas";
 import { itemsForNav } from "@/lib/catalog";
-import { classifyPiece, imageLinks, makeGarment } from "@/lib/garments";
+import { classifyPiece, imageLinks, isShoeTitle, makeGarment } from "@/lib/garments";
 import { boardRssUrl } from "@/lib/pinterest";
 import { SHUFFLE_LABEL } from "@/lib/brands";
 import { mixCandidates, type Mix } from "@/lib/mixLook";
@@ -187,12 +187,16 @@ export default function LookbookApp() {
   }, [feedIds, items, nav]);
 
   const top = items.find((item) => item.id === topId);
-  const bottom = items.find((item) => item.id === bottomId);
+  const bottomCandidate = items.find((item) => item.id === bottomId);
+  const bottom = bottomCandidate && bottomCandidate.category === "bottom" && !isShoeTitle(bottomCandidate.name) ? bottomCandidate : undefined;
   const shoe = items.find((item) => item.id === shoeId);
   const bag = items.find((item) => item.id === bagId);
   const head = items.find((item) => item.id === headId);
   const tops = pin(feed.filter((item) => item.category === "top"), top);
-  const bottoms = pin(feed.filter((item) => item.category === "bottom"), bottom);
+  const bottoms = pin(
+    feed.filter((item) => item.category === "bottom" && !isShoeTitle(item.name)),
+    bottom && !isShoeTitle(bottom.name) ? bottom : undefined,
+  );
   const shoes = pin(feed.filter((item) => item.category === "shoes"), shoe);
   const bags = pin(feed.filter((item) => item.category === "bag"), bag);
   const heads = pin(feed.filter((item) => item.category === "accessory"), head);
@@ -417,6 +421,43 @@ export default function LookbookApp() {
     return data.error || "Nothing came back. Paste image links or a public board.";
   };
 
+  const addToFeed = (incoming: Garment[]) => {
+    setItems((current) => mergeItems(current, incoming));
+    setFeedIds((current) => [...new Set([...(current ?? items.map((item) => item.id)), ...incoming.map((item) => item.id)])]);
+    const firstTop = incoming.find((item) => item.category === "top");
+    const firstBottom = incoming.find((item) => item.category === "bottom");
+    const firstShoe = incoming.find((item) => item.category === "shoes");
+    const firstBag = incoming.find((item) => item.category === "bag");
+    const firstHead = incoming.find((item) => item.category === "accessory");
+    if (firstTop) setTopId(firstTop.id);
+    if (firstBottom) setBottomId(firstBottom.id);
+    if (firstShoe) setShoeId(firstShoe.id);
+    if (firstBag) setBagId(firstBag.id);
+    if (firstHead) setHeadId(firstHead.id);
+    setView("mix");
+    if (firstBag && !firstTop && !firstBottom && !firstShoe && nav !== "BAGS") {
+      skipNavFetch.current = true;
+      setNav("BAGS");
+    }
+    if (firstHead && !firstTop && !firstBottom && !firstShoe && !firstBag && nav !== "ACCESSORIES") {
+      skipNavFetch.current = true;
+      setNav("ACCESSORIES");
+    }
+  };
+
+  const searchPieces = async (text: string) => {
+    setLoadingFeed(true);
+    try {
+      const response = await fetch(`/api/clothes?q=${encodeURIComponent(text)}`);
+      const data = (await response.json()) as { items?: Garment[]; error?: string };
+      if (!data.items?.length) return data.error || "Nothing came back for that search.";
+      addToFeed(data.items);
+      return `Added ${countPieces(data.items)}`;
+    } finally {
+      setLoadingFeed(false);
+    }
+  };
+
   const pullLooks = async () => {
     const next = pullPage + 1;
     const response = await fetch(`/api/clothes?nav=${encodeURIComponent(nav)}&brand=${encodeURIComponent(brand)}&persona=${encodeURIComponent(persona)}&page=${next}`);
@@ -563,6 +604,7 @@ export default function LookbookApp() {
         pulling={loadingFeed}
         brand={brand}
         onBrand={setBrand}
+        onSearch={searchPieces}
       />
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(56px,12vw)_minmax(0,1fr)_minmax(56px,12vw)]">
         <aside className="relative overflow-hidden">
@@ -578,6 +620,7 @@ export default function LookbookApp() {
                     <>
                       <CarouselRow label="TOPS" items={tops} selectedId={topId} emptyLabel="NO TOPS YET" onSelect={chooseTop} onBroken={(id) => skipBroken(id, tops, chooseTop)} onAdd={() => void pullLooks()} spinning={spinning || judging || Boolean(verdict)} />
                       <CarouselRow label="BOTTOMS" items={bottoms} selectedId={bottomId} emptyLabel="NO BOTTOMS YET" onSelect={chooseBottom} onBroken={(id) => skipBroken(id, bottoms, chooseBottom)} onAdd={() => void pullLooks()} spinning={spinning || judging || Boolean(verdict)} />
+                      <CarouselRow label="SHOES" items={shoes} selectedId={shoeId} emptyLabel="NO SHOES YET" onSelect={setShoeId} onBroken={(id) => skipBroken(id, shoes, setShoeId)} onAdd={() => void pullLooks()} spinning={spinning || judging || Boolean(verdict)} />
                     </>
                   )}
                   {shoeTab ? <CarouselRow label="SHOES" items={shoes} selectedId={shoeId} emptyLabel="NO SHOES YET" onSelect={setShoeId} onBroken={(id) => skipBroken(id, shoes, setShoeId)} onAdd={() => void pullLooks()} spinning={spinning || judging || Boolean(verdict)} /> : null}

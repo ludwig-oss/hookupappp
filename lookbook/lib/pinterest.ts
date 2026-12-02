@@ -1,4 +1,4 @@
-import { balanceCategories, guessCategory, makeGarment } from "@/lib/garments";
+import { classifyPiece, makeGarment } from "@/lib/garments";
 import type { Garment } from "@/lib/types";
 
 const BOARD = /^[\w.-]+$/;
@@ -32,10 +32,16 @@ export function highResPin(raw: string): string {
     if (url.protocol !== "https:" && url.protocol !== "http:") return "";
     const match = url.pathname.match(/\/(?:originals|\d+x)\/(.+\.(?:jpe?g|png|webp))/i);
     if (!match?.[1]) return "";
-    return `https://i.pinimg.com/736x/${match[1]}`;
+    const folder = url.pathname.includes("/originals/") ? "originals" : "736x";
+    return `https://i.pinimg.com/${folder}/${match[1]}`;
   } catch {
     return "";
   }
+}
+
+export function pinFallback(src: string): string | null {
+  if (!src.includes("/originals/")) return null;
+  return src.replace("/originals/", "/736x/");
 }
 
 function decode(value: string): string {
@@ -56,28 +62,42 @@ function textOf(block: string, tag: string): string {
     .trim();
 }
 
-export function pinsFromRss(xml: string): Garment[] {
-  const items: Garment[] = [];
+export type PinDraft = { title: string; text: string; src: string };
+
+export function pinDrafts(xml: string): PinDraft[] {
+  const drafts: PinDraft[] = [];
   const seen = new Set<string>();
   const blocks = xml.split(/<item\b/i).slice(1);
-  blocks.forEach((block, index) => {
+  for (const block of blocks) {
     const title = textOf(block, "title") || "Pinned look";
     const description = textOf(block, "description");
     const urls = [...decode(block).matchAll(/https?:\/\/i\.pinimg\.com\/[^"'<\s&]+/gi)]
       .map((match) => highResPin(match[0]))
       .filter(Boolean);
     const src = urls[0];
-    if (!src || seen.has(src)) return;
+    if (!src || seen.has(src)) continue;
     seen.add(src);
-    items.push(
-      makeGarment({
-        src,
-        name: title.slice(0, 80),
-        category: guessCategory(`${title} ${description}`, index),
-        designer: "Pinterest",
-        prefix: "pin",
-      }),
-    );
+    drafts.push({ title: title.slice(0, 80), text: `${title} ${description}`, src });
+  }
+  return drafts.slice(0, 40);
+}
+
+export function garmentFromPin(draft: PinDraft, category: Garment["category"]): Garment {
+  return makeGarment({
+    src: draft.src,
+    name: draft.title,
+    category,
+    designer: "Pinterest",
+    prefix: "pin",
   });
-  return balanceCategories(items).slice(0, 30);
+}
+
+export function pinsFromRss(xml: string): Garment[] {
+  return pinDrafts(xml)
+    .map((draft) => {
+      const category = classifyPiece(draft.text);
+      return category ? garmentFromPin(draft, category) : null;
+    })
+    .filter((item): item is Garment => Boolean(item))
+    .slice(0, 30);
 }

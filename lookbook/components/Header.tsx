@@ -23,6 +23,8 @@ export function Header({
   importOpen,
   onImportOpen,
   onImport,
+  onPull,
+  pulling,
 }: {
   active: NavLink;
   onNavigate: (link: NavLink) => void;
@@ -30,6 +32,8 @@ export function Header({
   importOpen: boolean;
   onImportOpen: (open: boolean) => void;
   onImport: (value: string) => Promise<string>;
+  onPull: () => Promise<string>;
+  pulling: boolean;
 }) {
   const [value, setValue] = useState("");
   const [status, setStatus] = useState("");
@@ -53,6 +57,18 @@ export function Header({
       <div className="flex items-end justify-between gap-4 px-5 py-4 sm:px-7">
         <h1 className="font-display text-[34px] font-bold leading-none tracking-[0.18em] sm:text-[42px]">LOOKBOOK</h1>
         <div className="mb-1 flex shrink-0 items-center gap-4">
+          <button
+            type="button"
+            onClick={() => {
+              void onPull()
+                .then((message) => setStatus(message))
+                .catch(() => setStatus("The new batch did not arrive."));
+            }}
+            disabled={pulling}
+            className="text-[10px] font-semibold tracking-[0.16em] disabled:opacity-60"
+          >
+            {pulling ? "PULLING" : "PULL NEW LOOKS"}
+          </button>
           <button type="button" onClick={() => onImportOpen(!importOpen)} className="text-[10px] font-semibold tracking-[0.16em]">
             IMPORT PINTEREST / WEB
           </button>
@@ -61,6 +77,7 @@ export function Header({
           </button>
         </div>
       </div>
+      {status && !importOpen ? <p className="px-5 pb-2 text-[11px] leading-5 sm:px-7">{status}</p> : null}
       {importOpen ? (
         <form
           className="flex flex-wrap items-center gap-2 border-t border-black px-5 py-3 sm:px-7"

@@ -9,7 +9,9 @@ export const TRY_ON: Record<Category, Garment["tryOn"]> = {
 };
 
 const BOTTOM_WORDS = /\b(skirts?|pants|trousers|jeans|denim|shorts|culottes|leggings|minis|bottoms?)\b/i;
-const TOP_WORDS = /\b(shirts?|tops?|blouses?|jackets?|blazers?|coats?|sweaters?|knits?|cardigans?|tees?|t-shirts?|hoodies?|bustiers?|corsets?|tanks?|polos?)\b/i;
+const TOP_WORDS = /\b(shirts?|tops?|blouses?|jackets?|blazers?|coats?|sweaters?|knits?|cardigans?|tees?|t-shirts?|hoodies?|bustiers?|corsets?|tanks?|polos?|dresses?|gowns?)\b/i;
+const SHOE_WORDS = /\b(shoes?|heels?|pumps?|boots?|sneakers?|loafers?|sandals?|slingbacks?|mules?|stilettos?|footwear|trainers?)\b/i;
+const FASHION_WORDS = /\b(outfit|runway|editorial|ootd|lookbook|flat lay|flat-lay|street style|streetstyle|ensemble|separates)\b/i;
 
 export function garmentId(prefix: string, src: string): string {
   let hash = 0;
@@ -17,24 +19,42 @@ export function garmentId(prefix: string, src: string): string {
   return `${prefix}-${hash.toString(36)}`;
 }
 
-export function guessCategory(text: string, index: number): Category {
+export function classifyPiece(text: string, ratio?: number | null): Category | null {
+  const shoe = SHOE_WORDS.test(text);
   const bottom = BOTTOM_WORDS.test(text);
   const top = TOP_WORDS.test(text);
+  if (shoe && !bottom && !top) return "shoes";
+  if (bottom && !top && !shoe) return "bottom";
+  if (top && !bottom && !shoe) return "top";
+  if (shoe) return "shoes";
   if (bottom && !top) return "bottom";
   if (top && !bottom) return "top";
-  return index % 2 === 0 ? "top" : "bottom";
+  if (!FASHION_WORDS.test(text) || ratio == null) return null;
+  return ratioClass(ratio);
+}
+
+function ratioClass(ratio: number): Category {
+  if (ratio >= 1.45) return "shoes";
+  if (ratio <= 0.72) return "bottom";
+  return "top";
+}
+
+export function guessCategory(text: string, index: number): Category {
+  return classifyPiece(text) ?? (["top", "bottom", "shoes"] as const)[index % 3];
 }
 
 export function balanceCategories(items: Garment[]): Garment[] {
+  const shoes = items.filter((item) => item.category === "shoes");
   const tops = items.filter((item) => item.category === "top");
   const bottoms = items.filter((item) => item.category === "bottom");
-  if (tops.length && bottoms.length) return items;
+  if (tops.length && bottoms.length) return [...tops, ...bottoms, ...shoes];
   const pool = tops.length ? tops : bottoms;
-  if (pool.length < 2) return items;
+  if (pool.length < 2) return [...pool, ...shoes];
   const half = Math.ceil(pool.length / 2);
-  return pool.map((item, index) =>
+  const split = pool.map((item, index) =>
     index < half ? { ...item, category: "top" as const, tryOn: TRY_ON.top } : { ...item, category: "bottom" as const, tryOn: TRY_ON.bottom },
   );
+  return [...split, ...shoes];
 }
 
 export function makeGarment(input: {

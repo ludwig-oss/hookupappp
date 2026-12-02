@@ -1,11 +1,11 @@
 import { mkdir, readFile, writeFile } from 'fs/promises';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { hairstyleById, type AvantGardeHairstyle } from '../data/avantGardeHairstyles.js';
+import { editorialQuery, hairstyleById, type AvantGardeHairstyle } from '../data/avantGardeHairstyles.js';
 
 const CACHE_PATH = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'data', 'hair-reference-cache.json');
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
-const JUNK = /watermark|logo|shutterstock|gettyimages|alamy|istock|dreamstime|vector|clipart|banner|sprite/i;
+const JUNK = /watermark|logo|shutterstock|gettyimages|alamy|istock|dreamstime|vector|clipart|banner|sprite|tutorial|everyday|wedding|how to|step by step/i;
 
 export interface HairReference {
   url: string;
@@ -80,10 +80,15 @@ async function searchGoogle(query: string): Promise<HairReference[]> {
   endpoint.searchParams.set('q', query);
   endpoint.searchParams.set('searchType', 'image');
   endpoint.searchParams.set('imgType', 'photo');
+  endpoint.searchParams.set('imgSize', 'large');
   endpoint.searchParams.set('safe', 'active');
-  endpoint.searchParams.set('num', '8');
+  endpoint.searchParams.set('num', '10');
   const res = await fetch(endpoint, { signal: AbortSignal.timeout(12000) });
-  if (!res.ok) return [];
+  if (!res.ok) {
+    const text = await res.text();
+    console.log('[hairstyles] Google status', res.status, text.slice(0, 180).replace(/key=[^&\s]+/gi, 'key=***'));
+    return [];
+  }
   const data = (await res.json()) as { items?: Array<{ link?: string; title?: string; displayLink?: string }> };
   const candidates = (data.items || [])
     .map((item) => ({
@@ -105,22 +110,30 @@ export async function fetchHairReferences(id: string): Promise<ReferenceResult |
   if (!style) return null;
   const configured = Boolean(googleKey() && googleCx());
   const cache = await readCache();
-  const hit = cache[style.id];
+  const cacheKey = `sculptural:${style.id}`;
+  const hit = cache[cacheKey];
   if (hit && Date.now() - hit.at < WEEK_MS && hit.images.length) {
     return { style, images: hit.images.slice(0, 6), configured, cached: true, detail: 'Cached reference photos.' };
   }
+  const q = editorialQuery(style.searchQuery);
+  console.log('[hairstyles] Google q:', q);
   if (!configured) {
+    console.log('[hairstyles] top3: (none — GOOGLE_API_KEY or GOOGLE_CSE_ID is missing)');
     return {
       style,
       images: [],
       configured: false,
       cached: false,
-      detail: 'Add GOOGLE_API_KEY and GOOGLE_CSE_ID in server/.env. The search uses this style’s exact query.',
+      detail: 'Add GOOGLE_API_KEY and GOOGLE_CSE_ID in server/.env. No mainstream sample is substituted.',
     };
   }
-  const images = await searchGoogle(style.searchQuery);
+  const images = await searchGoogle(q);
+  const top3 = images.slice(0, 3).map((item) => item.url);
+  console.log('[hairstyles] top3:');
+  if (!top3.length) console.log('  (none)');
+  top3.forEach((url, index) => console.log(`  ${index + 1}. ${url}`));
   if (images.length) {
-    cache[style.id] = { at: Date.now(), images };
+    cache[cacheKey] = { at: Date.now(), images };
     await writeCache(cache);
   }
   return {
@@ -129,7 +142,7 @@ export async function fetchHairReferences(id: string): Promise<ReferenceResult |
     configured: true,
     cached: false,
     detail: images.length
-      ? `Google image search for “${style.searchQuery}”.`
-      : 'Google returned no clean photos for that query. Try Regenerate, or pick another style.',
+      ? `Sculptural search: “${q}”.`
+      : 'Google returned no clean sculptural photos for that query.',
   };
 }

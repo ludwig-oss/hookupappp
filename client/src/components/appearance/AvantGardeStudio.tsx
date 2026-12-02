@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { hairstyleAPI, type AvantStyle } from '../../api/hairstyles';
-import { DEMO_HEADS, DEMO_REGIONS, STUDIO_SAMPLES, type DemoGender, type DemoHead } from '../../data/demoHeads';
+import { DEMO_HEADS, DEMO_REGIONS, type DemoGender, type DemoHead } from '../../data/demoHeads';
 import { paintHairBlend } from '../../lib/hairBlendCanvas';
 import './AvantGardeStudio.css';
 
@@ -18,7 +18,6 @@ export default function AvantGardeStudio() {
   const [thumbs, setThumbs] = useState<Array<{ title: string; remote: string; local: string }>>([]);
   const [refUrl, setRefUrl] = useState<string | null>(null);
   const [remoteRef, setRemoteRef] = useState<string | null>(null);
-  const [sample, setSample] = useState(false);
   const [shift, setShift] = useState(0);
   const [busy, setBusy] = useState('');
   const [note, setNote] = useState('Pick a face, then a hairstyle.');
@@ -78,25 +77,20 @@ export default function AvantGardeStudio() {
           setThumbs(resolved);
           setRefUrl(resolved[0].local);
           setRemoteRef(resolved[0].remote);
-          setSample(false);
           setNote(data.detail);
         } else {
-          const index = Math.max(0, Number(style.id.slice(3)) - 1);
           setThumbs([]);
           setRemoteRef(null);
-          setRefUrl(STUDIO_SAMPLES[index % STUDIO_SAMPLES.length]);
-          setSample(true);
-          setNote(data.configured ? data.detail : `${data.detail} Showing a studio sample so you can test the blend.`);
+          setRefUrl(null);
+          setNote(data.detail);
         }
       })
       .catch(() => {
         if (cancel) return;
-        const index = Math.max(0, Number(style.id.slice(3)) - 1);
         setThumbs([]);
         setRemoteRef(null);
-        setRefUrl(STUDIO_SAMPLES[index % STUDIO_SAMPLES.length]);
-        setSample(true);
-        setNote('Reference search missed. Showing a studio sample on this face.');
+        setRefUrl(null);
+        setNote('Reference search failed. The demo face stays bare until sculptural photos come back.');
       })
       .finally(() => {
         if (!cancel) setBusy('');
@@ -138,7 +132,6 @@ export default function AvantGardeStudio() {
 
   const pickReference = (item: { remote: string; local: string }) => {
     setRemoteBlend(null);
-    setSample(false);
     setRemoteRef(item.remote);
     setRefUrl(item.local);
   };
@@ -207,7 +200,7 @@ export default function AvantGardeStudio() {
           <canvas ref={canvasRef} className="ag-photo" />
         )}
         <p className="ag-note">
-          {busy || (style ? `${style.name} · ${sample ? 'Studio sample' : 'Reference photo'}` : 'Hairstyles')}
+          {busy || (style ? `${style.name}${refUrl ? '' : ' · waiting on sculptural photos'}` : 'Hairstyles')}
         </p>
         <p className="ag-note">{note}</p>
         <button type="button" onClick={regenerate} disabled={!refUrl}>

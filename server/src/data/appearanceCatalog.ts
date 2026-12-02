@@ -6,6 +6,8 @@
  * Visual "after" images are simulations of consistent practice, not guaranteed biology.
  */
 
+import { AVANT_GARDE_HAIRSTYLES } from './avantGardeHairstyles.js';
+
 export const SKIN_TYPES = ['oily', 'dry', 'combination', 'sensitive'] as const;
 export type SkinType = (typeof SKIN_TYPES)[number];
 
@@ -662,140 +664,25 @@ export interface HairLook {
   preview?: string;
 }
 
-export const HAIR_CATALOG: HairLook[] = [
-  {
-    id: 'hair-clean-crop',
-    preview: '/hair/hair-clean-crop.jpg',
-    title: 'Clean crop, visible bone',
-    vibe: 'sharp, date-ready',
-    family: 'short',
-    density: 'tight',
-    genderFit: 'masc',
-    prompt: 'neat short crop, tapered sides, natural hairline, same person',
-    notes: 'Shows the jaw. Pair with a simple neckline.',
-  },
-  {
-    id: 'hair-textured-crop',
-    preview: '/hair/hair-textured-crop.jpg',
-    title: 'Textured crop',
-    vibe: 'lived-in, not messy',
-    family: 'short',
-    density: 'soft',
-    genderFit: 'masc',
-    prompt: 'textured short crop, matte finish, same identity',
-    notes: 'Works with a knit or open collar.',
-  },
-  {
-    id: 'hair-slick-back',
-    preview: '/hair/hair-slick-back.jpg',
-    title: 'Soft slick back',
-    vibe: 'evening',
-    family: 'slick',
-    density: 'tight',
-    genderFit: 'any',
-    prompt: 'soft slicked hair, not wet-look gel helmet, same person',
-    notes: 'Keep the hairline honest. No helmet shine.',
-  },
-  {
-    id: 'hair-curtain',
-    preview: '/hair/hair-curtain.jpg',
-    title: 'Curtain, mid length',
-    vibe: 'easy daylight',
-    family: 'medium',
-    density: 'soft',
-    genderFit: 'any',
-    prompt: 'curtain bangs, mid length, clean parting, same face',
-    notes: 'Softens a strong brow. Needs a blow-dry 4 minutes.',
-  },
-  {
-    id: 'hair-low-bun',
-    preview: '/hair/hair-low-bun.jpg',
-    title: 'Low bun, clean nape',
-    vibe: 'polished dinner',
-    family: 'long',
-    density: 'tight',
-    genderFit: 'fem',
-    prompt: 'low bun, smooth nape, a few face pieces, same person',
-    notes: 'Shows earrings and collarbones. Do not pull pain-tight.',
-  },
-  {
-    id: 'hair-soft-wave',
-    preview: '/hair/hair-soft-wave.jpg',
-    title: 'Soft wave, one side',
-    vibe: 'date, not pageant',
-    family: 'long',
-    density: 'voluminous',
-    genderFit: 'fem',
-    prompt: 'soft waves on one side, natural density, same identity',
-    notes: 'Volume at the crown, not a triangle.',
-  },
-  {
-    id: 'hair-geometric-crown',
-    preview: '/hair/hair-geometric-crown.jpg',
-    title: 'Geometric crown braids',
-    vibe: 'intentional, sculptural',
-    family: 'protective',
-    density: 'tight',
-    genderFit: 'any',
-    prompt: 'tight geometric crown braids, clean parts, natural edges, same person',
-    notes: 'Parts must be clean. Baby hairs stay soft.',
-  },
-  {
-    id: 'hair-cornrow-back',
-    preview: '/hair/hair-cornrow-back.jpg',
-    title: 'Cornrows to a low tail',
-    vibe: 'sharp night',
-    family: 'protective',
-    density: 'tight',
-    genderFit: 'any',
-    prompt: 'neat cornrows back to a low tail, same face, no costume beads',
-    notes: 'Tension at the hairline should not hurt. Pain is not the look.',
-  },
-  {
-    id: 'hair-shoulder-blowout',
-    preview: '/hair/hair-shoulder-blowout.jpg',
-    title: 'Shoulder blowout',
-    vibe: 'movement',
-    family: 'medium',
-    density: 'voluminous',
-    genderFit: 'fem',
-    prompt: 'healthy shoulder-length blowout, shine not grease, same person',
-    notes: 'Needs a round brush or a salon 20 minutes.',
-  },
-  {
-    id: 'hair-twist-out',
-    preview: '/hair/hair-twist-out.jpg',
-    title: 'Defined twist-out',
-    vibe: 'shape, not shrink',
-    family: 'medium',
-    density: 'voluminous',
-    genderFit: 'any',
-    prompt: 'defined twist-out, moisturized coils, same identity',
-    notes: 'Moisture over crunch. Outline the head shape.',
-  },
-  {
-    id: 'hair-taper-fade',
-    preview: '/hair/hair-taper-fade.jpg',
-    title: 'Taper fade, natural top',
-    vibe: 'crisp',
-    family: 'short',
-    density: 'tight',
-    genderFit: 'masc',
-    prompt: 'skin or low taper fade, natural top texture, same hairline',
-    notes: 'The fade is the outfit. Keep the top honest.',
-  },
-  {
-    id: 'hair-soft-layers',
-    preview: '/hair/hair-soft-layers.jpg',
-    title: 'Soft layers, face frame',
-    vibe: 'approachable',
-    family: 'medium',
-    density: 'soft',
-    genderFit: 'fem',
-    prompt: 'soft face-framing layers, natural color, same person',
-    notes: 'Layers should move. Avoid triangle ends.',
-  },
-];
+function sculptFamily(name: string): HairLook['family'] {
+  const t = name.toLowerCase();
+  if (/braid|loc|knot|basket|woven|rose/.test(t)) return 'protective';
+  if (/fade|bowl|razor|pompadour|quiff/.test(t)) return 'short';
+  if (/wet|gel|chrome|lacquer|ink|calligraphy/.test(t)) return 'slick';
+  if (/ponytail|wave|curl|ringlet|medusa|tendril/.test(t)) return 'long';
+  return 'medium';
+}
+
+export const HAIR_CATALOG: HairLook[] = AVANT_GARDE_HAIRSTYLES.map((style) => ({
+  id: style.id,
+  title: style.name,
+  vibe: 'editorial sculpture',
+  family: sculptFamily(style.name),
+  density: 'voluminous',
+  genderFit: style.gender === 'Men' ? 'masc' : style.gender === 'Women' ? 'fem' : 'any',
+  prompt: style.searchQuery,
+  notes: style.techniqueTags.join(', '),
+}));
 
 export function habitById(id: string): WellnessHabit | undefined {
   return WELLNESS_HABITS.find((h) => h.id === id);

@@ -24,19 +24,3 @@ export const DEMO_HEADS: DemoHead[] = [
 ];
 
 export const DEMO_REGIONS = ['All', 'African', 'East Asian', 'South Asian', 'European', 'Mexican & Latin', 'Middle Eastern'];
-
-/** Offline stand-ins so the blend can be tested before Google Custom Search is keyed. */
-export const STUDIO_SAMPLES = [
-  '/hair/hair-clean-crop.jpg',
-  '/hair/hair-textured-crop.jpg',
-  '/hair/hair-slick-back.jpg',
-  '/hair/hair-curtain.jpg',
-  '/hair/hair-low-bun.jpg',
-  '/hair/hair-soft-wave.jpg',
-  '/hair/hair-geometric-crown.jpg',
-  '/hair/hair-cornrow-back.jpg',
-  '/hair/hair-shoulder-blowout.jpg',
-  '/hair/hair-twist-out.jpg',
-  '/hair/hair-taper-fade.jpg',
-  '/hair/hair-soft-layers.jpg',
-];

@@ -41,6 +41,14 @@ function hueClose(a: number | null, b: number | null) {
   return delta < 38;
 }
 
+function isSkin(r: number, g: number, b: number) {
+  const y = lum(r, g, b);
+  if (y < 48 || y > 230 || saturation(r, g, b) < 15) return false;
+  const cb = 128 - 0.168736 * r - 0.331364 * g + 0.5 * b;
+  const cr = 128 + 0.5 * r - 0.418688 * g - 0.081312 * b;
+  return cr > 138 && cr < 180 && cb > 78 && cb < 130;
+}
+
 function localVar(d: Uint8ClampedArray, w: number, h: number, x: number, y: number) {
   let n = 0;
   let sum = 0;
@@ -149,11 +157,36 @@ function extractHair(img: HTMLImageElement) {
       const i = (y * w + x) * 4;
       if (d[i + 3] === 0) continue;
       const yv = lum(d[i], d[i + 1], d[i + 2]);
-      if (saturation(d[i], d[i + 1], d[i + 2]) < 18 && yv > 30 && yv < 220) d[i + 3] = 0;
+      const sat = saturation(d[i], d[i + 1], d[i + 2]);
+      if ((sat < 18 && yv > 30 && yv < 220) || (yv > 200 && sat < 30) || (localVar(d, w, h, x, y) < 6 && sat < 24 && yv > 45)) {
+        d[i + 3] = 0;
+      }
     }
   }
 
-  const cut = Math.floor(h * 0.5);
+  let skinLeft = 0;
+  let skinRight = 0;
+  let faceTop = h;
+  const band0 = Math.floor(w * 0.22);
+  const band1 = Math.floor(w * 0.78);
+  for (let y = Math.floor(h * 0.16); y < h; y++) {
+    let smooth = 0;
+    for (let x = band0; x < band1; x++) {
+      const i = (y * w + x) * 4;
+      if (!isSkin(d[i], d[i + 1], d[i + 2])) continue;
+      if (x < w * 0.45) skinLeft++;
+      else if (x > w * 0.55) skinRight++;
+      if (localVar(d, w, h, x, y) < 42) smooth++;
+    }
+    if (faceTop === h && smooth / Math.max(1, band1 - band0) > 0.2) faceTop = y;
+  }
+  const pose: HairPose =
+    skinLeft > skinRight * 1.85 && skinLeft > w * 8
+      ? 'left'
+      : skinRight > skinLeft * 1.85 && skinRight > w * 8
+        ? 'right'
+        : 'front';
+  const cut = Math.min(h - 4, Math.max(Math.floor(h * 0.34), faceTop));
   for (let y = cut; y < h; y++) {
     for (let x = 0; x < w; x++) d[(y * w + x) * 4 + 3] = 0;
   }
@@ -177,12 +210,54 @@ function extractHair(img: HTMLImageElement) {
       if (y > maxY) maxY = y;
     }
   }
+  const colCount = new Uint32Array(w);
+  const rowCount = new Uint32Array(h);
+  for (let y = minY; y <= maxY; y++) {
+    for (let x = minX; x <= maxX; x++) {
+      if (d[(y * w + x) * 4 + 3] < 16) continue;
+      colCount[x]++;
+      rowCount[y]++;
+    }
+  }
+  let peakCol = 1;
+  let peakRow = 1;
+  for (let x = minX; x <= maxX; x++) if (colCount[x] > peakCol) peakCol = colCount[x];
+  for (let y = minY; y <= maxY; y++) if (rowCount[y] > peakRow) peakRow = rowCount[y];
+  while (minX < maxX && colCount[minX] < peakCol * 0.08) minX++;
+  while (maxX > minX && colCount[maxX] < peakCol * 0.08) maxX--;
+  while (minY < maxY && rowCount[minY] < peakRow * 0.08) minY++;
+  while (maxY > minY && rowCount[maxY] < peakRow * 0.08) maxY--;
   ctx.putImageData(image, 0, 0);
   if (n < 40 || maxX <= minX || maxY <= minY) return null;
   return {
     canvas,
+    pose,
     box: { x: minX, y: minY, w: maxX - minX + 1, h: maxY - minY + 1, cx: cx / n, cy: cy / n },
   };
+}
+
+/** How wide the skull is inside the portrait, as a fraction of the photo width. */
+function skullFraction(head: HTMLImageElement) {
+  const sample = document.createElement('canvas');
+  sample.width = 80;
+  sample.height = head.height;
+  const sctx = sample.getContext('2d');
+  if (!sctx) return 0.46;
+  sctx.drawImage(head, 0, 0, head.width, head.height, 0, 0, 80, head.height);
+  const d = sctx.getImageData(0, 0, 80, head.height).data;
+  const bg = [d[0], d[1], d[2]];
+  const y = Math.floor(head.height * (crownFraction(head) + 0.06));
+  let left = 80;
+  let right = 0;
+  for (let x = 0; x < 80; x++) {
+    const i = (y * 80 + x) * 4;
+    const delta = Math.abs(d[i] - bg[0]) + Math.abs(d[i + 1] - bg[1]) + Math.abs(d[i + 2] - bg[2]);
+    if (delta < 70) continue;
+    if (x < left) left = x;
+    if (x > right) right = x;
+  }
+  if (right <= left) return 0.46;
+  return (right - left) / 80;
 }
 
 /**
@@ -215,26 +290,24 @@ export async function paintHairBlend(
     extracted = extractHair(hair);
   }
 
-  const headTop = Math.round(h * 0.2);
-  const fit = w / head.width;
-  const drawH = head.height * fit;
-  const drawW = w;
-  ctx.drawImage(head, 0, headTop, drawW, drawH);
-  if (!extracted) return 'front';
+  const pose = extracted?.pose ?? 'front';
+  const turn = pose === 'left' ? -1 : pose === 'right' ? 1 : 0;
+  const headTop = Math.round(h * 0.18);
+  const drawW = turn ? w * 0.72 : w;
+  const drawH = head.height * (drawW / head.width);
+  const dx = (w - drawW) / 2 + turn * w * 0.06;
+  ctx.drawImage(head, dx, headTop, drawW, drawH);
+  if (!extracted) return pose;
 
   const { canvas: hairCanvas, box } = extracted;
   const crown = headTop + crownFraction(head) * drawH;
-  const seat = crown + drawH * 0.13;
-  let tw = drawW * 0.62;
-  let th = box.h * (tw / box.w);
-  const room = Math.max(160, seat - 8);
-  if (th > room) {
-    th = room;
-    tw = box.w * (th / box.h);
-  }
-  if (th < drawH * 0.28) {
-    th = drawH * 0.34;
-    tw = Math.min(drawW * 0.78, box.w * (th / box.h));
+  const seat = crown + drawH * 0.14;
+  const skull = skullFraction(head) * drawW;
+  let tw = Math.max(skull * 1.15, drawW * 0.62);
+  let th = box.h * (tw / Math.max(1, box.w));
+  if (th < drawH * 0.3) {
+    th = drawH * 0.36;
+    tw = Math.max(tw, Math.min(drawW * 0.9, box.w * (th / Math.max(1, box.h))));
   }
 
   const sprite = document.createElement('canvas');
@@ -258,15 +331,16 @@ export async function paintHairBlend(
   oval.addColorStop(1, 'rgba(0,0,0,0)');
   sctx.fillStyle = oval;
   sctx.fillRect(0, 0, sprite.width, sprite.height);
-  const fade = sctx.createLinearGradient(0, sprite.height * 0.86, 0, sprite.height);
+  const fade = sctx.createLinearGradient(0, sprite.height * 0.74, 0, sprite.height);
   fade.addColorStop(0, 'rgba(0,0,0,1)');
   fade.addColorStop(1, 'rgba(0,0,0,0)');
   sctx.fillStyle = fade;
   sctx.fillRect(0, 0, sprite.width, sprite.height);
 
   const massX = ((box.cx - box.x) / box.w) * sprite.width;
-  const x = w / 2 - massX;
-  const y = Math.max(0, seat - sprite.height);
+  const headCenter = dx + drawW / 2 + turn * drawW * 0.04;
+  const x = headCenter - massX;
+  const y = seat - sprite.height;
   ctx.drawImage(sprite, x, y);
-  return 'front';
+  return pose;
 }

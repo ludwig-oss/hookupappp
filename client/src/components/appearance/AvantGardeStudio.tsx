@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { hairstyleAPI, type AvantStyle } from '../../api/hairstyles';
 import { DEMO_HEADS, DEMO_REGIONS, type DemoGender, type DemoHead } from '../../data/demoHeads';
-import { paintHairBlend } from '../../lib/hairBlendCanvas';
+import { paintHairBlend, type HairPose } from '../../lib/hairBlendCanvas';
+import MonthlyDrop from './MonthlyDrop';
+import type { DropPiece } from '../../api/styleDrops';
 import './AvantGardeStudio.css';
 
 const CATEGORIES = ['All', 'Black & African', 'Asian', 'Mexican & Latin', 'White & European'];
@@ -22,6 +24,7 @@ export default function AvantGardeStudio() {
   const [busy, setBusy] = useState('');
   const [note, setNote] = useState('Pick a face, then a hairstyle.');
   const [remoteBlend, setRemoteBlend] = useState<string | null>(null);
+  const [poseNote, setPoseNote] = useState('');
   const [accepted, setAccepted] = useState(false);
   const [warning, setWarning] = useState('');
   const [stylists, setStylists] = useState<
@@ -108,6 +111,16 @@ export default function AvantGardeStudio() {
     let cancel = false;
     setBusy((prev) => prev || 'Blending hair onto this face…');
     paintHairBlend(canvas, head.src, refUrl, shift)
+      .then((pose: HairPose) => {
+        if (cancel) return;
+        setPoseNote(
+          pose === 'left'
+            ? 'Head turned left so this side hair sits on the crown.'
+            : pose === 'right'
+              ? 'Head turned right so this side hair sits on the crown.'
+              : 'Hair is on the crown. The reference face stays out.'
+        );
+      })
       .catch(() => {
         if (!cancel) setNote('That photo could not be placed on the face. Pick another reference.');
       })
@@ -203,6 +216,7 @@ export default function AvantGardeStudio() {
           {busy || (style ? `${style.name}${refUrl ? '' : ' · waiting on sculptural photos'}` : 'Hairstyles')}
         </p>
         <p className="ag-note">{note}</p>
+        <p className="ag-note">{poseNote}</p>
         <button type="button" onClick={regenerate} disabled={!refUrl}>
           Regenerate blend
         </button>
@@ -216,6 +230,20 @@ export default function AvantGardeStudio() {
           </div>
         )}
       </section>
+
+      <MonthlyDrop
+        part="hair"
+        onPreview={(piece: DropPiece) => {
+          if (!piece.image) {
+            setNote(`${piece.name} · ${piece.guideName}`);
+            return;
+          }
+          setRemoteBlend(null);
+          setRemoteRef(piece.image);
+          setRefUrl(piece.image);
+          setNote(`${piece.name} · ${piece.guideName}`);
+        }}
+      />
 
       <section className="ag-catalog">
         <header>

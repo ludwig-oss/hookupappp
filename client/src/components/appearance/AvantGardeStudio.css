@@ -193,6 +193,67 @@
   color: #f59e0b;
 }
 
+.ag-drop {
+  grid-column: 1 / -1;
+  background: rgba(12, 10, 8, 0.92);
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  border-radius: 4px;
+  padding: 10px;
+  color: #f5efe6;
+}
+
+.ag-drop header {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.ag-drop p,
+.ag-drop-remind {
+  font-size: 13px;
+  line-height: 1.4;
+  margin: 0 0 8px;
+}
+
+.ag-drop ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.ag-drop li button {
+  width: 100%;
+  text-align: left;
+  background: rgba(255, 255, 255, 0.06);
+  color: inherit;
+  border: none;
+  padding: 6px 8px;
+  margin-bottom: 4px;
+  cursor: pointer;
+}
+
+.ag-drop em {
+  display: block;
+  font-size: 12px;
+  font-style: normal;
+}
+
+.ag-drop-file {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.ag-drop-file input,
+.ag-drop-file select {
+  background: #111;
+  color: #f5efe6;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  padding: 6px 8px;
+}
+
 @media (max-width: 860px) {
   .ag-studio {
     grid-template-columns: 1fr;

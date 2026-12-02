@@ -18,6 +18,7 @@ import OutfitOptionCard from './OutfitOptionCard';
 import type { StylistRead } from '../../lib/stylistPick';
 import { wardrobeAudience } from '../../data/wardrobeCatalog';
 import './FashionDesk.css';
+import MonthlyDrop from '../appearance/MonthlyDrop';
 
 function stripRoleplay(text: string) {
   return text.replace(/\*[^*]+\*/g, ' ').replace(/\s+/g, ' ').trim();
@@ -451,6 +452,8 @@ export default function FashionDesk({
           </button>
         </div>
       </div>
+
+      <MonthlyDrop part="outfit" />
 
       {stylists && stylists.length > 1 && onPickStylist && (
         <div className="fashion-stylist-row" aria-label="Fashion stylists">

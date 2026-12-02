@@ -87,7 +87,7 @@ export function garmentFromPin(draft: PinDraft, category: Garment["category"]): 
     src: draft.src,
     name: draft.title,
     category,
-    designer: "Pinterest",
+    designer: undefined,
     prefix: "pin",
   });
 }

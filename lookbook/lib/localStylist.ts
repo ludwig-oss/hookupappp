@@ -1,10 +1,8 @@
-import { BRANDS } from "@/lib/brands";
+import { BRANDS, isStreetBrand } from "@/lib/brands";
 import { designerFrom } from "@/lib/garments";
 import type { StylistMatch } from "@/lib/types";
 
 export const LOCAL_BADGE = "Using Local Stylist Engine (Add OPENAI_API_KEY or GEMINI_API_KEY in .env.local for AI Vision)";
-
-const STREET = new Set(["Nike", "Salomon", "Diesel"]);
 
 type Piece = { name?: string; designer?: string };
 
@@ -62,8 +60,8 @@ function readPiece(piece: Piece | undefined, fallback: string): Read {
   return {
     name,
     house,
-    luxury: Boolean(house && !STREET.has(house)),
-    street: Boolean(house && STREET.has(house)),
+    luxury: Boolean(house && !isStreetBrand(house)),
+    street: Boolean(house && isStreetBrand(house)),
     colors,
     accent,
     neutral,

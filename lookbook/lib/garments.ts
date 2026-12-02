@@ -14,7 +14,7 @@ const TOP_WORDS = /\b(tops?|shirts?|blouses?|corsets?|jackets?|blazers?|sweaters
 const SHOE_WORDS = /\b(heels?|boots?|sneakers?|loafers?|sandals?|pumps?|mules?|shoes?)\b/i;
 const BAG_WORDS = /\b(bags?|purses?|totes?|clutch(?:es)?|handbags?|crossbody|crossbodies)\b/i;
 const HEAD_WORDS = /\b(hats?|caps?|berets?|beanies?|headpieces?|headbands?|visors?|fascinators?|bucket hats?)\b/i;
-const BLOCKED = /\b(workshops?|studios?|interiors?|rooms?|quotes?|wallpapers?|memes?|recipes?|makeup|skincare|hairs?|nails?|tutorials?|selfies?|portraits?|ootds?|runways?|campaigns?|lookbooks?|wearing|street\s?-?styles?)\b/i;
+const BLOCKED = /\b(workshops?|studios?|interiors?|rooms?|quotes?|wallpapers?|memes?|recipes?|makeup|skincare|hairs?|nails?|tutorials?|selfies?|portraits?|ootds?|runways?|campaigns?|lookbooks?|wearing|street\s?-?styles?|illustrations?|stock images?|stock photos?|vectors?|cliparts?|watermarks?)\b/i;
 
 export function garmentId(prefix: string, src: string): string {
   let hash = 0;
@@ -26,8 +26,24 @@ function withoutBrands(text: string): string {
   return BRANDS.reduce((value, name) => value.replace(new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "ig"), " "), text);
 }
 
+const JUNK_URL = /banner|logo|article|blog/i;
+
 export function isBanner(ratio?: number | null): boolean {
-  return ratio != null && ratio > 1.25;
+  return ratio != null && ratio > 1.2;
+}
+
+export function junkImageUrl(src: string): boolean {
+  return JUNK_URL.test(src);
+}
+
+function fold(value: string): string {
+  return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/&/g, " and ");
+}
+
+export function mentionsBrand(text: string): string | null {
+  const folded = fold(text);
+  const found = [...BRANDS].sort((a, b) => b.length - a.length).find((name) => folded.includes(fold(name)));
+  return found ?? null;
 }
 
 export function classifyPiece(text: string, ratio?: number | null): Category | null {
@@ -58,9 +74,15 @@ export function isolatedCategory(title: string, src: string, ratio?: number | nu
     return null;
   }
   if (!allowPins && (host.includes("pinimg.com") || host.includes("instagram.com") || host.includes("fbcdn"))) return null;
+  if (junkImageUrl(src)) return null;
   if (host.endsWith("prada.com") && /_MD/i.test(src)) return null;
   if (/\/(lookbook|editorial|campaign|runway|street-style)\//i.test(src)) return null;
   return category;
+}
+
+export function fashionText(text: string): boolean {
+  if (BLOCKED.test(withoutBrands(text))) return false;
+  return Boolean(mentionsBrand(text) || classifyPiece(text));
 }
 
 export function makeGarment(input: {
@@ -83,8 +105,7 @@ export function makeGarment(input: {
 }
 
 export function designerFrom(title: string): string {
-  const found = [...BRANDS].sort((a, b) => b.length - a.length).find((name) => title.toLowerCase().includes(name.toLowerCase()));
-  return found ?? "Designer";
+  return mentionsBrand(title) ?? "Designer";
 }
 
 export function imageLinks(text: string): string[] {

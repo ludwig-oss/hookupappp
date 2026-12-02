@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
 import { feedJobs } from "@/lib/brands";
-import { classifyPiece, isolatedCategory, makeGarment } from "@/lib/garments";
+import { classifyPiece, fashionText, isolatedCategory, makeGarment, mentionsBrand } from "@/lib/garments";
 import { imageRatio } from "@/lib/imageSize";
 import { boardRssUrl, garmentFromPin, pinDrafts } from "@/lib/pinterest";
 import { searchImages } from "@/lib/webSearch";
 import type { Garment } from "@/lib/types";
 
 async function clothesFromFeed(xml: string): Promise<Garment[]> {
-  const drafts = pinDrafts(xml).filter((draft) => classifyPiece(draft.text));
+  const drafts = pinDrafts(xml).filter((draft) => fashionText(draft.text) && classifyPiece(draft.text));
   const probed = await Promise.all(
     drafts.slice(0, 24).map(async (draft) => {
       const category = isolatedCategory(draft.text, draft.src, await imageRatio(draft.src), true);
@@ -52,17 +52,25 @@ export async function GET(request: Request) {
   if (!raw) {
     const page = Math.max(0, Math.min(8, Number(params.get("page")) || 0));
     const brand = params.get("brand")?.trim() ?? "";
-    const jobs = [...feedJobs("CLOTHING", page, brand), ...feedJobs("SHOES", page, brand), ...feedJobs("BAGS", page + 3, brand)];
+    const jobs = feedJobs("CLOTHING", page, brand);
     try {
-      const batches = await Promise.all(jobs.map((job) => searchImages(job.query, page)));
-      const drafts = batches.flatMap((batch) => batch.hits);
+      const batches = await Promise.all(jobs.map(async (job) => ({ job, found: await searchImages(job.query, page) })));
       const items = (
         await Promise.all(
-          drafts.map(async (hit) => {
-            const category = isolatedCategory(hit.title, hit.image, await imageRatio(hit.image));
-            if (!category) return null;
-            return makeGarment({ src: hit.image, name: hit.title, category, prefix: "web" });
-          }),
+          batches.flatMap(({ job, found }) =>
+            found.hits.map(async (hit) => {
+              const house = mentionsBrand(hit.title);
+              const category = isolatedCategory(hit.title, hit.image, await imageRatio(hit.image));
+              if (!house || !category || category !== job.category) return null;
+              return makeGarment({
+                src: hit.image,
+                name: hit.title,
+                category,
+                designer: house,
+                prefix: "web",
+              });
+            }),
+          ),
         )
       ).filter((item): item is Garment => Boolean(item));
       const seen = new Set<string>();

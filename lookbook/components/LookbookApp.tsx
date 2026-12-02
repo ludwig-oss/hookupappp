@@ -11,6 +11,7 @@ import { RunwayCanvas } from "@/components/RunwayCanvas";
 import { itemsForNav } from "@/lib/catalog";
 import { classifyPiece, imageLinks, makeGarment } from "@/lib/garments";
 import { boardRssUrl } from "@/lib/pinterest";
+import { SHUFFLE_LABEL } from "@/lib/brands";
 import { mixCandidates, type Mix } from "@/lib/mixLook";
 import { editorialLook } from "@/lib/localStylist";
 import { scoreLook } from "@/lib/stylist";
@@ -54,7 +55,7 @@ export default function LookbookApp() {
   const [shoeId, setShoeId] = useState("");
   const [bagId, setBagId] = useState("");
   const [headId, setHeadId] = useState("");
-  const [brand, setBrand] = useState("All Brands");
+  const [brand, setBrand] = useState(SHUFFLE_LABEL);
   const [persona, setPersona] = useState("");
   const [taken, setTaken] = useState<Set<string>>(new Set());
   const takenRef = useRef(taken);

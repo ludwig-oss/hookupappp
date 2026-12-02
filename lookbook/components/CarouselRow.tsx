@@ -43,7 +43,7 @@ export function CarouselRow({
       <section className="flex min-h-36 flex-col items-center justify-center gap-3 px-6 text-center">
         <p className="text-[11px] font-medium tracking-[0.2em]">{emptyLabel}</p>
         <button type="button" onClick={onAdd} className="text-[11px] tracking-[0.18em] underline underline-offset-4">
-          PULL NEW LOOKS
+          FETCH NEW DESIGNER DROP
         </button>
       </section>
     );
@@ -136,11 +136,12 @@ function GarmentSlide({
           className="mx-auto h-[24vh] max-h-56 min-h-28 w-auto max-w-full object-contain"
         />
       )}
-      <p className="mt-2 text-[11px] font-semibold tracking-[0.16em]">{garment.name.toUpperCase()}</p>
+      <p className="mt-2">
+        <span className="inline-block border border-black px-2 py-0.5 text-[9px] font-semibold tracking-[0.16em]">{garment.designer.toUpperCase()}</span>
+      </p>
+      <p className="mt-1 text-[11px] font-semibold tracking-[0.14em]">{garment.name.toUpperCase()}</p>
       <p className="mt-1 text-[10px] tracking-[0.18em] text-neutral-500">
-        {garment.designer.toUpperCase()}
-        {garment.occasion ? ` · ${garment.occasion.toUpperCase()}` : ""} · {String(index + 1).padStart(2, "0")} /{" "}
-        {String(count).padStart(2, "0")}
+        {String(index + 1).padStart(2, "0")} / {String(count).padStart(2, "0")}
       </p>
     </div>
   );

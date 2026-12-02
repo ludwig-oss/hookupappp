@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { feedJobs } from "@/lib/brands";
 import { personaShift } from "@/lib/lookKey";
-import { isolatedCategory, makeGarment } from "@/lib/garments";
+import { isolatedCategory, makeGarment, mentionsBrand } from "@/lib/garments";
 import { imageRatio } from "@/lib/imageSize";
 import { searchImages } from "@/lib/webSearch";
 import type { Category, Garment, SearchHit } from "@/lib/types";
@@ -9,6 +9,8 @@ import type { Category, Garment, SearchHit } from "@/lib/types";
 async function hitsToGarments(hits: SearchHit[], category: Category | null): Promise<Garment[]> {
   const checked = await Promise.all(
     hits.map(async (hit) => {
+      const house = mentionsBrand(hit.title);
+      if (!house) return null;
       const piece = isolatedCategory(hit.title, hit.image);
       if (!piece || (category && piece !== category)) return null;
       const ratio = await imageRatio(hit.image);
@@ -18,6 +20,7 @@ async function hitsToGarments(hits: SearchHit[], category: Category | null): Pro
         src: hit.image,
         name: hit.title,
         category: confirmed,
+        designer: house,
         prefix: "web",
       });
     }),

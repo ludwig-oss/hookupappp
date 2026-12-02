@@ -1,24 +1,27 @@
 import { NextResponse } from "next/server";
-import { classifyPiece, makeGarment } from "@/lib/garments";
-import { feedJobs, searchImages } from "@/lib/webSearch";
+import { feedJobs } from "@/lib/brands";
+import { isolatedCategory, makeGarment } from "@/lib/garments";
+import { imageRatio } from "@/lib/imageSize";
+import { searchImages } from "@/lib/webSearch";
 import type { Category, Garment, SearchHit } from "@/lib/types";
 
-function hitsToGarments(hits: SearchHit[], category: Category, free: boolean): Garment[] {
-  const items: Garment[] = [];
-  for (const hit of hits) {
-    const guessed = classifyPiece(hit.title);
-    const piece = free ? guessed : guessed && guessed !== category ? guessed : category;
-    if (!piece || (piece !== "top" && piece !== "bottom" && piece !== "shoes")) continue;
-    items.push(
-      makeGarment({
+async function hitsToGarments(hits: SearchHit[], category: Category | null): Promise<Garment[]> {
+  const checked = await Promise.all(
+    hits.map(async (hit) => {
+      const piece = isolatedCategory(hit.title, hit.image);
+      if (!piece || (category && piece !== category)) return null;
+      const ratio = await imageRatio(hit.image);
+      const confirmed = isolatedCategory(hit.title, hit.image, ratio);
+      if (!confirmed || (category && confirmed !== category)) return null;
+      return makeGarment({
         src: hit.image,
         name: hit.title,
-        category: piece,
+        category: confirmed,
         prefix: "web",
-      }),
-    );
-  }
-  return items;
+      });
+    }),
+  );
+  return checked.filter((item): item is Garment => Boolean(item));
 }
 
 export async function GET(request: Request) {
@@ -26,21 +29,23 @@ export async function GET(request: Request) {
   const query = params.get("q")?.trim() ?? "";
   const nav = (params.get("nav")?.trim() || "CLOTHING").toUpperCase();
   const categoryParam = params.get("category")?.trim().toLowerCase();
+  const brand = params.get("brand")?.trim() ?? "";
   const page = Math.max(0, Math.min(8, Number(params.get("page")) || 0));
 
   if (query.length > 120) {
     return NextResponse.json({ items: [], results: [], error: "Keep the search under 120 characters." }, { status: 400 });
   }
 
+  const forced = categoryParam === "bottom" || categoryParam === "shoes" || categoryParam === "top" || categoryParam === "bag" ? (categoryParam as Category) : null;
   const jobs = query
-    ? [{ query: `${query} designer clothing shoes flat lay`, category: (categoryParam === "bottom" || categoryParam === "shoes" || categoryParam === "top" ? categoryParam : "top") as Category }]
-    : feedJobs(nav, categoryParam);
+    ? [{ query: `${query} isolated white background flat lay`, category: forced ?? ("top" as Category) }]
+    : feedJobs(nav, page, brand);
 
   try {
     const batches = await Promise.all(
       jobs.map(async (job) => {
         const found = await searchImages(job.query, page);
-        return { ...found, items: hitsToGarments(found.hits, job.category, Boolean(query) && !categoryParam) };
+        return { ...found, items: await hitsToGarments(found.hits, query ? forced : job.category) };
       }),
     );
     const seen = new Set<string>();
@@ -57,7 +62,8 @@ export async function GET(request: Request) {
       results: batches.flatMap((batch) => batch.hits),
       source,
       page,
-      error: items.length ? undefined : "No clothes or shoes came back. Pull again for another batch.",
+      queries: jobs.map((job) => job.query),
+      error: items.length ? undefined : "No isolated clothes, shoes, or bags came back. Pull again for another brand.",
     });
   } catch {
     return NextResponse.json({ items: [], results: [], source: "web", error: "The image search did not answer." }, { status: 502 });

@@ -125,7 +125,7 @@ function GarmentSlide({
           draggable={false}
           onError={() => setBroken(true)}
           referrerPolicy="no-referrer"
-          className="mx-auto h-[24vh] max-h-56 min-h-28 w-auto max-w-full object-contain mix-blend-multiply"
+          className="mx-auto h-[24vh] max-h-56 min-h-28 w-auto max-w-full object-contain"
         />
       )}
       <p className="mt-2 text-[11px] font-semibold tracking-[0.16em]">{garment.name.toUpperCase()}</p>

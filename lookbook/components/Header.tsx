@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { BRANDS } from "@/lib/brands";
 
 const LINKS = [
   "SPOTLIGHT",
@@ -25,6 +26,8 @@ export function Header({
   onImport,
   onPull,
   pulling,
+  brand,
+  onBrand,
 }: {
   active: NavLink;
   onNavigate: (link: NavLink) => void;
@@ -34,6 +37,8 @@ export function Header({
   onImport: (value: string) => Promise<string>;
   onPull: () => Promise<string>;
   pulling: boolean;
+  brand: string;
+  onBrand: (brand: string) => void;
 }) {
   const [value, setValue] = useState("");
   const [status, setStatus] = useState("");
@@ -57,6 +62,22 @@ export function Header({
       <div className="flex items-end justify-between gap-4 px-5 py-4 sm:px-7">
         <h1 className="font-display text-[34px] font-bold leading-none tracking-[0.18em] sm:text-[42px]">LOOKBOOK</h1>
         <div className="mb-1 flex shrink-0 items-center gap-4">
+          <label className="flex items-center gap-2 text-[10px] font-semibold tracking-[0.16em]">
+            BRAND
+            <select
+              value={brand}
+              onChange={(event) => onBrand(event.target.value)}
+              aria-label="Filter by brand"
+              className="max-w-[9.5rem] border border-black bg-white px-2 py-1 text-[10px] font-semibold tracking-[0.08em]"
+            >
+              <option value="All Brands">All Brands</option>
+              {BRANDS.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
           <button
             type="button"
             onClick={() => {

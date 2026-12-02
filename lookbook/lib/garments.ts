@@ -1,3 +1,4 @@
+import { BRANDS } from "@/lib/brands";
 import type { Category, Garment, Volume } from "@/lib/types";
 
 export const TRY_ON: Record<Category, Garment["tryOn"]> = {
@@ -8,10 +9,11 @@ export const TRY_ON: Record<Category, Garment["tryOn"]> = {
   accessory: { top: "16%", left: "58%", width: "22%" },
 };
 
-const BOTTOM_WORDS = /\b(skirts?|pants|trousers|jeans|denim|shorts|culottes|leggings|minis|bottoms?)\b/i;
-const TOP_WORDS = /\b(shirts?|tops?|blouses?|jackets?|blazers?|coats?|sweaters?|knits?|cardigans?|tees?|t-shirts?|hoodies?|bustiers?|corsets?|tanks?|polos?|dresses?|gowns?)\b/i;
-const SHOE_WORDS = /\b(shoes?|heels?|pumps?|boots?|sneakers?|loafers?|sandals?|slingbacks?|mules?|stilettos?|footwear|trainers?)\b/i;
-const FASHION_WORDS = /\b(outfit|runway|editorial|ootd|lookbook|flat lay|flat-lay|street style|streetstyle|ensemble|separates)\b/i;
+const BOTTOM_WORDS = /\b(pants|jeans|skirts?|shorts|trousers|leggings)\b/i;
+const TOP_WORDS = /\b(tops?|shirts?|blouses?|corsets?|jackets?|blazers?|sweaters?|hoodies?|coats?|dresses?)\b/i;
+const SHOE_WORDS = /\b(heels?|boots?|sneakers?|loafers?|sandals?|pumps?|mules?|shoes?)\b/i;
+const BAG_WORDS = /\b(bags?|purses?|totes?|clutch(?:es)?|handbags?|crossbody|crossbodies)\b/i;
+const BLOCKED = /\b(workshops?|studios?|interiors?|rooms?|quotes?|wallpapers?|memes?|recipes?|makeup|skincare|hairs?|nails?|tutorials?|selfies?|portraits?|ootds?|runways?|campaigns?|lookbooks?|wearing|street\s?-?styles?)\b/i;
 
 export function garmentId(prefix: string, src: string): string {
   let hash = 0;
@@ -19,42 +21,43 @@ export function garmentId(prefix: string, src: string): string {
   return `${prefix}-${hash.toString(36)}`;
 }
 
+function withoutBrands(text: string): string {
+  return BRANDS.reduce((value, name) => value.replace(new RegExp(name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "ig"), " "), text);
+}
+
+export function isBanner(ratio?: number | null): boolean {
+  return ratio != null && ratio > 1.25;
+}
+
 export function classifyPiece(text: string, ratio?: number | null): Category | null {
+  if (isBanner(ratio)) return null;
+  if (BLOCKED.test(withoutBrands(text))) return null;
+  const bag = BAG_WORDS.test(text);
   const shoe = SHOE_WORDS.test(text);
   const bottom = BOTTOM_WORDS.test(text);
   const top = TOP_WORDS.test(text);
-  if (shoe && !bottom && !top) return "shoes";
-  if (bottom && !top && !shoe) return "bottom";
-  if (top && !bottom && !shoe) return "top";
+  const dressShoe = shoe && top && !bottom && !bag && /\bdresses?\b/i.test(text) && !/\b(tops?|shirts?|blouses?|corsets?|jackets?|blazers?|sweaters?|hoodies?|coats?)\b/i.test(text);
+  if (dressShoe) return "shoes";
+  if (Number(bag) + Number(shoe) + Number(bottom) + Number(top) !== 1) return null;
+  if (bag) return "bag";
   if (shoe) return "shoes";
-  if (bottom && !top) return "bottom";
-  if (top && !bottom) return "top";
-  if (!FASHION_WORDS.test(text) || ratio == null) return null;
-  return ratioClass(ratio);
-}
-
-function ratioClass(ratio: number): Category {
-  if (ratio >= 1.45) return "shoes";
-  if (ratio <= 0.72) return "bottom";
+  if (bottom) return "bottom";
   return "top";
 }
 
-export function guessCategory(text: string, index: number): Category {
-  return classifyPiece(text) ?? (["top", "bottom", "shoes"] as const)[index % 3];
-}
-
-export function balanceCategories(items: Garment[]): Garment[] {
-  const shoes = items.filter((item) => item.category === "shoes");
-  const tops = items.filter((item) => item.category === "top");
-  const bottoms = items.filter((item) => item.category === "bottom");
-  if (tops.length && bottoms.length) return [...tops, ...bottoms, ...shoes];
-  const pool = tops.length ? tops : bottoms;
-  if (pool.length < 2) return [...pool, ...shoes];
-  const half = Math.ceil(pool.length / 2);
-  const split = pool.map((item, index) =>
-    index < half ? { ...item, category: "top" as const, tryOn: TRY_ON.top } : { ...item, category: "bottom" as const, tryOn: TRY_ON.bottom },
-  );
-  return [...split, ...shoes];
+export function isolatedCategory(title: string, src: string, ratio?: number | null, allowPins = false): Category | null {
+  const category = classifyPiece(title, ratio);
+  if (!category || category === "accessory") return null;
+  let host = "";
+  try {
+    host = new URL(src).hostname.toLowerCase();
+  } catch {
+    return null;
+  }
+  if (!allowPins && (host.includes("pinimg.com") || host.includes("instagram.com") || host.includes("fbcdn"))) return null;
+  if (host.endsWith("prada.com") && /_MD/i.test(src)) return null;
+  if (/\/(lookbook|editorial|campaign|runway|street-style)\//i.test(src)) return null;
+  return category;
 }
 
 export function makeGarment(input: {
@@ -77,8 +80,7 @@ export function makeGarment(input: {
 }
 
 export function designerFrom(title: string): string {
-  const known = ["Miu Miu", "Prada", "Chanel", "Dior", "Versace", "Balenciaga", "Jacquemus", "Saint Laurent", "Reformation", "Mugler"];
-  const found = known.find((name) => title.toLowerCase().includes(name.toLowerCase()));
+  const found = [...BRANDS].sort((a, b) => b.length - a.length).find((name) => title.toLowerCase().includes(name.toLowerCase()));
   return found ?? "Designer";
 }
 

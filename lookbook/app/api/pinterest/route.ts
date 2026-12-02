@@ -1,29 +1,20 @@
 import { NextResponse } from "next/server";
-import { classifyPiece } from "@/lib/garments";
+import { feedJobs } from "@/lib/brands";
+import { classifyPiece, isolatedCategory, makeGarment } from "@/lib/garments";
 import { imageRatio } from "@/lib/imageSize";
-import { boardRssUrl, garmentFromPin, pinDrafts, type PinDraft } from "@/lib/pinterest";
+import { boardRssUrl, garmentFromPin, pinDrafts } from "@/lib/pinterest";
+import { searchImages } from "@/lib/webSearch";
 import type { Garment } from "@/lib/types";
 
-const GENERIC = /\b(outfit|runway|editorial|ootd|lookbook|flat lay|flat-lay|street style|streetstyle|ensemble|separates)\b/i;
-
 async function clothesFromFeed(xml: string): Promise<Garment[]> {
-  const ready: Garment[] = [];
-  const pending: PinDraft[] = [];
-  for (const draft of pinDrafts(xml)) {
-    const category = classifyPiece(draft.text);
-    if (category) {
-      ready.push(garmentFromPin(draft, category));
-      continue;
-    }
-    if (GENERIC.test(draft.text)) pending.push(draft);
-  }
+  const drafts = pinDrafts(xml).filter((draft) => classifyPiece(draft.text));
   const probed = await Promise.all(
-    pending.slice(0, 8).map(async (draft) => {
-      const category = classifyPiece(draft.text, await imageRatio(draft.src));
+    drafts.slice(0, 24).map(async (draft) => {
+      const category = isolatedCategory(draft.text, draft.src, await imageRatio(draft.src), true);
       return category ? garmentFromPin(draft, category) : null;
     }),
   );
-  return [...ready, ...probed.filter((item): item is Garment => Boolean(item))].slice(0, 30);
+  return probed.filter((item): item is Garment => Boolean(item)).slice(0, 30);
 }
 
 async function readBoard(rssUrl: string): Promise<string> {
@@ -45,8 +36,50 @@ async function readBoard(rssUrl: string): Promise<string> {
   return xml;
 }
 
+function split(items: Garment[]) {
+  return {
+    items,
+    tops: items.filter((item) => item.category === "top"),
+    bottoms: items.filter((item) => item.category === "bottom"),
+    shoes: items.filter((item) => item.category === "shoes"),
+    bags: items.filter((item) => item.category === "bag"),
+  };
+}
+
 export async function GET(request: Request) {
-  const raw = new URL(request.url).searchParams.get("url")?.trim() ?? "";
+  const params = new URL(request.url).searchParams;
+  const raw = params.get("url")?.trim() ?? "";
+  if (!raw) {
+    const page = Math.max(0, Math.min(8, Number(params.get("page")) || 0));
+    const brand = params.get("brand")?.trim() ?? "";
+    const jobs = [...feedJobs("CLOTHING", page, brand), ...feedJobs("SHOES", page, brand), ...feedJobs("BAGS", page + 3, brand)];
+    try {
+      const batches = await Promise.all(jobs.map((job) => searchImages(job.query, page)));
+      const drafts = batches.flatMap((batch) => batch.hits);
+      const items = (
+        await Promise.all(
+          drafts.map(async (hit) => {
+            const category = isolatedCategory(hit.title, hit.image, await imageRatio(hit.image));
+            if (!category) return null;
+            return makeGarment({ src: hit.image, name: hit.title, category, prefix: "web" });
+          }),
+        )
+      ).filter((item): item is Garment => Boolean(item));
+      const seen = new Set<string>();
+      const unique = items.filter((item) => {
+        if (seen.has(item.src)) return false;
+        seen.add(item.src);
+        return true;
+      });
+      if (!unique.length) {
+        return NextResponse.json({ items: [], error: "No isolated clothes, shoes, or bags came back for that brand." }, { status: 404 });
+      }
+      return NextResponse.json({ ...split(unique), source: "product", queries: jobs.map((job) => job.query) });
+    } catch {
+      return NextResponse.json({ items: [], error: "The product search did not answer." }, { status: 502 });
+    }
+  }
+
   let rssUrl = "";
   try {
     rssUrl = boardRssUrl(raw);
@@ -65,14 +98,11 @@ export async function GET(request: Request) {
     }
     if (!items.length) {
       return NextResponse.json(
-        { items: [], error: "That board has no clothes or shoes in its public feed." },
+        { items: [], error: "That board has no isolated clothes, shoes, or bags in its public feed." },
         { status: 404 },
       );
     }
-    const tops = items.filter((item) => item.category === "top");
-    const bottoms = items.filter((item) => item.category === "bottom");
-    const shoes = items.filter((item) => item.category === "shoes");
-    return NextResponse.json({ items, tops, bottoms, shoes, source: "pinterest" });
+    return NextResponse.json({ ...split(items), source: "pinterest" });
   } catch (error) {
     const message = error instanceof Error ? error.message : "The board feed did not load.";
     return NextResponse.json({ items: [], error: message }, { status: 502 });

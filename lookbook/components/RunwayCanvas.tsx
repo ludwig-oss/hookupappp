@@ -8,12 +8,14 @@ export function RunwayCanvas({
   top,
   bottom,
   shoe,
+  bag,
   cutout,
   onCutout,
 }: {
   top?: Garment;
   bottom?: Garment;
   shoe?: Garment;
+  bag?: Garment;
   cutout: boolean;
   onCutout: (value: boolean) => void;
 }) {
@@ -29,8 +31,9 @@ export function RunwayCanvas({
         <Layer key={bottom?.id ?? "bottom"} garment={bottom} cutout={cutout} loose className="absolute bottom-[18%] left-[18%] w-[64%]" />
         <Layer key={top?.id ?? "top"} garment={top} cutout={cutout} loose className="absolute top-[8%] left-[12%] w-[76%]" />
         <Layer key={shoe?.id ?? "shoe"} garment={shoe} cutout={cutout} loose className="absolute bottom-[2%] left-[22%] w-[56%]" />
-        {!top && !bottom && !shoe ? (
-          <p className="absolute inset-0 flex items-center px-3 text-center text-[10px] tracking-[0.12em]">PULL CLOTHES AND SHOES</p>
+        <Layer key={bag?.id ?? "bag"} garment={bag} cutout={cutout} loose className="absolute right-[4%] top-[28%] w-[28%]" />
+        {!top && !bottom && !shoe && !bag ? (
+          <p className="absolute inset-0 flex items-center px-3 text-center text-[10px] tracking-[0.12em]">PULL CLOTHES, SHOES, OR BAGS</p>
         ) : null}
       </div>
     </aside>

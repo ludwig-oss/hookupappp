@@ -1,4 +1,6 @@
-import type { Category, SearchHit } from "@/lib/types";
+import type { SearchHit } from "@/lib/types";
+
+export { feedJobs } from "@/lib/brands";
 
 const BROWSER = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36";
 
@@ -73,14 +75,4 @@ export async function searchImages(query: string, page: number): Promise<{ hits:
   if (serp?.length) return { hits: serp, source: "serpapi" };
   const hits = await searchPublic(query, page);
   return { hits, source: "web" };
-}
-
-export function feedJobs(nav: string, category?: string): { query: string; category: Category }[] {
-  const tops = { query: "high fashion designer shirt jacket blouse editorial flat lay", category: "top" as const };
-  const bottoms = { query: "high fashion designer skirt trousers street style separates", category: "bottom" as const };
-  const shoes = { query: "designer heels pumps boots slingback shoe flat lay", category: "shoes" as const };
-  if (category === "top") return [tops];
-  if (category === "bottom") return [bottoms];
-  if (category === "shoes" || nav === "SHOES") return [shoes];
-  return [tops, bottoms, shoes];
 }

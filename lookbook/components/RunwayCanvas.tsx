@@ -1,7 +1,6 @@
 "use client";
 
-import { useState } from "react";
-import { CutoutImage } from "@/components/CutoutImage";
+import { useEffect, useState } from "react";
 import type { Garment } from "@/lib/types";
 
 export function RunwayCanvas({
@@ -27,11 +26,11 @@ export function RunwayCanvas({
           {cutout ? "CUT OUT" : "MULTIPLY"}
         </button>
       </div>
-      <div className="relative mx-2 mb-2 min-h-0 flex-1 bg-white">
-        <Layer key={bottom?.id ?? "bottom"} garment={bottom} cutout={cutout} loose className="absolute bottom-[18%] left-[18%] w-[64%]" />
-        <Layer key={top?.id ?? "top"} garment={top} cutout={cutout} loose className="absolute top-[8%] left-[12%] w-[76%]" />
-        <Layer key={shoe?.id ?? "shoe"} garment={shoe} cutout={cutout} loose className="absolute bottom-[2%] left-[22%] w-[56%]" />
-        <Layer key={bag?.id ?? "bag"} garment={bag} cutout={cutout} loose className="absolute right-[4%] top-[28%] w-[28%]" />
+      <div className="relative mx-2 mb-2 min-h-0 flex-1 bg-[#f4f1ec]">
+        <Plate key={bottom?.id ?? "bottom"} garment={bottom} cutout={cutout} start={0.4} end={0.86} className="absolute bottom-[8%] left-[16%] h-[58%] w-[68%]" />
+        <Plate key={top?.id ?? "top"} garment={top} cutout={cutout} start={0.14} end={0.52} className="absolute left-[12%] top-[4%] h-[52%] w-[76%]" />
+        <Plate key={shoe?.id ?? "shoe"} garment={shoe} cutout={cutout} start={0.72} end={1} className="absolute bottom-[1%] left-[22%] h-[22%] w-[56%]" />
+        <Plate key={bag?.id ?? "bag"} garment={bag} cutout={cutout} start={0.2} end={0.85} className="absolute right-[4%] top-[30%] h-[28%] w-[26%]" />
         {!top && !bottom && !shoe && !bag ? (
           <p className="absolute inset-0 flex items-center px-3 text-center text-[10px] tracking-[0.12em]">PULL CLOTHES, SHOES, OR BAGS</p>
         ) : null}
@@ -40,32 +39,54 @@ export function RunwayCanvas({
   );
 }
 
-function Layer({
+function Plate({
   garment,
   cutout,
+  start,
+  end,
   className,
-  loose = false,
 }: {
   garment?: Garment;
   cutout: boolean;
+  start: number;
+  end: number;
   className: string;
-  loose?: boolean;
 }) {
-  const [fallback, setFallback] = useState(false);
-  if (!garment) return null;
-  const shown = fallback && garment.src.includes("/originals/") ? garment.src.replace("/originals/", "/736x/") : garment.src;
-  if (cutout) {
-    return <CutoutImage key={shown} src={shown} alt={garment.name} loose={loose} className={`${className} h-auto object-contain`} />;
-  }
-  return (
-    <img
-      key={shown}
-      src={shown.startsWith("http") ? `/api/garment-image?url=${encodeURIComponent(shown)}` : shown}
-      alt={garment.name}
-      draggable={false}
-      referrerPolicy="no-referrer"
-      onError={() => setFallback(true)}
-      className={`${className} h-auto object-contain mix-blend-multiply`}
-    />
-  );
+  const [url, setUrl] = useState<string | null>(null);
+  const src = garment?.src ?? "";
+
+  useEffect(() => {
+    if (!src) return;
+    let gone = false;
+    const run = async () => {
+      setUrl(null);
+      try {
+        const response = await fetch(`/api/garment-image?url=${encodeURIComponent(src)}`);
+        if (!response.ok) return;
+        const bitmap = await createImageBitmap(await response.blob());
+        const portrait = cutout && bitmap.height > bitmap.width * 1.65;
+        const from = portrait ? start : 0;
+        const to = portrait ? end : 1;
+        const sliceHeight = Math.max(1, Math.round(bitmap.height * (to - from)));
+        const scale = Math.min(1, 720 / bitmap.width);
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+        canvas.height = Math.max(1, Math.round(sliceHeight * scale));
+        const context = canvas.getContext("2d", { willReadFrequently: true });
+        if (!context) return;
+        context.drawImage(bitmap, 0, bitmap.height * from, bitmap.width, sliceHeight, 0, 0, canvas.width, canvas.height);
+        if (!gone) setUrl(canvas.toDataURL("image/png"));
+      } catch {
+        if (!gone) setUrl(null);
+      }
+    };
+    void run();
+    return () => {
+      gone = true;
+    };
+  }, [src, cutout, start, end]);
+
+  if (!garment || !url) return null;
+  return <img src={url} alt={garment.name} draggable={false} className={`${className} object-contain mix-blend-multiply`} />;
 }
+

@@ -56,10 +56,25 @@ export function productQuery(brand: string, category: "top" | "bottom" | "shoes"
   return `${brand} ${NOUN[category]} isolated white background flat lay`;
 }
 
-export function feedJobs(nav: string, page = 0, brand?: string | null): { query: string; category: Category }[] {
-  const brands = brandsFor(page, brand);
-  return categoriesForNav(nav).map((category, index) => ({
-    query: productQuery(brands[index % brands.length] ?? brands[0] ?? "Prada", category),
-    category,
-  }));
+export function feedJobs(nav: string, page = 0, brand?: string | null, shift = 0): { query: string; category: Category }[] {
+  const brands = brandsFor(page + shift, brand);
+  const house = brands[0] ?? "Prada";
+  const other = brands[1] ?? brands[(shift + 1) % brands.length] ?? house;
+  const lane = (page + shift) % 2 === 0;
+  const jobs: { query: string; category: Category }[] = [];
+  for (const category of categoriesForNav(nav)) {
+    if (category === "top") {
+      jobs.push({ query: `${house} men's shirt product photo white background`, category });
+      jobs.push({ query: `${other} women's top product photo white background`, category });
+    } else if (category === "bottom") {
+      jobs.push({ query: `${house} men's trousers product photo white background`, category });
+      jobs.push({ query: `${other} women's pants product photo white background`, category });
+    } else if (category === "shoes") {
+      jobs.push({ query: `${lane ? house : other} men's shoes product photo white background`, category });
+      jobs.push({ query: `${lane ? other : house} women's heels product photo white background`, category });
+    } else {
+      jobs.push({ query: `${house} ${lane ? "men's" : "women's"} bag product photo white background`, category });
+    }
+  }
+  return jobs;
 }

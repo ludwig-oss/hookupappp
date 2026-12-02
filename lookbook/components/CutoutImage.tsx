@@ -14,6 +14,7 @@ export function CutoutImage({
   loose?: boolean;
 }) {
   const [cut, setCut] = useState<string | null>(null);
+  const proxy = src.startsWith("http") ? `/api/garment-image?url=${encodeURIComponent(src)}` : src;
 
   useEffect(() => {
     let gone = false;
@@ -48,12 +49,11 @@ export function CutoutImage({
 
   return (
     <img
-      src={cut || src}
+      src={cut || proxy}
       alt={alt}
       draggable={false}
       referrerPolicy="no-referrer"
       className={className}
-      style={cut ? undefined : { visibility: "hidden" }}
     />
   );
 }

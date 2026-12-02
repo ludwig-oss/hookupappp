@@ -12,6 +12,7 @@ import { downloadLookCard } from "@/components/lookCard";
 import { itemsForNav } from "@/lib/catalog";
 import { classifyPiece, imageLinks, makeGarment } from "@/lib/garments";
 import { boardRssUrl } from "@/lib/pinterest";
+import { mixCandidates, type Mix } from "@/lib/mixLook";
 import { editorialLook } from "@/lib/localStylist";
 import { scoreLook } from "@/lib/stylist";
 import type { Category, Garment, SavedLook, StylistMatch, StylistResult } from "@/lib/types";
@@ -54,6 +55,10 @@ export default function LookbookApp() {
   const [shoeId, setShoeId] = useState("");
   const [bagId, setBagId] = useState("");
   const [brand, setBrand] = useState("All Brands");
+  const [persona, setPersona] = useState("");
+  const [taken, setTaken] = useState<Set<string>>(new Set());
+  const takenRef = useRef(taken);
+  takenRef.current = taken;
   const [stylistNote, setStylistNote] = useState<string | null>(null);
   const [salt, setSalt] = useState(0);
   const [styling, setStyling] = useState(false);
@@ -98,20 +103,49 @@ export default function LookbookApp() {
   }, [saved, closetReady]);
 
   useEffect(() => {
+    let id = window.localStorage.getItem("lookbook-persona");
+    if (!id) {
+      id = crypto.randomUUID();
+      window.localStorage.setItem("lookbook-persona", id);
+    }
+    setPersona(id);
+  }, []);
+
+  useEffect(() => {
+    if (!persona) return;
+    fetch(`/api/looks?persona=${encodeURIComponent(persona)}`)
+      .then((response) => response.json())
+      .then((data: { taken?: string[] }) => {
+        if (data.taken) setTaken(new Set(data.taken));
+      })
+      .catch(() => undefined);
+  }, [persona]);
+
+  useEffect(() => {
     let cancel = false;
+    if (!persona) return;
     if (skipNavFetch.current) {
       skipNavFetch.current = false;
       setLoadingFeed(false);
       return;
     }
     setLoadingFeed(true);
-    fetch(`/api/clothes?nav=${encodeURIComponent(nav)}&brand=${encodeURIComponent(brand)}`)
+    fetch(`/api/clothes?nav=${encodeURIComponent(nav)}&brand=${encodeURIComponent(brand)}&persona=${encodeURIComponent(persona)}`)
       .then((response) => response.json())
-      .then((data: { items?: Garment[] }) => {
+      .then(async (data: { items?: Garment[] }) => {
         if (cancel || !data.items?.length) return;
         const incoming = data.items;
         setItems((current) => mergeItems(current, incoming));
         setFeedIds(incoming.map((item) => item.id));
+        const mix = await claimAvailable(incoming, persona);
+        if (cancel) return;
+        if (mix) {
+          setTopId(mix.top.id);
+          setBottomId(mix.bottom.id);
+          if (mix.shoe) setShoeId(mix.shoe.id);
+          if (mix.bag) setBagId(mix.bag.id);
+          return;
+        }
         const firstTop = incoming.find((item) => item.category === "top");
         const firstBottom = incoming.find((item) => item.category === "bottom");
         const firstShoe = incoming.find((item) => item.category === "shoes");
@@ -128,7 +162,7 @@ export default function LookbookApp() {
     return () => {
       cancel = true;
     };
-  }, [nav, brand]);
+  }, [nav, brand, persona]);
 
   useEffect(() => {
     fetch("/api/stylist-match")
@@ -189,19 +223,47 @@ export default function LookbookApp() {
     setStylistNote(null);
   };
 
-  const shuffle = () => {
-    const poolTops = tops.length ? tops : items.filter((item) => item.category === "top");
-    const poolBottoms = bottoms.length ? bottoms : items.filter((item) => item.category === "bottom");
-    if (!poolTops.length || !poolBottoms.length) return;
-    let nextTop = poolTops[Math.floor(Math.random() * poolTops.length)]!;
-    let nextBottom = poolBottoms[Math.floor(Math.random() * poolBottoms.length)]!;
-    if (poolTops.length > 1 && nextTop.id === topId && nextBottom.id === bottomId) {
-      nextTop = poolTops[(poolTops.findIndex((item) => item.id === topId) + 1) % poolTops.length]!;
-    }
-    setTopId(nextTop.id);
-    setBottomId(nextBottom.id);
+  const skipBroken = (id: string, list: Garment[], select: (next: string) => void) => {
+    const index = list.findIndex((item) => item.id === id);
+    const next = list[(index + 1) % list.length];
+    if (next && next.id !== id) select(next.id);
+  };
+
+  const wearMix = (mix: Mix) => {
+    setTopId(mix.top.id);
+    setBottomId(mix.bottom.id);
+    if (mix.shoe) setShoeId(mix.shoe.id);
+    if (mix.bag) setBagId(mix.bag.id);
     setStylistNote(null);
     setView("mix");
+  };
+
+  const claimAvailable = async (pool: Garment[], personaId: string): Promise<Mix | null> => {
+    const options = mixCandidates(pool, takenRef.current, personaId);
+    for (const mix of options.slice(0, 12)) {
+      const response = await fetch("/api/looks", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ persona: personaId, key: mix.key }),
+      });
+      if (!response.ok) continue;
+      takenRef.current = new Set(takenRef.current).add(mix.key);
+      setTaken(new Set(takenRef.current));
+      return mix;
+    }
+    return null;
+  };
+
+  const shuffle = () => {
+    const pool = [...(tops.length ? tops : items.filter((item) => item.category === "top")), ...(bottoms.length ? bottoms : items.filter((item) => item.category === "bottom")), ...shoes];
+    if (!persona || pool.length < 2) return;
+    void claimAvailable(pool, persona).then((mix) => {
+      if (!mix) {
+        setCarpetNote("Every mix here is already styled for someone. Pull a new edit.");
+        return;
+      }
+      wearMix(mix);
+    });
   };
 
   const styleMe = async () => {
@@ -334,7 +396,7 @@ export default function LookbookApp() {
 
   const pullLooks = async () => {
     const next = pullPage + 1;
-    const response = await fetch(`/api/clothes?nav=${encodeURIComponent(nav)}&brand=${encodeURIComponent(brand)}&page=${next}`);
+    const response = await fetch(`/api/clothes?nav=${encodeURIComponent(nav)}&brand=${encodeURIComponent(brand)}&persona=${encodeURIComponent(persona)}&page=${next}`);
     const data = (await response.json()) as { items?: Garment[]; error?: string };
     if (!data.items?.length) return data.error || "No new clothes or shoes came back.";
     applyFeed(data.items);
@@ -392,27 +454,31 @@ export default function LookbookApp() {
     const poolTops = tops.length ? tops : items.filter((item) => item.category === "top");
     const poolBottoms = bottoms.length ? bottoms : items.filter((item) => item.category === "bottom");
     const poolShoes = shoes.length ? shoes : items.filter((item) => item.category === "shoes");
-    if (!poolTops.length || !poolBottoms.length) return;
+    if (!poolTops.length || !poolBottoms.length || !persona) return;
     if (spinRef.current) window.clearTimeout(spinRef.current);
     setView("mix");
     setSpinning(true);
     setVerdict(null);
-    const started = performance.now();
-    const tick = () => {
-      const nextTop = poolTops[Math.floor(Math.random() * poolTops.length)];
-      const nextBottom = poolBottoms[Math.floor(Math.random() * poolBottoms.length)];
-      const nextShoe = poolShoes.length ? poolShoes[Math.floor(Math.random() * poolShoes.length)] : undefined;
-      if (nextTop) setTopId(nextTop.id);
-      if (nextBottom) setBottomId(nextBottom.id);
-      if (nextShoe) setShoeId(nextShoe.id);
-      if (performance.now() - started < 1500) {
-        spinRef.current = window.setTimeout(tick, 90);
-      } else {
-        spinRef.current = null;
-        setSpinning(false);
-      }
-    };
-    tick();
+    void claimAvailable([...poolTops, ...poolBottoms, ...poolShoes, ...bags], persona).then((mix) => {
+      const started = performance.now();
+      const tick = () => {
+        const nextTop = poolTops[Math.floor(Math.random() * poolTops.length)];
+        const nextBottom = poolBottoms[Math.floor(Math.random() * poolBottoms.length)];
+        const nextShoe = poolShoes.length ? poolShoes[Math.floor(Math.random() * poolShoes.length)] : undefined;
+        if (nextTop) setTopId(nextTop.id);
+        if (nextBottom) setBottomId(nextBottom.id);
+        if (nextShoe) setShoeId(nextShoe.id);
+        if (performance.now() - started < 1500) {
+          spinRef.current = window.setTimeout(tick, 90);
+        } else {
+          spinRef.current = null;
+          setSpinning(false);
+          if (mix) wearMix(mix);
+          else setCarpetNote("Every mix here is already styled for someone. Pull a new edit.");
+        }
+      };
+      tick();
+    });
   };
 
   const judgeLook = async () => {
@@ -505,12 +571,12 @@ export default function LookbookApp() {
                   {loadingFeed ? <p className="text-center text-[10px] tracking-[0.2em]">PULLING THE EDIT</p> : null}
                   {shoeTab ? null : bagTab ? null : (
                     <>
-                      <CarouselRow label="TOPS" items={tops} selectedId={topId} emptyLabel="NO TOPS YET" onSelect={chooseTop} onAdd={() => setImportOpen(true)} spinning={spinning || judging || Boolean(verdict)} />
-                      <CarouselRow label="BOTTOMS" items={bottoms} selectedId={bottomId} emptyLabel="NO BOTTOMS YET" onSelect={chooseBottom} onAdd={() => setImportOpen(true)} spinning={spinning || judging || Boolean(verdict)} />
+                      <CarouselRow label="TOPS" items={tops} selectedId={topId} emptyLabel="NO TOPS YET" onSelect={chooseTop} onBroken={(id) => skipBroken(id, tops, chooseTop)} onAdd={() => setImportOpen(true)} spinning={spinning || judging || Boolean(verdict)} />
+                      <CarouselRow label="BOTTOMS" items={bottoms} selectedId={bottomId} emptyLabel="NO BOTTOMS YET" onSelect={chooseBottom} onBroken={(id) => skipBroken(id, bottoms, chooseBottom)} onAdd={() => setImportOpen(true)} spinning={spinning || judging || Boolean(verdict)} />
                     </>
                   )}
-                  {shoeTab ? <CarouselRow label="SHOES" items={shoes} selectedId={shoeId} emptyLabel="NO SHOES YET" onSelect={setShoeId} onAdd={() => setImportOpen(true)} spinning={spinning || judging || Boolean(verdict)} /> : null}
-                  {bagTab ? <CarouselRow label="BAGS" items={bags} selectedId={bagId} emptyLabel="NO BAGS YET" onSelect={setBagId} onAdd={() => setImportOpen(true)} spinning={spinning || judging || Boolean(verdict)} /> : null}
+                  {shoeTab ? <CarouselRow label="SHOES" items={shoes} selectedId={shoeId} emptyLabel="NO SHOES YET" onSelect={setShoeId} onBroken={(id) => skipBroken(id, shoes, setShoeId)} onAdd={() => setImportOpen(true)} spinning={spinning || judging || Boolean(verdict)} /> : null}
+                  {bagTab ? <CarouselRow label="BAGS" items={bags} selectedId={bagId} emptyLabel="NO BAGS YET" onSelect={setBagId} onBroken={(id) => skipBroken(id, bags, setBagId)} onAdd={() => setImportOpen(true)} spinning={spinning || judging || Boolean(verdict)} /> : null}
                 </div>
                 <RunwayCanvas
                   top={shoeTab || bagTab ? undefined : top}

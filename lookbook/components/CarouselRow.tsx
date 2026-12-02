@@ -10,6 +10,7 @@ export function CarouselRow({
   emptyLabel,
   onSelect,
   onAdd,
+  onBroken,
   spinning = false,
 }: {
   label: string;
@@ -18,6 +19,7 @@ export function CarouselRow({
   emptyLabel: string;
   onSelect: (id: string) => void;
   onAdd: () => void;
+  onBroken?: (id: string) => void;
   spinning?: boolean;
 }) {
   const index = Math.max(0, items.findIndex((item) => item.id === selectedId));
@@ -70,6 +72,7 @@ export function CarouselRow({
         label={label}
         playing={playing}
         onPlaying={setPlaying}
+        onBroken={() => onBroken?.(garment.id)}
       />
       <button
         type="button"
@@ -90,6 +93,7 @@ function GarmentSlide({
   label,
   playing,
   onPlaying,
+  onBroken,
 }: {
   garment: Garment;
   count: number;
@@ -97,6 +101,7 @@ function GarmentSlide({
   label: string;
   playing: boolean;
   onPlaying: (playing: boolean) => void;
+  onBroken?: () => void;
 }) {
   const [broken, setBroken] = useState(false);
 
@@ -123,7 +128,10 @@ function GarmentSlide({
           src={garment.src.startsWith("http") ? `/api/garment-image?url=${encodeURIComponent(garment.src)}` : garment.src}
           alt={garment.name}
           draggable={false}
-          onError={() => setBroken(true)}
+          onError={() => {
+            setBroken(true);
+            onBroken?.();
+          }}
           referrerPolicy="no-referrer"
           className="mx-auto h-[24vh] max-h-56 min-h-28 w-auto max-w-full object-contain"
         />

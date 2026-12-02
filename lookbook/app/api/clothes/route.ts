@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { feedJobs } from "@/lib/brands";
+import { personaShift } from "@/lib/lookKey";
 import { isolatedCategory, makeGarment } from "@/lib/garments";
 import { imageRatio } from "@/lib/imageSize";
 import { searchImages } from "@/lib/webSearch";
@@ -30,7 +31,9 @@ export async function GET(request: Request) {
   const nav = (params.get("nav")?.trim() || "CLOTHING").toUpperCase();
   const categoryParam = params.get("category")?.trim().toLowerCase();
   const brand = params.get("brand")?.trim() ?? "";
+  const persona = params.get("persona")?.trim() ?? "";
   const page = Math.max(0, Math.min(8, Number(params.get("page")) || 0));
+  const shift = persona ? personaShift(persona) : 0;
 
   if (query.length > 120) {
     return NextResponse.json({ items: [], results: [], error: "Keep the search under 120 characters." }, { status: 400 });
@@ -39,7 +42,7 @@ export async function GET(request: Request) {
   const forced = categoryParam === "bottom" || categoryParam === "shoes" || categoryParam === "top" || categoryParam === "bag" ? (categoryParam as Category) : null;
   const jobs = query
     ? [{ query: `${query} isolated white background flat lay`, category: forced ?? ("top" as Category) }]
-    : feedJobs(nav, page, brand);
+    : feedJobs(nav, page, brand, shift);
 
   try {
     const batches = await Promise.all(

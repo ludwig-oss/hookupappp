@@ -182,7 +182,7 @@ export function editorialLook(top?: Piece, bottom?: Piece, shoe?: Piece, bag?: P
 
   const stylistCritique = isMatch
     ? `${above.name} against ${below.name} has a real silhouette argument, and ${feet.name || "the shoe"} belongs on a carpet. ${above.house && below.house ? `${above.house} with ${below.house} holds the room.` : "The cloth is doing the luxury work."}`
-    : `${above.name} with ${below.name} would not survive a Met Gala step-and-repeat or a front-row photograph. ${failures[0] ?? "The look is pleasant, which is the problem."}`;
+    : `${above.name} with ${below.name} would not be looking good. ${failures[0] ?? "The look is pleasant, which is the problem."}`;
 
   let stylingTip = "Replace the quietest piece with shine, structure, or a color that interrupts the set.";
   if (!carpetShoe) stylingTip = "Put a pump, a boot, or a loafer on the foot before this is shown to anyone.";

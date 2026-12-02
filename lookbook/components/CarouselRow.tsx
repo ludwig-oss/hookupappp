@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Garment } from "@/lib/types";
 
 export function CarouselRow({
@@ -20,13 +20,26 @@ export function CarouselRow({
 }) {
   const index = Math.max(0, items.findIndex((item) => item.id === selectedId));
   const garment = items[index];
+  const [playing, setPlaying] = useState(true);
+  const onSelectRef = useRef(onSelect);
+  onSelectRef.current = onSelect;
+
+  useEffect(() => {
+    if (!playing || items.length < 2) return;
+    const timer = window.setInterval(() => {
+      const current = Math.max(0, items.findIndex((item) => item.id === selectedId));
+      const next = items[(current + 1) % items.length];
+      if (next) onSelectRef.current(next.id);
+    }, 3000);
+    return () => window.clearInterval(timer);
+  }, [playing, items, selectedId]);
 
   if (!garment) {
     return (
       <section className="flex min-h-36 flex-col items-center justify-center gap-3 px-6 text-center">
         <p className="text-[11px] font-medium tracking-[0.2em]">{emptyLabel}</p>
         <button type="button" onClick={onAdd} className="text-[11px] tracking-[0.18em] underline underline-offset-4">
-          + ADD GARMENT URL
+          IMPORT PINTEREST / WEB
         </button>
       </section>
     );
@@ -47,7 +60,15 @@ export function CarouselRow({
       >
         {"<"}
       </button>
-      <GarmentSlide key={garment.id} garment={garment} count={items.length} index={index} label={label} />
+      <GarmentSlide
+        key={garment.id}
+        garment={garment}
+        count={items.length}
+        index={index}
+        label={label}
+        playing={playing}
+        onPlaying={setPlaying}
+      />
       <button
         type="button"
         aria-label={`Next ${label}`}
@@ -65,17 +86,31 @@ function GarmentSlide({
   count,
   index,
   label,
+  playing,
+  onPlaying,
 }: {
   garment: Garment;
   count: number;
   index: number;
   label: string;
+  playing: boolean;
+  onPlaying: (playing: boolean) => void;
 }) {
   const [broken, setBroken] = useState(false);
 
   return (
     <div className="text-center">
-      <p className="text-[10px] font-medium tracking-[0.22em] text-neutral-500">{label}</p>
+      <div className="flex items-center justify-center gap-3">
+        <p className="text-[10px] font-medium tracking-[0.22em] text-neutral-500">{label}</p>
+        <button
+          type="button"
+          aria-pressed={playing}
+          onClick={() => onPlaying(!playing)}
+          className="border border-black px-2 py-1 text-[9px] font-semibold tracking-[0.14em]"
+        >
+          {playing ? "PAUSE" : "PLAY"}
+        </button>
+      </div>
       {broken ? (
         <div className="mx-auto flex h-[24vh] max-h-56 min-h-28 items-center justify-center px-6 text-[11px] tracking-[0.14em]">
           THIS IMAGE DID NOT LOAD

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
-import { itemsForNav, searchCatalog, searchForNav, wardrobeFile } from "@/lib/catalog";
-import type { Category, Garment, SearchHit, Volume } from "@/lib/types";
+import { queriesForNav } from "@/lib/catalog";
+import { balanceCategories, designerFrom, guessCategory, makeGarment } from "@/lib/garments";
+import type { Category, Garment, SearchHit } from "@/lib/types";
 
 type SerpImage = {
   title?: string;
@@ -8,103 +9,99 @@ type SerpImage = {
   thumbnail?: string;
 };
 
-const CATEGORY_BY_NAV: Record<string, Category> = {
-  SHOES: "shoes",
-  BAGS: "bag",
-  ACCESSORIES: "accessory",
-};
-
-function asHit(item: Garment): SearchHit {
-  return { title: `${item.designer} ${item.name}`, image: item.src };
-}
-
 async function searchWeb(query: string): Promise<SearchHit[] | null> {
   const key = process.env.SERPAPI_API_KEY;
   if (!key) return null;
-  const url = new URL("https://serpapi.com/search.json");
-  url.searchParams.set("engine", "google_images");
-  url.searchParams.set("q", `${query} fashion product photo isolated white background`);
-  url.searchParams.set("safe", "active");
-  url.searchParams.set("ijn", "0");
-  url.searchParams.set("api_key", key);
-  const response = await fetch(url, { signal: AbortSignal.timeout(12000) });
-  if (!response.ok) return null;
-  const data = (await response.json()) as { images_results?: SerpImage[]; error?: string };
-  if (data.error) return null;
-  return (data.images_results ?? [])
-    .map((hit) => ({
-      title: (hit.title || "Designer piece").replace(/\s+/g, " ").slice(0, 80),
-      image: hit.original || hit.thumbnail || "",
-    }))
-    .filter((hit) => /^https:\/\//i.test(hit.image))
-    .slice(0, 12);
+  const ask = async (whiteOnly: boolean) => {
+    const url = new URL("https://serpapi.com/search.json");
+    url.searchParams.set("engine", "google_images");
+    url.searchParams.set("q", query);
+    url.searchParams.set("safe", "active");
+    url.searchParams.set("ijn", "0");
+    url.searchParams.set("api_key", key);
+    if (whiteOnly) url.searchParams.set("tbs", "ic:specific,isc:white");
+    const response = await fetch(url, { signal: AbortSignal.timeout(12000) });
+    if (!response.ok) return [];
+    const data = (await response.json()) as { images_results?: SerpImage[]; error?: string };
+    if (data.error) return [];
+    return (data.images_results ?? [])
+      .map((hit) => ({
+        title: (hit.title || "Designer piece").replace(/\s+/g, " ").slice(0, 80),
+        image: hit.original || hit.thumbnail || "",
+      }))
+      .filter((hit) => /^https:\/\//i.test(hit.image))
+      .slice(0, 8);
+  };
+  const white = await ask(true);
+  if (white.length) return white;
+  const open = await ask(false);
+  return open.length ? open : null;
 }
 
-function hitsToGarments(hits: SearchHit[], nav: string): Garment[] {
-  const category = CATEGORY_BY_NAV[nav] ?? (nav === "CLOTHING" ? "top" : "top");
-  return hits.map((hit, index) => ({
-    id: `web-${nav.toLowerCase()}-${index}-${hit.image.slice(-24).replace(/\W/g, "")}`,
-    name: hit.title,
-    category: nav === "CLOTHING" && index % 2 === 1 ? "bottom" : category,
-    src: hit.image,
-    designer: designerFrom(hit.title),
-    colors: ["black"],
-    volume: "balanced" as Volume,
-    newest: nav === "NEW",
-    sale: nav === "SALE",
-    spotlight: nav === "SPOTLIGHT",
-    tryOn:
-      category === "shoes"
-        ? { top: "80%", left: "28%", width: "44%" }
-        : category === "bag"
-          ? { top: "40%", left: "64%", width: "24%" }
-          : category === "accessory"
-            ? { top: "16%", left: "58%", width: "22%" }
-            : category === "bottom" || (nav === "CLOTHING" && index % 2 === 1)
-              ? { top: "34%", left: "28%", width: "44%" }
-              : { top: "16%", left: "22%", width: "56%" },
-  }));
-}
-
-function designerFrom(title: string): string {
-  const known = ["Miu Miu", "Prada", "Chanel", "Dior", "Versace", "Balenciaga", "Jacquemus", "Saint Laurent", "Reformation", "Mugler"];
-  const found = known.find((name) => title.toLowerCase().includes(name.toLowerCase()));
-  return found ?? "Designer";
+function hitsToGarments(hits: SearchHit[], category: Category, fromQuery: boolean): Garment[] {
+  return hits.map((hit, index) =>
+    makeGarment({
+      src: hit.image,
+      name: hit.title,
+      category: fromQuery ? guessCategory(hit.title, index) : category,
+      designer: designerFrom(hit.title),
+      prefix: "web",
+    }),
+  );
 }
 
 export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
   const query = params.get("q")?.trim() ?? "";
   const nav = (params.get("nav")?.trim() || "SPOTLIGHT").toUpperCase();
+  const categoryParam = params.get("category")?.trim().toLowerCase();
 
   if (query.length > 120) {
     return NextResponse.json({ items: [], results: [], error: "Keep the search under 120 characters." }, { status: 400 });
   }
-
-  const catalogItems = query ? searchCatalog(query) : itemsForNav(nav);
-  try {
-    const web = await searchWeb(query || searchForNav(nav));
-    if (web?.length) {
-      const items = query ? [...catalogItems, ...hitsToGarments(web, nav)] : hitsToGarments(web, nav);
-      const fallback = items.length ? items : catalogItems;
-      return NextResponse.json({
-        items: fallback.length ? fallback : wardrobeFile.items,
-        results: web,
-        source: "serpapi",
-      });
-    }
-  } catch {
-    // The curated designer catalog still fills the edit.
+  if (!process.env.SERPAPI_API_KEY) {
+    return NextResponse.json({
+      items: [],
+      results: [],
+      source: "none",
+      error: "Add SERPAPI_API_KEY for live search, or import a Pinterest board.",
+    });
   }
 
-  return NextResponse.json({
-    items: catalogItems,
-    results: catalogItems.map(asHit),
-    source: "catalog",
-    error: process.env.SERPAPI_API_KEY
-      ? undefined
-      : query
-        ? "Showing the designer catalog. Add SERPAPI_API_KEY to search the live web, or paste an image URL."
-        : undefined,
-  });
+  const jobs: { query: string; category: Category }[] = query
+    ? [{ query: `${query} designer flat lay product photo white background`, category: categoryParam === "bottom" ? "bottom" : categoryParam === "top" ? "top" : "top" }]
+    : categoryParam === "top" || categoryParam === "bottom"
+      ? queriesForNav("CLOTHING").filter((job) => job.category === categoryParam)
+      : queriesForNav(nav);
+
+  try {
+    const batches = await Promise.all(
+      jobs.map(async (job) => {
+        const hits = (await searchWeb(job.query)) ?? [];
+        const fromQuery = Boolean(query) && categoryParam !== "top" && categoryParam !== "bottom";
+        return { hits, items: hitsToGarments(hits, job.category, fromQuery) };
+      }),
+    );
+    const seen = new Set<string>();
+    const deduped = batches
+      .flatMap((batch) => batch.items)
+      .filter((item) => {
+        if (seen.has(item.src)) return false;
+        seen.add(item.src);
+        return true;
+      });
+    const items = categoryParam === "top" || categoryParam === "bottom" ? deduped : balanceCategories(deduped);
+    const results = batches.flatMap((batch) => batch.hits);
+    return NextResponse.json({
+      items,
+      results,
+      source: "serpapi",
+      error: items.length ? undefined : "No product photos came back for that search.",
+    });
+  } catch {
+    return NextResponse.json(
+      { items: [], results: [], source: "serpapi", error: "The live search did not answer." },
+      { status: 502 },
+    );
+  }
 }

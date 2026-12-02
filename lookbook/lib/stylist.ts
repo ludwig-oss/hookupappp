@@ -1,16 +1,5 @@
 import type { Garment, LookScore, StylistResult } from "@/lib/types";
 
-const LINES: Record<string, string> = {
-  "mm-gingham-shirt:mm-vichy-skirt":
-    "The gingham is the signature. Shirt and checked mini, worn as one Miu Miu set, with nothing else competing.",
-  "mm-blouson:mm-suede-pants":
-    "White volume over cinnamon suede. The jacket leads and the trouser keeps the line.",
-  "mm-poplin-shirt:mm-denim-jeans":
-    "A white shirt and navy denim is the clean daytime uniform. Stop there.",
-  "mm-blouson:mm-pleated-flannel":
-    "The blouson carries the volume, so the pleated skirt stays narrow and lets that one piece speak.",
-};
-
 function pairScore(top: Garment, bottom: Garment): number {
   let score = 0;
   if (top.setId && top.setId === bottom.setId) score += 48;
@@ -29,8 +18,6 @@ function pairScore(top: Garment, bottom: Garment): number {
 }
 
 function sentence(top: Garment, bottom: Garment): string {
-  const keyed = LINES[`${top.id}:${bottom.id}`];
-  if (keyed) return keyed;
   if (top.setId && top.setId === bottom.setId) {
     return `${top.name} and ${bottom.name} belong together. Wear them as the set and let everything else recede.`;
   }

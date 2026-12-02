@@ -7,8 +7,10 @@ import { Header, type NavLink } from "@/components/Header";
 import { SpecklePanel } from "@/components/SpecklePanel";
 import { TryOnStage, type Placement } from "@/components/TryOnStage";
 import { itemsForNav } from "@/lib/catalog";
+import { balanceCategories, guessCategory, imageLinks, makeGarment } from "@/lib/garments";
+import { boardRssUrl } from "@/lib/pinterest";
 import { scoreLook } from "@/lib/stylist";
-import type { Category, Garment, SavedLook, StylistResult, WardrobeFile } from "@/lib/types";
+import type { Category, Garment, SavedLook, StylistResult } from "@/lib/types";
 
 const CLOSET_KEY = "lookbook-account-closet";
 
@@ -22,20 +24,21 @@ const PLACEMENT: Record<Category, Garment["tryOn"]> = {
 
 type View = "mix" | "tryon" | "closet";
 
-export default function LookbookApp({ wardrobe }: { wardrobe: WardrobeFile }) {
-  const [items, setItems] = useState<Garment[]>(wardrobe.items);
+export default function LookbookApp() {
+  const [items, setItems] = useState<Garment[]>([]);
   const [nav, setNav] = useState<NavLink>("SPOTLIGHT");
   const [feedIds, setFeedIds] = useState<string[] | null>(null);
   const [loadingFeed, setLoadingFeed] = useState(false);
   const [view, setView] = useState<View>("mix");
-  const [topId, setTopId] = useState("mm-gingham-shirt");
-  const [bottomId, setBottomId] = useState("mm-vichy-skirt");
-  const [shoeId, setShoeId] = useState("pr-slingback-cherry");
+  const [topId, setTopId] = useState("");
+  const [bottomId, setBottomId] = useState("");
+  const [shoeId, setShoeId] = useState("");
   const [sideId, setSideId] = useState("");
   const [stylistNote, setStylistNote] = useState<string | null>(null);
   const [salt, setSalt] = useState(0);
   const [styling, setStyling] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [saved, setSaved] = useState<SavedLook[]>([]);
   const [closetReady, setClosetReady] = useState(false);
   const [modelSrc, setModelSrc] = useState<string | null>(null);
@@ -65,12 +68,17 @@ export default function LookbookApp({ wardrobe }: { wardrobe: WardrobeFile }) {
       .then((response) => response.json())
       .then((data: { items?: Garment[] }) => {
         if (cancel || !data.items?.length) return;
-        setItems((current) => mergeItems(current, data.items ?? []));
-        setFeedIds((data.items ?? []).map((item) => item.id));
+        const incoming = data.items;
+        setItems((current) => mergeItems(current, incoming));
+        setFeedIds(incoming.map((item) => item.id));
+        const firstTop = incoming.find((item) => item.category === "top");
+        const firstBottom = incoming.find((item) => item.category === "bottom");
+        const firstShoe = incoming.find((item) => item.category === "shoes");
+        if (firstTop) setTopId((current) => (incoming.some((item) => item.id === current) ? current : firstTop.id));
+        if (firstBottom) setBottomId((current) => (incoming.some((item) => item.id === current) ? current : firstBottom.id));
+        if (firstShoe) setShoeId((current) => (incoming.some((item) => item.id === current) ? current : firstShoe.id));
       })
-      .catch(() => {
-        if (!cancel) setFeedIds(itemsForNav(nav).map((item) => item.id));
-      })
+      .catch(() => undefined)
       .finally(() => {
         if (!cancel) setLoadingFeed(false);
       });
@@ -94,7 +102,7 @@ export default function LookbookApp({ wardrobe }: { wardrobe: WardrobeFile }) {
   const clothingNav = nav === "SPOTLIGHT" || nav === "NEW" || nav === "CLOTHING" || nav === "DESIGNERS" || nav === "OCCASIONS" || nav === "SALE";
 
   const score = scoreLook(top, bottom, shoe);
-  const setNote = top?.setId && top.setId === bottom?.setId ? wardrobe.sets[top.setId]?.note : null;
+  const setNote = top?.setId && top.setId === bottom?.setId ? `${top.name} and ${bottom.name} belong together.` : null;
   const matched = view === "mix" && Boolean(setNote);
   const note = stylistNote || setNote;
   const best = [...saved].sort((a, b) => b.outfit - a.outfit)[0];
@@ -191,9 +199,78 @@ export default function LookbookApp({ wardrobe }: { wardrobe: WardrobeFile }) {
     setAdding(false);
   };
 
+  const applyFeed = (incoming: Garment[]) => {
+    if (!incoming.length) return;
+    setItems((current) => mergeItems(current, incoming));
+    setFeedIds(incoming.map((item) => item.id));
+    const firstTop = incoming.find((item) => item.category === "top");
+    const firstBottom = incoming.find((item) => item.category === "bottom");
+    if (firstTop) setTopId(firstTop.id);
+    if (firstBottom) setBottomId(firstBottom.id);
+    setStylistNote(null);
+    setView("mix");
+    setNav("CLOTHING");
+  };
+
+  const importFeed = async (raw: string) => {
+    const text = raw.trim();
+    if (!text) return "Paste a Pinterest board or image links.";
+    const links = imageLinks(text);
+    const board = links.find((link) => {
+      try {
+        boardRssUrl(link);
+        return true;
+      } catch {
+        return false;
+      }
+    });
+    if (board) {
+      const response = await fetch(`/api/pinterest?url=${encodeURIComponent(board)}`);
+      const data = (await response.json()) as { items?: Garment[]; tops?: Garment[]; bottoms?: Garment[]; error?: string };
+      if (!response.ok || !data.items?.length) return data.error || "That board did not import.";
+      applyFeed(data.items);
+      return `${data.tops?.length ?? 0} tops and ${data.bottoms?.length ?? 0} bottoms are in the edit.`;
+    }
+    const photos = links.filter((link) => !/pinterest\.com/i.test(link));
+    if (photos.length) {
+      const imported = balanceCategories(
+        photos.map((src, index) =>
+          makeGarment({
+            src,
+            name: "Imported photo",
+            category: guessCategory(src, index),
+            designer: "Web",
+            prefix: "link",
+          }),
+        ),
+      );
+      applyFeed(imported);
+      const tops = imported.filter((item) => item.category === "top").length;
+      const bottoms = imported.filter((item) => item.category === "bottom").length;
+      return `${tops} tops and ${bottoms} bottoms are in the edit.`;
+    }
+    const response = await fetch(`/api/clothes?q=${encodeURIComponent(text)}`);
+    const data = (await response.json()) as { items?: Garment[]; error?: string };
+    if (data.items?.length) {
+      applyFeed(data.items);
+      return `${data.items.length} photos are in the edit.`;
+    }
+    return data.error || "Nothing came back. Paste image links or a public board.";
+  };
+
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-white text-black">
-      <Header active={nav} onNavigate={(link) => { setNav(link); setView("mix"); }} onAdd={() => setAdding(true)} />
+      <Header
+        active={nav}
+        onNavigate={(link) => {
+          setNav(link);
+          setView("mix");
+        }}
+        onAdd={() => setAdding(true)}
+        importOpen={importOpen}
+        onImportOpen={setImportOpen}
+        onImport={importFeed}
+      />
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(56px,12vw)_minmax(0,1fr)_minmax(56px,12vw)]">
         <aside className="relative overflow-hidden">
           <SpecklePanel id="left-speckle" />
@@ -205,8 +282,8 @@ export default function LookbookApp({ wardrobe }: { wardrobe: WardrobeFile }) {
                 {loadingFeed ? <p className="text-center text-[10px] tracking-[0.2em]">PULLING THE EDIT</p> : null}
                 {clothingNav ? (
                   <>
-                    <CarouselRow label="TOPS" items={tops} selectedId={topId} emptyLabel={emptyCopy(nav, "TOPS")} onSelect={chooseTop} onAdd={() => setAdding(true)} />
-                    <CarouselRow label="BOTTOMS" items={bottoms} selectedId={bottomId} emptyLabel={emptyCopy(nav, "BOTTOMS")} onSelect={chooseBottom} onAdd={() => setAdding(true)} />
+                    <CarouselRow label="TOPS" items={tops} selectedId={topId} emptyLabel={emptyCopy(nav, "TOPS")} onSelect={chooseTop} onAdd={() => setImportOpen(true)} />
+                    <CarouselRow label="BOTTOMS" items={bottoms} selectedId={bottomId} emptyLabel={emptyCopy(nav, "BOTTOMS")} onSelect={chooseBottom} onAdd={() => setImportOpen(true)} />
                   </>
                 ) : (
                   <CarouselRow
@@ -215,7 +292,7 @@ export default function LookbookApp({ wardrobe }: { wardrobe: WardrobeFile }) {
                     selectedId={nav === "SHOES" ? shoeId : sideId}
                     emptyLabel={emptyCopy(nav, nav)}
                     onSelect={nav === "SHOES" ? setShoeId : setSideId}
-                    onAdd={() => setAdding(true)}
+                    onAdd={() => setImportOpen(true)}
                   />
                 )}
               </div>
@@ -331,7 +408,7 @@ function ClosetBoard({
 }
 
 function pin(list: Garment[], current?: Garment): Garment[] {
-  if (!current) return list;
+  if (!current || !list.length) return list;
   if (list.some((item) => item.id === current.id)) return list;
   if (list.length && list[0]?.category !== current.category) return list;
   return [current, ...list];
@@ -351,7 +428,7 @@ function navForCategory(category: Category): NavLink {
 }
 
 function emptyCopy(nav: NavLink, row: string): string {
-  if (nav === "SALE") return "NOTHING IS MARKED DOWN";
-  if (nav === "SHOES" || nav === "BAGS" || nav === "ACCESSORIES") return `NO ${nav} IN THIS EDIT`;
-  return `NO ${row} IN THIS EDIT`;
+  if (nav === "SALE") return "NOTHING IN THIS EDIT YET";
+  if (nav === "SHOES" || nav === "BAGS" || nav === "ACCESSORIES") return `NO ${nav} YET`;
+  return `NO ${row} YET`;
 }

@@ -1,0 +1,101 @@
+"use client";
+
+import { useState } from "react";
+import type { Garment } from "@/lib/types";
+
+export function CarouselRow({
+  label,
+  items,
+  selectedId,
+  emptyLabel,
+  onSelect,
+  onAdd,
+}: {
+  label: string;
+  items: Garment[];
+  selectedId: string;
+  emptyLabel: string;
+  onSelect: (id: string) => void;
+  onAdd: () => void;
+}) {
+  const index = Math.max(0, items.findIndex((item) => item.id === selectedId));
+  const garment = items[index];
+
+  if (!garment) {
+    return (
+      <section className="flex min-h-36 flex-col items-center justify-center gap-3 px-6 text-center">
+        <p className="text-[11px] font-medium tracking-[0.2em]">{emptyLabel}</p>
+        <button type="button" onClick={onAdd} className="text-[11px] tracking-[0.18em] underline underline-offset-4">
+          + ADD GARMENT URL
+        </button>
+      </section>
+    );
+  }
+
+  const step = (direction: -1 | 1) => {
+    const next = items[(index + direction + items.length) % items.length];
+    if (next) onSelect(next.id);
+  };
+
+  return (
+    <section className="grid grid-cols-[40px_minmax(0,1fr)_40px] items-center" aria-label={label}>
+      <button
+        type="button"
+        aria-label={`Previous ${label}`}
+        onClick={() => step(-1)}
+        className="h-full text-3xl font-light leading-none"
+      >
+        {"<"}
+      </button>
+      <GarmentSlide key={garment.id} garment={garment} count={items.length} index={index} label={label} />
+      <button
+        type="button"
+        aria-label={`Next ${label}`}
+        onClick={() => step(1)}
+        className="h-full text-3xl font-light leading-none"
+      >
+        {">"}
+      </button>
+    </section>
+  );
+}
+
+function GarmentSlide({
+  garment,
+  count,
+  index,
+  label,
+}: {
+  garment: Garment;
+  count: number;
+  index: number;
+  label: string;
+}) {
+  const [broken, setBroken] = useState(false);
+
+  return (
+    <div className="text-center">
+      <p className="text-[10px] font-medium tracking-[0.22em] text-neutral-500">{label}</p>
+      {broken ? (
+        <div className="mx-auto flex h-[24vh] max-h-56 min-h-28 items-center justify-center px-6 text-[11px] tracking-[0.14em]">
+          THIS IMAGE DID NOT LOAD
+        </div>
+      ) : (
+        <img
+          key={garment.src}
+          src={garment.src}
+          alt={garment.name}
+          draggable={false}
+          onError={() => setBroken(true)}
+          className="mx-auto h-[24vh] max-h-56 min-h-28 w-auto max-w-full object-contain mix-blend-multiply"
+        />
+      )}
+      <p className="mt-2 text-[11px] font-semibold tracking-[0.16em]">{garment.name.toUpperCase()}</p>
+      <p className="mt-1 text-[10px] tracking-[0.18em] text-neutral-500">
+        {garment.designer.toUpperCase()}
+        {garment.occasion ? ` · ${garment.occasion.toUpperCase()}` : ""} · {String(index + 1).padStart(2, "0")} /{" "}
+        {String(count).padStart(2, "0")}
+      </p>
+    </div>
+  );
+}

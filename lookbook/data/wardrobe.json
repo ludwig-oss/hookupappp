@@ -1,0 +1,105 @@
+{
+  "sets": {
+    "yellow-tartan": {
+      "note": "The yellow tartan is the signature. Blazer and pleated mini, worn as one set, with nothing else competing."
+    }
+  },
+  "items": [
+    {
+      "id": "plaid-blazer",
+      "name": "90s Yellow & Black Tartan Plaid Blazer",
+      "category": "top",
+      "src": "/garments/plaid-blazer.svg",
+      "designer": "Citrine",
+      "colors": ["yellow", "black"],
+      "volume": "volume",
+      "occasion": "Night",
+      "setId": "yellow-tartan",
+      "newest": true,
+      "tryOn": { "top": "16%", "left": "16%", "width": "68%" }
+    },
+    {
+      "id": "cropped-cardigan",
+      "name": "White Cropped Cardigan",
+      "category": "top",
+      "src": "/garments/cropped-cardigan.svg",
+      "designer": "Soft House",
+      "colors": ["ivory", "white"],
+      "volume": "balanced",
+      "occasion": "Day",
+      "sale": true,
+      "tryOn": { "top": "15%", "left": "14%", "width": "72%" }
+    },
+    {
+      "id": "moto-jacket",
+      "name": "Black Leather Moto Jacket",
+      "category": "top",
+      "src": "/garments/moto-jacket.svg",
+      "designer": "Night Bus",
+      "colors": ["black"],
+      "volume": "volume",
+      "occasion": "Night",
+      "tryOn": { "top": "14.5%", "left": "10%", "width": "80%" }
+    },
+    {
+      "id": "satin-slip",
+      "name": "Satin Slip Top",
+      "category": "top",
+      "src": "/garments/satin-slip.svg",
+      "designer": "Lumen",
+      "colors": ["champagne", "ivory"],
+      "volume": "slim",
+      "occasion": "Evening",
+      "newest": true,
+      "tryOn": { "top": "15.5%", "left": "28%", "width": "44%" }
+    },
+    {
+      "id": "plaid-skirt",
+      "name": "Matching Yellow Plaid Pleated Mini Skirt",
+      "category": "bottom",
+      "src": "/garments/plaid-skirt.svg",
+      "designer": "Citrine",
+      "colors": ["yellow", "black"],
+      "volume": "slim",
+      "occasion": "Night",
+      "setId": "yellow-tartan",
+      "newest": true,
+      "tryOn": { "top": "30.5%", "left": "24%", "width": "52%" }
+    },
+    {
+      "id": "mint-skirt",
+      "name": "Mint Green Textured Mini Skirt",
+      "category": "bottom",
+      "src": "/garments/mint-skirt.svg",
+      "designer": "Atelier Marlowe",
+      "colors": ["mint"],
+      "volume": "slim",
+      "occasion": "Day",
+      "tryOn": { "top": "29.4%", "left": "26%", "width": "48%" }
+    },
+    {
+      "id": "denim-skirt",
+      "name": "Denim Mini Skirt",
+      "category": "bottom",
+      "src": "/garments/denim-skirt.svg",
+      "designer": "Low River",
+      "colors": ["denim", "blue"],
+      "volume": "slim",
+      "occasion": "Day",
+      "sale": true,
+      "tryOn": { "top": "29.6%", "left": "27%", "width": "46%" }
+    },
+    {
+      "id": "tailored-trousers",
+      "name": "Tailored Trousers",
+      "category": "bottom",
+      "src": "/garments/tailored-trousers.svg",
+      "designer": "Column",
+      "colors": ["charcoal", "black"],
+      "volume": "balanced",
+      "occasion": "Evening",
+      "newest": true,
+      "tryOn": { "top": "28.6%", "left": "22%", "width": "56%" }
+    }
+  ]
+}

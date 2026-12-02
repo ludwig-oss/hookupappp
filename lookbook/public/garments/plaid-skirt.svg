@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 560">
+  <rect width="420" height="560" fill="#ffffff"/>
+  <defs>
+    <pattern id="tartan" width="26" height="26" patternUnits="userSpaceOnUse">
+      <rect width="26" height="26" fill="#f0c400"/>
+      <rect width="26" height="5" fill="#141414"/>
+      <rect y="13" width="26" height="2" fill="#141414"/>
+      <rect width="5" height="26" fill="#141414"/>
+      <rect x="15" width="2" height="26" fill="#141414"/>
+    </pattern>
+    <clipPath id="skirt">
+      <path d="M132 78 L288 78 L352 530 L68 530 Z"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#skirt)">
+    <rect width="420" height="560" fill="url(#tartan)"/>
+    <g fill="#000" opacity="0.2">
+      <polygon points="78,530 92,78 108,78 100,530"/>
+      <polygon points="112,530 124,78 140,78 136,530"/>
+      <polygon points="148,530 158,78 174,78 172,530"/>
+      <polygon points="184,530 192,78 208,78 208,530"/>
+      <polygon points="220,530 226,78 242,78 246,530"/>
+      <polygon points="258,530 260,78 276,78 284,530"/>
+      <polygon points="296,530 294,78 310,78 322,530"/>
+      <polygon points="334,530 328,78 344,78 360,530"/>
+    </g>
+    <g fill="#fff" opacity="0.16">
+      <polygon points="100,530 108,78 118,78 116,530"/>
+      <polygon points="136,530 140,78 150,78 154,530"/>
+      <polygon points="172,530 174,78 184,78 190,530"/>
+      <polygon points="208,530 208,78 218,78 226,530"/>
+      <polygon points="246,530 242,78 252,78 262,530"/>
+      <polygon points="284,530 276,78 286,78 300,530"/>
+      <polygon points="322,530 310,78 320,78 338,530"/>
+    </g>
+  </g>
+  <path d="M132 78 L288 78 L352 530 L68 530 Z" fill="none" stroke="#141414" stroke-width="3" stroke-linejoin="round"/>
+  <rect x="146" y="58" width="128" height="28" fill="url(#tartan)" stroke="#141414" stroke-width="3"/>
+  <path d="M168 72 H252" stroke="#141414" stroke-width="2"/>
+</svg>

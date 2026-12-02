@@ -12,6 +12,7 @@ export function CarouselRow({
   onAdd,
   onBroken,
   spinning = false,
+  compact = false,
 }: {
   label: string;
   items: Garment[];
@@ -21,6 +22,7 @@ export function CarouselRow({
   onAdd: () => void;
   onBroken?: (id: string) => void;
   spinning?: boolean;
+  compact?: boolean;
 }) {
   const index = Math.max(0, items.findIndex((item) => item.id === selectedId));
   const garment = items[index];
@@ -73,6 +75,7 @@ export function CarouselRow({
         playing={playing}
         onPlaying={setPlaying}
         onBroken={() => onBroken?.(garment.id)}
+        compact={compact}
       />
       <button
         type="button"
@@ -94,6 +97,7 @@ function GarmentSlide({
   playing,
   onPlaying,
   onBroken,
+  compact = false,
 }: {
   garment: Garment;
   count: number;
@@ -102,6 +106,7 @@ function GarmentSlide({
   playing: boolean;
   onPlaying: (playing: boolean) => void;
   onBroken?: () => void;
+  compact?: boolean;
 }) {
   const [broken, setBroken] = useState(false);
 
@@ -133,7 +138,7 @@ function GarmentSlide({
             onBroken?.();
           }}
           referrerPolicy="no-referrer"
-          className="mx-auto h-[24vh] max-h-56 min-h-28 w-auto max-w-full object-contain"
+          className={`mx-auto w-auto max-w-full object-contain ${compact ? "h-[16vh] max-h-36 min-h-20" : "h-[24vh] max-h-56 min-h-28"}`}
         />
       )}
       <p className="mt-3">

@@ -141,36 +141,48 @@ export function productQuery(brand: string, category: "top" | "bottom" | "shoes"
   return productLine(brand, noun, 0);
 }
 
+function spreadHouses(page: number, named: string | null, count: number, pool: readonly string[]): string[] {
+  if (named) return Array.from({ length: count }, () => named);
+  const start = Math.abs(page) % pool.length;
+  return Array.from({ length: count }, (_, step) => pool[(start + step * 3) % pool.length] ?? pool[0] ?? "Prada");
+}
+
 export function feedJobs(nav: string, page = 0, brand?: string | null, shift = 0): { query: string; category: Category }[] {
   const named = canonicalBrand(brand);
   const index = Math.abs(page + shift);
-  const houses = named ? [named, named, named, named] : brandsFor(index);
+  const name = nav.toUpperCase();
+  const clothing = name !== "SHOES" && name !== "BAGS" && name !== "ACCESSORIES";
   const boysLead = index % 2 === 0;
   const lead = boysLead ? "men's" : "women's";
   const opposite = boysLead ? "women's" : "men's";
-  const street = STREET_BRANDS[index % STREET_BRANDS.length] ?? "Nike";
   const jobs: { query: string; category: Category }[] = [];
-  for (const category of categoriesForNav(nav)) {
-    if (category === "top") {
-      jobs.push({ query: productLine(houses[0] ?? "Prada", `${lead} ${TOP_NOUNS[index % TOP_NOUNS.length]}`, index), category });
-      jobs.push({ query: productLine(named ?? street, `${opposite} shirt`, index + 1), category });
-    } else if (category === "bottom") {
-      const house = houses[1] ?? houses[0] ?? "Prada";
-      const other = houses[3] ?? houses[0] ?? house;
-      jobs.push({ query: productLine(house, `${opposite} trousers`, index), category });
-      jobs.push({ query: productLine(other, `${lead} jeans`, index + 1), category });
-    } else if (category === "shoes") {
-      const picks = named
-        ? [named, named, named]
-        : [0, 4, 8].map((step) => FOOTWEAR[(index + step) % FOOTWEAR.length] ?? "Prada");
-      picks.forEach((house, step) => {
-        const noun = isStreetBrand(house) ? STREET_SHOE_NOUNS[(index + step) % STREET_SHOE_NOUNS.length] : SHOE_NOUNS[(index + step) % SHOE_NOUNS.length];
-        const who = step % 2 === 0 ? lead : opposite;
-        jobs.push({ query: productLine(house, `${who} ${noun}`, index + step), category });
-      });
-    } else {
-      jobs.push({ query: productLine(houses[2] ?? houses[0] ?? "Prada", BAG_NOUNS[index % BAG_NOUNS.length], index), category });
-    }
+  if (clothing) {
+    spreadHouses(index, named, 4, BRANDS).forEach((house, step) => {
+      const noun = TOP_NOUNS[(index + step) % TOP_NOUNS.length] ?? "shirt";
+      jobs.push({ query: productLine(house, `${step % 2 === 0 ? lead : opposite} ${noun}`, index + step), category: "top" });
+    });
+    const bottomNouns = ["trousers", "jeans", "shorts"];
+    spreadHouses(index + 2, named, 3, BRANDS).forEach((house, step) => {
+      jobs.push({ query: productLine(house, `${step % 2 === 0 ? opposite : lead} ${bottomNouns[step] ?? "trousers"}`, index + step), category: "bottom" });
+    });
+  }
+  if (clothing || name === "SHOES") {
+    spreadHouses(index, named, 6, FOOTWEAR).forEach((house, step) => {
+      const noun = isStreetBrand(house) ? STREET_SHOE_NOUNS[(index + step) % STREET_SHOE_NOUNS.length] : SHOE_NOUNS[(index + step) % SHOE_NOUNS.length];
+      const who = step % 2 === 0 ? lead : opposite;
+      jobs.push({ query: productLine(house, `${who} ${noun}`, index + step), category: "shoes" });
+    });
+  }
+  if (clothing || name === "BAGS") {
+    spreadHouses(index + 4, named, 2, BRANDS).forEach((house, step) => {
+      jobs.push({ query: productLine(house, BAG_NOUNS[(index + step) % BAG_NOUNS.length] ?? "bag", index + step), category: "bag" });
+    });
+  }
+  if (clothing || name === "ACCESSORIES") {
+    const headNouns = ["hat", "cap", "headband"];
+    spreadHouses(index + 1, named, 3, BRANDS).forEach((house, step) => {
+      jobs.push({ query: productLine(house, headNouns[step] ?? "hat", index + step), category: "accessory" });
+    });
   }
   return jobs;
 }
@@ -206,7 +218,8 @@ export function searchJobs(text: string): { query: string; category: Category }[
   if (!categoryFromSearch(text) && !named) {
     return [{ query: `${text} isolated white background flat lay product photo`, category }];
   }
-  const houses = named ? [named, named, named, named] : (category === "shoes" ? [...FOOTWEAR] : [...BRANDS]).filter((_, index) => [0, 5, 11, 17].includes(index));
+  const pool = category === "shoes" ? [...FOOTWEAR] : [...BRANDS];
+  const houses = named ? [named, named, named, named, named, named] : pool.filter((_, index) => index % 4 === 0).slice(0, 6);
   const siblings: Record<Category, string[]> = {
     shoes: ["sneakers", "heels", "boots", "loafers"],
     bottom: ["jeans", "trousers", "skirt"],
@@ -215,7 +228,7 @@ export function searchJobs(text: string): { query: string; category: Category }[
     accessory: ["cap", "beanie"],
   };
   const generic = /^(shoes?|tops?|bottoms?|bags?|t-?shirts?)$/i.test(noun);
-  return houses.slice(0, 4).map((house, step) => ({
+  return houses.slice(0, 6).map((house, step) => ({
     query: productLine(house, !generic || step === 0 ? noun : (siblings[category][step % siblings[category].length] ?? noun), step),
     category,
   }));

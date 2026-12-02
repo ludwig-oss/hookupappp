@@ -29,7 +29,7 @@ async function searchSerp(query: string, page: number): Promise<SearchHit[] | nu
         image: hit.original || hit.thumbnail || "",
       }))
       .filter((hit) => /^https:\/\//i.test(hit.image))
-      .slice(0, 8);
+      .slice(0, 30);
   };
   const white = await ask(true);
   if (white.length) return white;
@@ -50,7 +50,7 @@ async function searchPublic(query: string, page: number): Promise<SearchHit[]> {
   const url = new URL("https://www.bing.com/images/async");
   url.searchParams.set("q", query);
   url.searchParams.set("first", String(page * 12 + 1));
-  url.searchParams.set("count", "12");
+  url.searchParams.set("count", "35");
   url.searchParams.set("adlt", "strict");
   const response = await fetch(url, {
     signal: AbortSignal.timeout(12000),
@@ -67,7 +67,7 @@ async function searchPublic(query: string, page: number): Promise<SearchHit[]> {
     if (!/^https:\/\//i.test(image) || seen.has(image) || !title) continue;
     seen.add(image);
     hits.push({ title: title.slice(0, 80), image });
-    if (hits.length >= 8) break;
+    if (hits.length >= 30) break;
   }
   return hits;
 }
@@ -80,7 +80,6 @@ export async function searchImages(query: string, page: number): Promise<{ hits:
   } catch {
     pins = [];
   }
-  if (pins.length >= 2) return { hits: pins, source: "web" };
   const serp = await searchSerp(query, page);
   if (serp?.length) return { hits: [...pins, ...serp], source: "serpapi" };
   const web = await searchPublic(query, page);

@@ -13,8 +13,8 @@ const BOTTOM_WORDS = /\b(pants|jeans|skirts?|shorts|trousers|leggings)\b/i;
 const TOP_WORDS = /\b(tops?|t-?shirts?|tees?|shirts?|blouses?|corsets?|jackets?|blazers?|sweaters?|hoodies?|coats?|dresses?)\b/i;
 const SHOE_WORDS = /\b(heels?|stilettos?|boots?|sneakers?|trainers?|runners?|loafers?|sandals?|pumps?|mules?|clogs?|slippers?|espadrilles?|wedges?|brogues?|slingbacks?|footwear|shoes?)\b/i;
 const BAG_WORDS = /\b(bags?|purses?|totes?|clutch(?:es)?|handbags?|crossbody|crossbodies)\b/i;
-const HEAD_WORDS = /\b(hats?|caps?|berets?|beanies?|headpieces?|headbands?|visors?|fascinators?|bucket hats?)\b/i;
-const BLOCKED = /\b(workshops?|studios?|interiors?|rooms?|quotes?|wallpapers?|memes?|recipes?|makeup|skincare|hairs?|nails?|tutorials?|selfies?|portraits?|ootds?|runways?|campaigns?|lookbooks?|blogs?|wearing|street\s?-?styles?|illustrations?|stock images?|stock photos?|vectors?|cliparts?|watermarks?)\b/i;
+const HEAD_WORDS = /\b(hats?|caps?|berets?|beanies?|headpieces?|headbands?|visors?|fascinators?|bucket hats?|bandanas?|durags?|headscarves?)\b/i;
+const BLOCKED = /\b(workshops?|studios?|interiors?|rooms?|quotes?|wallpapers?|memes?|recipes?|makeup|skincare|hairs?|nails?|tutorials?|selfies?|portraits?|ootds?|runways?|campaigns?|lookbooks?|blogs?|wearing|street\s?-?styles?|illustrations?|stock images?|stock photos?|vectors?|cliparts?|watermarks?|plc|automation|machinery|equipment|wikipedia|manuals?|outfit ideas?|amazon associates?|structured text)\b/i;
 
 export function garmentId(prefix: string, src: string): string {
   let hash = 0;
@@ -78,15 +78,6 @@ function hostAllowed(src: string, allowPins: boolean): boolean {
   return true;
 }
 
-function conflictsWith(text: string, expected: Category): boolean {
-  if (expected !== "shoes" && SHOE_WORDS.test(text)) return true;
-  if (expected !== "bottom" && BOTTOM_WORDS.test(text)) return true;
-  if (expected !== "bag" && BAG_WORDS.test(text)) return true;
-  if (expected !== "accessory" && HEAD_WORDS.test(text)) return true;
-  if (expected !== "top" && TOP_WORDS.test(text)) return true;
-  return false;
-}
-
 export function isolatedCategory(title: string, src: string, ratio?: number | null, allowPins = false): Category | null {
   const category = classifyPiece(title, ratio);
   if (!category || !hostAllowed(src, allowPins)) return null;
@@ -99,12 +90,9 @@ export function isShoeTitle(text: string): boolean {
 
 export function pieceFromSearch(title: string, src: string, ratio: number | null | undefined, allowPins: boolean, expected: Category | null): Category | null {
   if (!hostAllowed(src, allowPins)) return null;
-  const maxRatio = expected === "shoes" || expected === "bottom" ? 2.4 : 1.2;
-  const found = classifyPiece(title, ratio, maxRatio);
-  if (found) return expected && found !== expected ? null : found;
-  if (expected !== "shoes" || (ratio != null && ratio > maxRatio)) return null;
-  if (BLOCKED.test(withoutBrands(title)) || conflictsWith(title, "shoes")) return null;
-  return "shoes";
+  const found = classifyPiece(title, ratio, ratio == null ? 99 : 2.8);
+  if (!found || (expected && found !== expected)) return null;
+  return found;
 }
 
 export function fashionText(text: string): boolean {

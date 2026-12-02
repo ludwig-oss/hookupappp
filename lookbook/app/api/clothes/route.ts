@@ -2,31 +2,16 @@ import { NextResponse } from "next/server";
 import { feedJobs, searchJobs } from "@/lib/brands";
 import { personaShift } from "@/lib/lookKey";
 import { makeGarment, mentionsBrand, pieceFromSearch } from "@/lib/garments";
-import { imageRatio } from "@/lib/imageSize";
 import { searchImages } from "@/lib/webSearch";
 import type { Category, Garment, SearchHit } from "@/lib/types";
 
-async function hitsToGarments(hits: SearchHit[], category: Category | null, queryText: string): Promise<Garment[]> {
-  const checked = await Promise.all(
-    hits.map(async (hit) => {
-      const titledHouse = mentionsBrand(hit.title);
-      const house = titledHouse ?? mentionsBrand(queryText);
-      if (!house) return null;
-      const ratio = hit.ratio ?? (await imageRatio(hit.image));
-      const piece = pieceFromSearch(hit.title, hit.image, ratio, Boolean(hit.pin), category);
-      if (!piece) return null;
-      const named = pieceFromSearch(hit.title, hit.image, ratio, Boolean(hit.pin), null);
-      if (!named && !titledHouse) return null;
-      return makeGarment({
-        src: hit.image,
-        name: hit.title,
-        category: piece,
-        designer: house,
-        prefix: "web",
-      });
-    }),
-  );
-  return checked.filter((item): item is Garment => Boolean(item));
+function hitsToGarments(hits: SearchHit[], category: Category | null, queryText: string): Garment[] {
+  return hits.flatMap((hit) => {
+    const piece = pieceFromSearch(hit.title, hit.image, hit.ratio, Boolean(hit.pin), category);
+    const house = mentionsBrand(hit.title) ?? mentionsBrand(queryText);
+    if (!piece || !house) return [];
+    return [makeGarment({ src: hit.image, name: hit.title, category: piece, designer: house, prefix: "web" })];
+  });
 }
 
 export async function GET(request: Request) {
@@ -36,7 +21,7 @@ export async function GET(request: Request) {
   const categoryParam = params.get("category")?.trim().toLowerCase();
   const brand = params.get("brand")?.trim() ?? "";
   const persona = params.get("persona")?.trim() ?? "";
-  const page = Math.max(0, Math.min(8, Number(params.get("page")) || 0));
+  const page = Math.max(0, Math.min(24, Number(params.get("page")) || 0));
   const shift = persona ? personaShift(persona) : 0;
 
   if (query.length > 120) {
@@ -50,7 +35,7 @@ export async function GET(request: Request) {
     const batches = await Promise.all(
       jobs.map(async (job) => {
         const found = await searchImages(job.query, page);
-        return { ...found, items: await hitsToGarments(found.hits, job.category, job.query) };
+        return { ...found, items: hitsToGarments(found.hits, job.category, job.query) };
       }),
     );
     const seen = new Set<string>();

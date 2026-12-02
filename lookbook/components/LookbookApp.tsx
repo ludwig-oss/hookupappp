@@ -130,9 +130,16 @@ export default function LookbookApp() {
       return;
     }
     setLoadingFeed(true);
-    fetch(`/api/clothes?nav=${encodeURIComponent(nav)}&brand=${encodeURIComponent(brand)}&persona=${encodeURIComponent(persona)}`)
-      .then((response) => response.json())
-      .then(async (data: { items?: Garment[] }) => {
+    const loadPage = async (page: number) => {
+      const response = await fetch(`/api/clothes?nav=${encodeURIComponent(nav)}&brand=${encodeURIComponent(brand)}&persona=${encodeURIComponent(persona)}&page=${page}`);
+      return (await response.json()) as { items?: Garment[] };
+    };
+    const absorb = (incoming: Garment[]) => {
+      setItems((current) => mergeItems(current, incoming));
+      setFeedIds((current) => [...new Set([...(current ?? []), ...incoming.map((item) => item.id)])]);
+    };
+    void loadPage(0)
+      .then(async (data) => {
         if (cancel || !data.items?.length) return;
         const incoming = data.items;
         setItems((current) => mergeItems(current, incoming));
@@ -161,6 +168,15 @@ export default function LookbookApp() {
       .catch(() => undefined)
       .finally(() => {
         if (!cancel) setLoadingFeed(false);
+        if (cancel) return;
+        void (async () => {
+          for (const page of [1, 2, 3]) {
+            if (cancel) return;
+            const more = await loadPage(page).catch(() => null);
+            if (cancel || !more?.items?.length) continue;
+            absorb(more.items);
+          }
+        })();
       });
     return () => {
       cancel = true;
@@ -618,7 +634,10 @@ export default function LookbookApp() {
                   {loadingFeed ? <p className="text-center font-medium">PULLING THE EDIT</p> : null}
                   {shoeTab || bagTab || headTab ? null : (
                     <>
-                      <CarouselRow label="TOPS" items={tops} selectedId={topId} emptyLabel="NO TOPS YET" onSelect={chooseTop} onBroken={(id) => skipBroken(id, tops, chooseTop)} onAdd={() => void pullLooks()} spinning={spinning || judging || Boolean(verdict)} />
+                      <div className="grid grid-cols-[minmax(0,1.35fr)_minmax(108px,0.72fr)] items-start gap-2">
+                        <CarouselRow label="TOPS" items={tops} selectedId={topId} emptyLabel="NO TOPS YET" onSelect={chooseTop} onBroken={(id) => skipBroken(id, tops, chooseTop)} onAdd={() => void pullLooks()} spinning={spinning || judging || Boolean(verdict)} />
+                        <CarouselRow label="HEAD" compact items={heads} selectedId={headId} emptyLabel="NO HEADWEAR YET" onSelect={setHeadId} onBroken={(id) => skipBroken(id, heads, setHeadId)} onAdd={() => void pullLooks()} spinning={spinning || judging || Boolean(verdict)} />
+                      </div>
                       <CarouselRow label="BOTTOMS" items={bottoms} selectedId={bottomId} emptyLabel="NO BOTTOMS YET" onSelect={chooseBottom} onBroken={(id) => skipBroken(id, bottoms, chooseBottom)} onAdd={() => void pullLooks()} spinning={spinning || judging || Boolean(verdict)} />
                       <CarouselRow label="SHOES" items={shoes} selectedId={shoeId} emptyLabel="NO SHOES YET" onSelect={setShoeId} onBroken={(id) => skipBroken(id, shoes, setShoeId)} onAdd={() => void pullLooks()} spinning={spinning || judging || Boolean(verdict)} />
                     </>

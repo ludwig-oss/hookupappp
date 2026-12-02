@@ -35,20 +35,21 @@ export async function paintHairBlend(
   layer.height = h;
   const lctx = layer.getContext('2d');
   if (!lctx) return;
-  const srcY = Math.max(0, hair.height * Math.min(0.08, shift));
-  const srcH = Math.max(8, hair.height * 0.26);
-  lctx.drawImage(hair, 0, srcY, hair.width, srcH, w * 0.14, 0, w * 0.72, h * 0.34);
+  const srcY = Math.max(0, hair.height * Math.min(0.2, shift));
+  const srcH = Math.max(8, hair.height * 0.48);
+  lctx.drawImage(hair, 0, srcY, hair.width, srcH, w * 0.04, 0, w * 0.92, h * 0.46);
 
   lctx.globalCompositeOperation = 'destination-in';
-  const fade = lctx.createLinearGradient(0, h * 0.02, 0, h * 0.34);
+  const fade = lctx.createLinearGradient(0, h * 0.02, 0, h * 0.46);
   fade.addColorStop(0, 'rgba(0,0,0,1)');
-  fade.addColorStop(0.45, 'rgba(0,0,0,0.9)');
+  fade.addColorStop(0.58, 'rgba(0,0,0,0.95)');
+  fade.addColorStop(0.84, 'rgba(0,0,0,0.4)');
   fade.addColorStop(1, 'rgba(0,0,0,0)');
   lctx.fillStyle = fade;
   lctx.fillRect(0, 0, w, h);
-  const mask = lctx.createRadialGradient(w / 2, h * 0.1, w * 0.04, w / 2, h * 0.12, w * 0.4);
+  const mask = lctx.createRadialGradient(w / 2, h * 0.14, w * 0.1, w / 2, h * 0.16, w * 0.5);
   mask.addColorStop(0, 'rgba(0,0,0,1)');
-  mask.addColorStop(0.7, 'rgba(0,0,0,0.75)');
+  mask.addColorStop(0.72, 'rgba(0,0,0,0.92)');
   mask.addColorStop(1, 'rgba(0,0,0,0)');
   lctx.fillStyle = mask;
   lctx.fillRect(0, 0, w, h);

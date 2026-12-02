@@ -194,9 +194,7 @@ export default function AvantGardeStudio() {
       </section>
 
       <section className="ag-stage">
-        {refUrl?.startsWith('/hair/priority/') ? (
-          <img className="ag-photo" src={refUrl} alt={style?.name || 'Hairstyle'} />
-        ) : remoteBlend ? (
+        {remoteBlend ? (
           <img className="ag-photo" src={remoteBlend} alt={style?.name || 'Blended hairstyle'} />
         ) : (
           <canvas ref={canvasRef} className="ag-photo" />

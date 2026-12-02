@@ -6,6 +6,7 @@ import { blendHairstyle } from '../services/hairBlend.js';
 import { findLocalStylists, STYLIST_VETTING_WARNING } from '../services/localStylists.js';
 
 const router = express.Router();
+// Each priority style is one photo, blended onto the demo face.
 router.use(authenticateToken);
 
 router.get('/', (req, res) => {

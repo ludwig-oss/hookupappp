@@ -60,7 +60,8 @@ export async function GET(request: Request) {
           batches.flatMap(({ job, found }) =>
             found.hits.map(async (hit) => {
               const house = mentionsBrand(hit.title);
-              const category = isolatedCategory(hit.title, hit.image, await imageRatio(hit.image));
+              const ratio = hit.ratio ?? (await imageRatio(hit.image));
+              const category = isolatedCategory(hit.title, hit.image, ratio, Boolean(hit.pin));
               if (!house || !category || category !== job.category) return null;
               return makeGarment({
                 src: hit.image,

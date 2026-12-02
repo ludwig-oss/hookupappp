@@ -55,6 +55,8 @@ export type StylistResult = {
 export type SearchHit = {
   title: string;
   image: string;
+  pin?: boolean;
+  ratio?: number;
 };
 
 export type StylistMatch = {

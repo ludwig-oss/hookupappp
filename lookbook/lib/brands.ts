@@ -1,6 +1,6 @@
 import type { Category } from "@/lib/types";
 
-export const SHUFFLE_LABEL = "All Famous Brands (Shuffle)";
+export const SHUFFLE_LABEL = "All Brands (Shuffle)";
 
 export const BRANDS = [
   "Chanel",

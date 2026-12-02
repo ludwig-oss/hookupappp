@@ -11,10 +11,10 @@ async function hitsToGarments(hits: SearchHit[], category: Category | null): Pro
     hits.map(async (hit) => {
       const house = mentionsBrand(hit.title);
       if (!house) return null;
-      const piece = isolatedCategory(hit.title, hit.image);
+      const piece = isolatedCategory(hit.title, hit.image, hit.ratio, Boolean(hit.pin));
       if (!piece || (category && piece !== category)) return null;
-      const ratio = await imageRatio(hit.image);
-      const confirmed = isolatedCategory(hit.title, hit.image, ratio);
+      const ratio = hit.ratio ?? (await imageRatio(hit.image));
+      const confirmed = isolatedCategory(hit.title, hit.image, ratio, Boolean(hit.pin));
       if (!confirmed || (category && confirmed !== category)) return null;
       return makeGarment({
         src: hit.image,

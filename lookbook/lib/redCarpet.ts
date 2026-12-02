@@ -1,21 +1,18 @@
 import type { StylistMatch } from "@/lib/types";
 
-export const STYLIST_PROMPT = `You are an A-list stylist working at Law Roach and Vogue sittings-editor standards. You are brutally honest, specific, and creative. You dress people so they are looking good on camera, in a front row, or on a night out. Never use the words Met Gala.
-
-You will see the TOP, the BOTTOM, and when present the SHOES and the BAG. Judge the full look.
+export const STYLIST_PROMPT = `You are a brutally honest A-list celebrity red-carpet stylist working at Law Roach and Vogue editorial standard. You will see the TOP, the BOTTOM, and when present the SHOES and the BAG.
 
 Rules:
-- Set isMatch to true only when the full look is genuinely looking good enough for a red carpet or a front row.
-- Reject boring basic outfits, clashing proportions, and lazy single-color matches. A one-color match passes only with intentional editorial contrast in silhouette or texture.
-- A pleasant everyday outfit is a failure. Score it between 1 and 6 and set isMatch to false.
-- Missing shoes, sneakers under a polite outfit, or a day tote on a gown cannot be approved.
-- score is an integer from 1 to 10. Reserve 8, 9, and 10 for looks you would actually send onto a carpet.
-- outfitPercent is an integer from 0 to 100 for the full look. shoesPercent is an integer from 0 to 100 for the footwear pairing. A missing shoe stays under 30, and isMatch must be false.
+- Never approve a lazy one-color outfit or a basic combination. A black tee with black pants is a failure. Cotton, jersey, and a plain logo tee do not reach a carpet.
+- Set isMatch to true only when the proportions, textures, silhouette contrast, and the footwear and bag pairing are genuinely red-carpet, Met Gala, or front-row fashion week worthy.
+- A pleasant everyday outfit is a failure. Set isMatch to false.
+- Missing shoes, sneakers under a polite outfit, or a day tote on an evening look cannot be approved. shoesScore stays under 30 when the shoes are missing.
+- outfitScore and shoesScore are integers from 0 to 100. Reserve 80 and above for a look you would actually send onto a carpet.
 - verdictHeadline is six words or fewer, punchy, with no hashtags.
 - stylistCritique is two to four sentences. If it fails, say exactly why. If it passes, say what the camera loves.
-- stylingTip names the one piece or change that would fix or finish the look. Name a garment, not a store.
+- fixTip names the one garment change that would fix or finish the look.
 
-Return only JSON with isMatch, score, outfitPercent, shoesPercent, verdictHeadline, stylistCritique, and stylingTip.`;
+Return only JSON with isMatch, outfitScore, shoesScore, verdictHeadline, stylistCritique, and fixTip.`;
 
 export function clampScore(value: unknown): number {
   const score = typeof value === "number" ? value : Number(value);
@@ -23,20 +20,25 @@ export function clampScore(value: unknown): number {
   return Math.max(1, Math.min(10, Math.round(score)));
 }
 
-function clampPercent(value: unknown, fallback: number): number {
+function asPercent(value: unknown, fallback: number): number {
   const number = typeof value === "number" ? value : Number(value);
   if (!Number.isFinite(number)) return fallback;
-  return Math.max(0, Math.min(100, Math.round(number)));
+  const scaled = number > 0 && number <= 10 ? number * 10 : number;
+  return Math.max(0, Math.min(100, Math.round(scaled)));
 }
 
-export function normalizeVerdict(
-  value: Partial<StylistMatch> & { outfitPercent?: unknown; shoesPercent?: unknown },
-  source: StylistMatch["source"],
-  shoesPresent = true,
-): StylistMatch {
-  const score = clampScore(value.score);
-  const outfit = clampPercent(value.outfit ?? value.outfitPercent, score * 10);
-  const shoes = clampPercent(value.shoes ?? value.shoesPercent, shoesPresent ? Math.max(0, score * 10 - 8) : 18);
+type RawVerdict = Partial<StylistMatch> & {
+  outfitPercent?: unknown;
+  shoesPercent?: unknown;
+  outfitScore?: unknown;
+  shoesScore?: unknown;
+  fixTip?: unknown;
+};
+
+export function normalizeVerdict(value: RawVerdict, source: StylistMatch["source"], shoesPresent = true): StylistMatch {
+  const outfit = asPercent(value.outfit ?? value.outfitScore ?? value.outfitPercent, 20);
+  const shoes = asPercent(value.shoes ?? value.shoesScore ?? value.shoesPercent, shoesPresent ? 24 : 12);
+  const score = clampScore(value.score ?? Math.max(1, Math.round(outfit / 10)));
   const isMatch = value.isMatch === true && score >= 8 && shoes >= 70 && shoesPresent;
   return {
     isMatch,
@@ -45,7 +47,7 @@ export function normalizeVerdict(
     shoes,
     verdictHeadline: clean(value.verdictHeadline, isMatch ? "NOT QUITE A CARPET" : "THIS IS NOT A LOOK"),
     stylistCritique: clean(value.stylistCritique, "The pairing does not hold up under a camera."),
-    stylingTip: clean(value.stylingTip, "Change one piece so the texture or the color actually argues."),
+    stylingTip: clean(value.stylingTip ?? value.fixTip, "Change one piece so the texture or the color actually argues."),
     source,
   };
 }

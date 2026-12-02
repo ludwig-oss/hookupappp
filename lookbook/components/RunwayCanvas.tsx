@@ -34,8 +34,8 @@ export function RunwayCanvas({
         <Plate key={bottom?.id ?? "bottom"} garment={bottom} cutout={cutout} start={0.4} end={0.86} className="absolute bottom-[18%] left-[24%] h-[46%] w-[52%]" onMiss={onMiss} />
         <Plate key={top?.id ?? "top"} garment={top} cutout={cutout} start={0.22} end={0.58} className="absolute left-[22%] top-[6%] h-[40%] w-[56%]" onMiss={onMiss} />
         <Plate key={head?.id ?? "head"} garment={head} cutout={false} blend={false} start={0} end={1} className="absolute left-[2%] top-[4%] h-[30%] w-[28%]" onMiss={onMiss} />
-        <Plate key={bag?.id ?? "bag"} garment={bag} cutout={false} blend={false} start={0} end={1} className="absolute right-[2%] top-[18%] h-[34%] w-[28%]" onMiss={onMiss} />
-        <Plate key={shoe?.id ?? "shoe"} garment={shoe} cutout={false} blend={false} start={0} end={1} className="absolute bottom-[1%] left-[8%] h-[24%] w-[84%]" onMiss={onMiss} />
+        <Plate key={bag?.id ?? "bag"} garment={bag} cutout={false} start={0} end={1} className="absolute right-[2%] top-[18%] h-[34%] w-[28%]" onMiss={onMiss} />
+        <Plate key={shoe?.id ?? "shoe"} garment={shoe} cutout={false} start={0} end={1} className="absolute bottom-[1%] left-[8%] h-[24%] w-[84%]" onMiss={onMiss} />
         {!top && !bottom && !shoe && !bag && !head ? (
           <p className="absolute inset-0 flex items-center px-3 text-center text-[10px] tracking-[0.12em]">PULL CLOTHES, SHOES, OR BAGS</p>
         ) : null}

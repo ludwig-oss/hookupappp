@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { envValue, visionProviders, type VisionProvider } from "@/lib/envKeys";
+import { envText, envValue, visionProviders, type VisionProvider } from "@/lib/envKeys";
 import { editorialLook, LOCAL_BADGE } from "@/lib/localStylist";
 import { normalizeVerdict, STYLIST_PROMPT } from "@/lib/redCarpet";
 import type { StylistMatch } from "@/lib/types";
@@ -105,8 +105,18 @@ async function askOpenAI(slots: Slot[], shoesPresent: boolean): Promise<StylistM
 async function askGemini(slots: Slot[], shoesPresent: boolean): Promise<StylistMatch | null> {
   const key = envValue("GEMINI_API_KEY") || envValue("GOOGLE_API_KEY");
   if (!key) return null;
+  const preferred = envText("GEMINI_MODEL") || "gemini-2.5-flash";
+  const models = [...new Set([preferred, "gemini-3.5-flash", "gemini-3.8-flash", "gemini-3.5-flash-lite"])];
+  for (const model of models) {
+    const verdict = await askGeminiModel(model, key, slots, shoesPresent);
+    if (verdict) return verdict;
+  }
+  return null;
+}
+
+async function askGeminiModel(model: string, key: string, slots: Slot[], shoesPresent: boolean): Promise<StylistMatch | null> {
   const response = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`,
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -119,13 +129,14 @@ async function askGemini(slots: Slot[], shoesPresent: boolean): Promise<StylistM
             role: "user",
             parts: [
               { text: brief(slots) },
-              ...seen(slots).map((image) => ({ inline_data: { mime_type: image.mime, data: image.data } })),
+              ...seen(slots).map((image) => ({ inlineData: { mimeType: image.mime, data: image.data } })),
             ],
           },
         ],
       }),
     },
   );
+  if (response.status === 404 || response.status === 503) return null;
   if (!response.ok) return null;
   const data = (await response.json()) as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> };
   const text = data.candidates?.[0]?.content?.parts?.map((part) => part.text || "").join("\n");

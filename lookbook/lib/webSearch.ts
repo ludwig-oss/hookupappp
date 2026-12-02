@@ -1,3 +1,5 @@
+import { isolatedCategory, mentionsBrand } from "@/lib/garments";
+import { searchPinterest } from "@/lib/pinSearch";
 import type { SearchHit } from "@/lib/types";
 
 export { feedJobs } from "@/lib/brands";
@@ -71,8 +73,16 @@ async function searchPublic(query: string, page: number): Promise<SearchHit[]> {
 }
 
 export async function searchImages(query: string, page: number): Promise<{ hits: SearchHit[]; source: "serpapi" | "web" }> {
+  let pins: SearchHit[] = [];
+  try {
+    const found = await searchPinterest(query);
+    pins = found.filter((hit) => mentionsBrand(hit.title) && isolatedCategory(hit.title, hit.image, hit.ratio, true));
+  } catch {
+    pins = [];
+  }
+  if (pins.length >= 2) return { hits: pins, source: "web" };
   const serp = await searchSerp(query, page);
-  if (serp?.length) return { hits: serp, source: "serpapi" };
-  const hits = await searchPublic(query, page);
-  return { hits, source: "web" };
+  if (serp?.length) return { hits: [...pins, ...serp], source: "serpapi" };
+  const web = await searchPublic(query, page);
+  return { hits: [...pins, ...web], source: "web" };
 }

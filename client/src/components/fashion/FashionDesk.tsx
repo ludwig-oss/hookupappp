@@ -430,6 +430,11 @@ export default function FashionDesk({
   };
 
   const personUrl = faceUrl || result?.personUrl || null;
+  const wornTop = [...pieces].reverse().find((item) => item.pieceSlot === 'top') || [...pieces].reverse().find((item) => item.pieceSlot === 'outer');
+  const wornBottom = [...pieces].reverse().find((item) => item.pieceSlot === 'bottom');
+  const wornShoes = [...pieces].reverse().find((item) => item.pieceSlot === 'shoes');
+  const wornFull = [...pieces].reverse().find((item) => item.pieceSlot === 'full');
+  const wornExtra = [...pieces].reverse().find((item) => item.pieceSlot === 'other');
 
   return (
     <div className="fashion-desk">
@@ -698,21 +703,25 @@ export default function FashionDesk({
             </div>
           </div>
 
-          <div className="fashion-worn-model">
-            <BodyFitCanvas
-              build={attire === 'women' ? 'female' : 'male'}
-              topUrl={([...pieces].reverse().find((item) => item.pieceSlot === 'top') || [...pieces].reverse().find((item) => item.pieceSlot === 'outer'))?.imageUrl}
-              bottomUrl={[...pieces].reverse().find((item) => item.pieceSlot === 'bottom')?.imageUrl}
-              shoeUrl={[...pieces].reverse().find((item) => item.pieceSlot === 'shoes')?.imageUrl}
-              dressUrl={[...pieces].reverse().find((item) => item.pieceSlot === 'full')?.imageUrl}
-              accessoryUrl={[...pieces].reverse().find((item) => item.pieceSlot === 'other')?.imageUrl}
-              topTitle={([...pieces].reverse().find((item) => item.pieceSlot === 'top') || [...pieces].reverse().find((item) => item.pieceSlot === 'outer'))?.title}
-              bottomTitle={[...pieces].reverse().find((item) => item.pieceSlot === 'bottom')?.title}
-              shoeTitle={[...pieces].reverse().find((item) => item.pieceSlot === 'shoes')?.title}
-              dressTitle={[...pieces].reverse().find((item) => item.pieceSlot === 'full')?.title}
-              accessoryTitle={[...pieces].reverse().find((item) => item.pieceSlot === 'other')?.title}
-            />
-            <p>Each upload is scanned, then rebuilt as cloth, shoes, or an accessory that fits this model.</p>
+          <div className="fashion-body-pair">
+            {(['female', 'male'] as const).map((build) => (
+              <div className="fashion-worn-model" key={build}>
+                <BodyFitCanvas
+                  build={build}
+                  topUrl={wornTop?.imageUrl}
+                  bottomUrl={wornBottom?.imageUrl}
+                  shoeUrl={wornShoes?.imageUrl}
+                  dressUrl={wornFull?.imageUrl}
+                  accessoryUrl={wornExtra?.imageUrl}
+                  topTitle={wornTop?.title}
+                  bottomTitle={wornBottom?.title}
+                  shoeTitle={wornShoes?.title}
+                  dressTitle={wornFull?.title}
+                  accessoryTitle={wornExtra?.title}
+                />
+                <p>{build === 'female' ? 'Female' : 'Male'} model. Uploads are scanned, then rebuilt to fit this body.</p>
+              </div>
+            ))}
           </div>
 
           <div className="fashion-wardrobe-section">

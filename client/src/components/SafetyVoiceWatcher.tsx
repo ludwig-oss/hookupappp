@@ -124,7 +124,7 @@ export default function SafetyVoiceWatcher() {
   );
 
   if (!user?.id || !listen) return null;
-  if (location.pathname.startsWith('/hair')) return null;
+  if (location.pathname.startsWith('/hair') || location.pathname.startsWith('/fashion')) return null;
 
   const label =
     micStatus === 'listening'

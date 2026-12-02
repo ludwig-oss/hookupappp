@@ -94,7 +94,7 @@ export default function PhotoVerificationGate() {
 
   if (!user?.id || !status) return null;
   if (status.photoVerifiedAt) return null;
-  if (location.pathname.startsWith('/fashion-demo') || location.pathname.startsWith('/hair')) return null;
+  if (location.pathname.startsWith('/fashion') || location.pathname.startsWith('/hair')) return null;
 
   const locked = status.locked;
   const pictureUrl = (user.profilePicture as string | null) || null;

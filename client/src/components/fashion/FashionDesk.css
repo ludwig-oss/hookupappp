@@ -599,8 +599,15 @@
   cursor: pointer;
 }
 
-.fashion-worn-model {
+.fashion-body-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
   margin: 12px 0;
+}
+
+.fashion-worn-model {
+  margin: 0;
 }
 
 .fashion-worn-model p {

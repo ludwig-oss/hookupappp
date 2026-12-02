@@ -17,6 +17,7 @@ import VerifyEmail from './pages/VerifyEmail';
 import VerifyEmailPending from './pages/VerifyEmailPending';
 import Dashboard from './pages/Dashboard';
 import HairDemo from './pages/HairDemo';
+import FashionDemo from './pages/FashionDemo';
 import Profile from './pages/Profile';
 import ProfileSetup from './pages/ProfileSetup';
 import Settings from './pages/Settings';
@@ -313,6 +314,7 @@ function App() {
           <Route path="/admin/safety" element={<RequireAuth><AdminSafetyReview /></RequireAuth>} />
           <Route path="/admin/coaches" element={<RequireAuth><AdminCoachReview /></RequireAuth>} />
           <Route path="/hair" element={<HairDemo />} />
+          <Route path="/fashion" element={<FashionDemo />} />
           <Route path="/" element={<Landing />} />
         </Routes>
         <AppearanceSafetyPrompt />

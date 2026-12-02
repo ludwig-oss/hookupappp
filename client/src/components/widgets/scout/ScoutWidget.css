@@ -1,3 +1,16 @@
+.app-stage .widget-open-panel:has(.scout) {
+  max-width: none;
+  width: 100%;
+  margin: 0;
+  padding: 8px 12px 16px;
+}
+.holographic-panel:has(.scout),
+.left-panel:has(.scout) {
+  max-height: none;
+  overflow: visible;
+  padding: 12px;
+}
+
 .scout { color: #f4f4f5; }
 .scout h3 { margin: 0 0 6px; letter-spacing: 0.08em; }
 .scout-lead, .scout-meta { color: #a1a1aa; font-size: 13px; line-height: 1.4; }
@@ -35,6 +48,38 @@
 .scout-ghost { background: transparent; color: #e5e7eb; border: 1px solid rgba(255,255,255,0.2); }
 .scout-blue { background: #2563eb; color: #fff; }
 .scout-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.scout-demos { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+button.scout-person {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: #14141c;
+  color: #f4f4f5;
+  font-weight: 500;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+.scout-best { margin: 6px 0 0; color: #fff; font-size: 14px; }
+.scout-chat { margin-top: 10px; }
+.scout-pop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.scout-pop-card {
+  width: min(420px, 100%);
+  background: #14141c;
+  color: #f4f4f5;
+  border-radius: 14px;
+  padding: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.scout-pop-card p { margin: 0 0 10px; line-height: 1.4; font-size: 14px; }
+.scout-pop-card button { margin-top: 4px; }
 .scout-contract, .scout-log {
   white-space: pre-wrap;
   font-size: 13px;

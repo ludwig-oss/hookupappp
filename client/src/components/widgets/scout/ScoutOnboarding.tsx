@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react';
 import { scoutAPI, type Profession } from '../../../api/scout';
+import { ScoutPeople } from './ScoutDemo';
 
 export function ScoutOnboarding({ onSaved }: { onSaved: () => void }) {
   const [query, setQuery] = useState('');
+  const [place, setPlace] = useState('');
   const [options, setOptions] = useState<Profession[]>([]);
   const [professionId, setProfessionId] = useState('');
+  const [professionLabel, setProfessionLabel] = useState('');
   const [years, setYears] = useState(3);
   const [judgment, setJudgment] = useState(50);
   const [error, setError] = useState('');
@@ -26,10 +29,13 @@ export function ScoutOnboarding({ onSaved }: { onSaved: () => void }) {
       }}
     >
       <h3>VERIFY YOUR PROFESSION</h3>
-      <p className="scout-lead">Scout opens after you confirm what you do. Experience sets the list length. Judgment drops weak profiles.</p>
       <label>
         Search professions
-        <input value={query} placeholder="Lawyer, footballer, producer…" onChange={(event) => setQuery(event.target.value)} />
+        <input value={query} placeholder="Lawyer, model, producer…" onChange={(event) => setQuery(event.target.value)} />
+      </label>
+      <label>
+        City or country
+        <input value={place} placeholder="Berlin, France, Nigeria…" onChange={(event) => setPlace(event.target.value)} />
       </label>
       <div className="scout-list">
         {options.map((item) => (
@@ -37,16 +43,22 @@ export function ScoutOnboarding({ onSaved }: { onSaved: () => void }) {
             key={item.id}
             type="button"
             className={`scout-chip${professionId === item.id ? ' is-on' : ''}`}
-            onClick={() => setProfessionId(item.id)}
+            onClick={() => {
+              setProfessionId(item.id);
+              setProfessionLabel(item.label);
+              setQuery(item.label);
+            }}
           >
             {item.label}
           </button>
         ))}
       </div>
+      <ScoutPeople profession={professionLabel || query} place={place} />
       <label>
         Years of experience
         <input type="number" min={0} max={60} value={years} onChange={(event) => setYears(Number(event.target.value))} />
       </label>
+      <p className="scout-meta">Work years, not age. Scout is 18 and over.</p>
       <label>
         Judgment ({judgment})
         <input type="range" min={0} max={100} value={judgment} onChange={(event) => setJudgment(Number(event.target.value))} />

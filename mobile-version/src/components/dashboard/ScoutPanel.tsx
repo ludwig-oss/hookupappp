@@ -17,6 +17,9 @@ export function ScoutPanel({ onOpenChat }: { onOpenChat: (userId: string) => voi
   const [years, setYears] = useState('3');
   const [judgment, setJudgment] = useState('50');
   const [filter, setFilter] = useState('');
+  const [place, setPlace] = useState('');
+  const [picked, setPicked] = useState('');
+  const [showHelp, setShowHelp] = useState(!phoneHelpSeen);
 
   const load = useCallback(() => {
     scoutAPI.state().then(setState).catch((err) => setError(formatAxiosError(err, 'Could not open Scout.')));
@@ -49,14 +52,42 @@ export function ScoutPanel({ onOpenChat }: { onOpenChat: (userId: string) => voi
       {error ? <Text style={styles.error}>{error}</Text> : null}
       {!state.onboarded ? (
         <View style={styles.card}>
+          {showHelp ? (
+            <View style={styles.card}>
+              <Text style={styles.name}>How Scout works</Text>
+              <Text style={styles.meta}>Search a profession, then a city or country. The line under a name is the best quality they wrote for that job. Years are work experience, not age. Scout is 18 and over. Open a name, then Just Talk or Building.</Text>
+              <Pressable style={styles.primary} onPress={() => { phoneHelpSeen = true; setShowHelp(false); }}><Text style={styles.primaryText}>Close</Text></Pressable>
+            </View>
+          ) : null}
           <TextInput value={query} onChangeText={setQuery} placeholder="Search professions" placeholderTextColor={shell.faint} style={styles.input} />
+          <TextInput value={place} onChangeText={setPlace} placeholder="City or country" placeholderTextColor={shell.faint} style={styles.input} />
           <View style={styles.chips}>
             {options.map((item) => (
-              <Pressable key={item.id} onPress={() => setProfessionId(item.id)} style={[styles.chip, professionId === item.id && styles.chipOn]}>
+              <Pressable key={item.id} onPress={() => { setProfessionId(item.id); setQuery(item.label); setPicked(''); }} style={[styles.chip, professionId === item.id && styles.chipOn]}>
                 <Text style={styles.chipText}>{item.label}</Text>
               </Pressable>
             ))}
           </View>
+          {PHONE_DEMOS.filter((item) => {
+            const job = query.trim().toLowerCase();
+            const where = place.trim().toLowerCase();
+            const jobHit = !job || item.profession.toLowerCase().includes(job);
+            const placeHit = !where || item.city.toLowerCase().includes(where) || item.country.toLowerCase().includes(where);
+            return jobHit && placeHit && (job || where);
+          }).map((item) => (
+            <Pressable key={item.name} style={styles.card} onPress={() => setPicked(item.name)}>
+              <Text style={styles.name}>{item.name}</Text>
+              <Text style={styles.meta}>{item.profession} · {item.city}, {item.country}</Text>
+              <Text style={styles.name}>{item.best}</Text>
+              <Text style={styles.meta}>Age {item.age} · {item.years} yrs experience</Text>
+              {picked === item.name ? (
+                <View>
+                  <Text style={styles.meta}>Chat is open with {item.name}.</Text>
+                  <Text style={styles.meta}>Building contract is ready to sign.</Text>
+                </View>
+              ) : null}
+            </Pressable>
+          ))}
           <TextInput value={years} onChangeText={setYears} keyboardType="number-pad" placeholder="Years" placeholderTextColor={shell.faint} style={styles.input} />
           <TextInput value={judgment} onChangeText={setJudgment} keyboardType="number-pad" placeholder="Judgment 0-100" placeholderTextColor={shell.faint} style={styles.input} />
           <Pressable style={styles.primary} onPress={() => void run(() => scoutAPI.saveProfile({ professionId, years: Number(years), judgment: Number(judgment) }))}>
@@ -81,7 +112,7 @@ export function ScoutPanel({ onOpenChat }: { onOpenChat: (userId: string) => voi
           {state.board.map((card) => (
             <View key={card.userId} style={styles.card}>
               <Text style={styles.name}>{card.name}</Text>
-              <Text style={styles.meta}>{card.professionLabel} · quality {card.quality} · {card.years} years</Text>
+              <Text style={styles.meta}>{card.professionLabel} · quality {card.quality} · {card.years} yrs experience</Text>
               <Pressable style={styles.primary} onPress={() => void run(() => scoutAPI.interest(card.userId, 'talk'))}>
                 <Text style={styles.primaryText}>Show interest · Just Talk</Text>
               </Pressable>
@@ -137,6 +168,15 @@ export function ScoutPanel({ onOpenChat }: { onOpenChat: (userId: string) => voi
     </ScrollView>
   );
 }
+
+let phoneHelpSeen = false;
+
+const PHONE_DEMOS = [
+  { name: 'Amara Okonkwo', profession: 'Lawyer', city: 'Munich', country: 'Germany', age: 31, years: 8, best: 'Closes hearings clean' },
+  { name: 'Luis Navarro', profession: 'Judge', city: 'Madrid', country: 'Spain', age: 44, years: 14, best: 'Reads a room fast' },
+  { name: 'Noor El-Sayed', profession: 'Model', city: 'Paris', country: 'France', age: 24, years: 6, best: 'Good at catwalks. Booked often' },
+  { name: 'Mina Chen', profession: 'Producer', city: 'Berlin', country: 'Germany', age: 34, years: 11, best: 'Ships records on time' },
+];
 
 const styles = StyleSheet.create({
   wrap: { paddingBottom: 24 },

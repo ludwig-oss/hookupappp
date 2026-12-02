@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { scoutAPI, type Profession, type ScoutCard, type ScoutState } from '../../../api/scout';
+import { ScoutPeople } from './ScoutDemo';
 
 export function ScoutBoard({
   state,
@@ -13,8 +14,10 @@ export function ScoutBoard({
   onInterest: (userId: string, mode: 'talk' | 'building') => void;
 }) {
   const [query, setQuery] = useState('');
+  const [place, setPlace] = useState('');
   const [options, setOptions] = useState<Profession[]>([]);
   const [filter, setFilter] = useState(state.professionId || '');
+  const [filterLabel, setFilterLabel] = useState(state.professionLabel || '');
 
   useEffect(() => {
     const handle = window.setTimeout(() => {
@@ -29,19 +32,23 @@ export function ScoutBoard({
         <h3>SCOUT CYCLE</h3>
         <span className="scout-meta">Experience {state.experienceScore} · list {state.listSize} · floor {state.qualityFloor}</span>
       </div>
-      <p className="scout-lead">Gender is not a filter. Judgment removes profiles under {state.qualityFloor}. Experience caps this cycle at {state.listSize}.</p>
       <label>
         Profession filter
-        <input value={query} placeholder="Search lawyers, judges, footballers…" onChange={(event) => setQuery(event.target.value)} />
+        <input value={query} placeholder="Search lawyers, models, producers…" onChange={(event) => setQuery(event.target.value)} />
+      </label>
+      <label>
+        City or country
+        <input value={place} placeholder="Berlin, France, Nigeria…" onChange={(event) => setPlace(event.target.value)} />
       </label>
       <div className="scout-list">
-        <button type="button" className={`scout-chip${!filter ? ' is-on' : ''}`} onClick={() => setFilter('')}>Any</button>
+        <button type="button" className={`scout-chip${!filter ? ' is-on' : ''}`} onClick={() => { setFilter(''); setFilterLabel(''); }}>Any</button>
         {options.map((item) => (
-          <button key={item.id} type="button" className={`scout-chip${filter === item.id ? ' is-on' : ''}`} onClick={() => setFilter(item.id)}>
+          <button key={item.id} type="button" className={`scout-chip${filter === item.id ? ' is-on' : ''}`} onClick={() => { setFilter(item.id); setFilterLabel(item.label); setQuery(item.label); }}>
             {item.label}
           </button>
         ))}
       </div>
+      <ScoutPeople profession={filterLabel || query} place={place} />
       <div className="scout-actions">
         <button type="button" disabled={busy} onClick={() => onCycle(filter || undefined)}>Run cycle</button>
       </div>
@@ -66,7 +73,7 @@ function ScoutRow({
     <article className="scout-card">
       <strong>{card.name}</strong>
       <span className="scout-meta"> {card.username ? `@${card.username}` : ''} · {card.professionLabel}{card.city ? ` · ${card.city}` : ''}</span>
-      <p className="scout-meta">Quality {card.quality} · {card.years} years · experience {card.experienceScore}</p>
+      <p className="scout-meta">Quality {card.quality} · {card.years} yrs experience</p>
       <div className="scout-actions">
         <button type="button" disabled={busy} onClick={() => onInterest(card.userId, 'talk')}>Show interest · Just Talk</button>
         <button type="button" className="scout-blue" disabled={busy} onClick={() => onInterest(card.userId, 'building')}>Show interest · Building</button>

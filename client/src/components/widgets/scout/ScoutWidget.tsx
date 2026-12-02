@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { scoutAPI, type ScoutState } from '../../../api/scout';
 import { formatAxiosError } from '../../../lib/apiError';
 import { ScoutBoard } from './ScoutBoard';
+import { ScoutTutorial } from './ScoutDemo';
 import { ScoutOnboarding } from './ScoutOnboarding';
 import { ScoutPartnership } from './ScoutPartnership';
 import './ScoutWidget.css';
@@ -16,6 +17,10 @@ export default function ScoutWidget({ onOpenChat }: { onOpenChat: (userId: strin
   }, []);
 
   useEffect(() => { load(); }, [load]);
+
+  useEffect(() => {
+    document.querySelector('.left-panel')?.scrollTo({ top: 0 });
+  }, [state]);
 
   const run = async (task: () => Promise<ScoutState>) => {
     setBusy(true);
@@ -33,8 +38,8 @@ export default function ScoutWidget({ onOpenChat }: { onOpenChat: (userId: strin
 
   return (
     <section className="scout">
+      <ScoutTutorial />
       <h3>SCOUT</h3>
-      <p className="scout-lead">Profession first. Then a cycle sized by experience and cut by judgment.</p>
       {error ? <p className="scout-error">{error}</p> : null}
       {!state.onboarded ? <ScoutOnboarding onSaved={load} /> : (
         <>

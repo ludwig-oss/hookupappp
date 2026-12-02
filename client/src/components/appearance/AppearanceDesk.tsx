@@ -12,6 +12,7 @@ import {
 import { measureFace, readAngleFile } from '../../lib/appearanceFaceMetrics';
 import { paintAppearanceAfter } from '../../lib/appearanceAfterCanvas';
 import { paintHairTryOn } from '../../lib/hairTryOnCanvas';
+import AvantGardeStudio from './AvantGardeStudio';
 import { speakGuideLine } from '../../lib/aiGuideSpeech';
 import { prepareAndUploadFile } from '../../lib/uploadMedia';
 import ClosetInterface from '../closet/ClosetInterface';
@@ -548,82 +549,7 @@ export default function AppearanceDesk({
         </div>
       )}
 
-      {tab === 'hair' && (
-        <div className="appear-barber">
-          <aside className="appear-barber-menu">
-            <header>
-              <strong>{first.toUpperCase()} · HAIR DESK</strong>
-              <span>
-                HAIRSTYLES {selectedHair ? hairList.findIndex((h) => h.id === selectedHair.id) + 1 : 0} /{' '}
-                {Math.max(hairList.length, 1)}
-              </span>
-            </header>
-            <ul className="appear-barber-list">
-              {hairList.map((h) => (
-                <li key={h.id}>
-                  <button type="button" className={selectedHair?.id === h.id ? 'is-on' : ''} onClick={() => pickHair(h)}>
-                    {h.preview && <img src={h.preview} alt="" />}
-                    <span>{h.title}</span>
-                    <em>{h.family}</em>
-                  </button>
-                </li>
-              ))}
-            </ul>
-            <div className="appear-barber-tools">
-              <input
-                ref={hairRefInput}
-                type="file"
-                accept="image/*"
-                hidden
-                onChange={(e) => void onHairRefFile(e.target.files?.[0] || null)}
-              />
-              <button type="button" className="ghost" disabled={busy} onClick={() => hairRefInput.current?.click()}>
-                {hairRefUrl ? 'Change hair photo' : 'Upload hair reference'}
-              </button>
-              {hairRefUrl && (
-                <button type="button" className="ghost" onClick={() => setHairRefUrl(null)}>
-                  Clear reference
-                </button>
-              )}
-            </div>
-            <form
-              className="appear-barber-design"
-              onSubmit={(e) => {
-                e.preventDefault();
-                void designHair();
-              }}
-            >
-              <p>{first} can design a cut with you — describe it.</p>
-              <input
-                value={hairDesign}
-                onChange={(e) => setHairDesign(e.target.value)}
-                placeholder="e.g. soft curtain bangs, matte texture"
-                disabled={busy}
-              />
-              <button type="submit" disabled={busy || hairDesign.trim().length < 2}>
-                Design with {first}
-              </button>
-            </form>
-            <div className="appear-chat-log appear-barber-chat">
-              {hairChat.map((m, i) => (
-                <p key={i} className={m.role === 'you' ? 'is-you' : ''}>
-                  {m.text}
-                </p>
-              ))}
-            </div>
-          </aside>
-          <div className="appear-barber-preview">
-            <HairPreview faceUrl={personUrl} hair={selectedHair} refHairUrl={hairRefUrl} />
-            <p className="appear-barber-caption">
-              {hairRefUrl
-                ? 'Uploaded reference. Pick a style on the left to go back to the demo cuts.'
-                : selectedHair
-                  ? `${selectedHair.title} · ${selectedHair.notes}`
-                  : 'Pick a hairstyle.'}
-            </p>
-          </div>
-        </div>
-      )}
+      {tab === 'hair' && <AvantGardeStudio />}
 
       {tab === 'compare' && look && optionB && (
         <div className="appear-compare-wrap">

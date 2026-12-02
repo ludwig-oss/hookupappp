@@ -1,27 +1,32 @@
 import { NextResponse } from "next/server";
-import { normalizeVerdict, STYLIST_PROMPT, titleVerdict } from "@/lib/redCarpet";
+import { envValue, visionProviders, type VisionProvider } from "@/lib/envKeys";
+import { editorialLook, LOCAL_BADGE } from "@/lib/localStylist";
+import { normalizeVerdict, STYLIST_PROMPT } from "@/lib/redCarpet";
 import type { StylistMatch } from "@/lib/types";
 
-type Piece = { name?: string; src?: string };
+type Piece = { name?: string; src?: string; designer?: string };
+type Loaded = { mime: string; data: string };
+type Slot = { label: string; name: string; designer?: string; image: Loaded | null };
 
 const MAX_BYTES = 3_000_000;
 
-function piece(value: unknown): { name: string; src: string } | null {
+function piece(value: unknown): { name: string; src: string; designer?: string } | null {
   if (!value || typeof value !== "object") return null;
   const item = value as Piece;
   const name = typeof item.name === "string" ? item.name.replace(/\s+/g, " ").trim().slice(0, 140) : "";
   const src = typeof item.src === "string" ? item.src.trim() : "";
+  const designer = typeof item.designer === "string" ? item.designer.trim().slice(0, 80) : "";
   if (!name || !src || src.length > 6_000_000) return null;
-  return { name, src };
+  return { name, src, designer: designer || undefined };
 }
 
-async function loadImage(src: string): Promise<{ mime: string; data: string } | null> {
+async function loadImage(src: string): Promise<Loaded | null> {
   if (src.startsWith("data:image/")) {
     const match = src.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,([a-zA-Z0-9+/=\s]+)$/);
     if (!match?.[1] || !match[2]) return null;
     const data = match[2].replace(/\s/g, "");
     if (data.length > MAX_BYTES * 1.4) return null;
-    return { mime: match[1], data };
+    return { mime: match[1] === "image/jpg" ? "image/jpeg" : match[1], data };
   }
   let url: URL;
   try {
@@ -41,10 +46,10 @@ async function loadImage(src: string): Promise<{ mime: string; data: string } | 
   if (!mime.startsWith("image/")) return null;
   const bytes = Buffer.from(await response.arrayBuffer());
   if (!bytes.byteLength || bytes.byteLength > MAX_BYTES) return null;
-  return { mime, data: bytes.toString("base64") };
+  return { mime: mime === "image/jpg" ? "image/jpeg" : mime, data: bytes.toString("base64") };
 }
 
-function readJson(text: string): Partial<StylistMatch> {
+function readJson(text: string): Partial<StylistMatch> & { outfitPercent?: unknown; shoesPercent?: unknown } {
   const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/);
   const raw = fenced?.[1] ?? text;
   const start = raw.indexOf("{");
@@ -53,13 +58,27 @@ function readJson(text: string): Partial<StylistMatch> {
   return JSON.parse(raw.slice(start, end + 1)) as Partial<StylistMatch>;
 }
 
-async function askOpenAI(top: { mime: string; data: string }, bottom: { mime: string; data: string }, topName: string, bottomName: string) {
-  const key = process.env.OPENAI_API_KEY;
+function brief(slots: Slot[]): string {
+  return slots
+    .map((slot, index) => {
+      const photo = slot.image ? `Photograph ${index + 1} is the ${slot.label}.` : `The ${slot.label} has no photograph.`;
+      return `${slot.label}: ${slot.name}${slot.designer ? ` (${slot.designer})` : ""}. ${photo}`;
+    })
+    .join("\n");
+}
+
+function seen(slots: Slot[]): Loaded[] {
+  return slots.flatMap((slot) => (slot.image ? [slot.image] : []));
+}
+
+async function askOpenAI(slots: Slot[], shoesPresent: boolean): Promise<StylistMatch | null> {
+  const key = envValue("OPENAI_API_KEY");
   if (!key) return null;
+  const images = seen(slots);
   const response = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    signal: AbortSignal.timeout(25000),
+    signal: AbortSignal.timeout(40000),
     body: JSON.stringify({
       model: "gpt-4o",
       temperature: 0.4,
@@ -69,9 +88,8 @@ async function askOpenAI(top: { mime: string; data: string }, bottom: { mime: st
         {
           role: "user",
           content: [
-            { type: "text", text: `TOP: ${topName}\nBOTTOM: ${bottomName}\nThe first photograph is the top. The second photograph is the bottom.` },
-            { type: "image_url", image_url: { url: `data:${top.mime};base64,${top.data}` } },
-            { type: "image_url", image_url: { url: `data:${bottom.mime};base64,${bottom.data}` } },
+            { type: "text", text: brief(slots) },
+            ...images.map((image) => ({ type: "image_url", image_url: { url: `data:${image.mime};base64,${image.data}` } })),
           ],
         },
       ],
@@ -81,19 +99,18 @@ async function askOpenAI(top: { mime: string; data: string }, bottom: { mime: st
   const data = (await response.json()) as { choices?: Array<{ message?: { content?: string } }> };
   const text = data.choices?.[0]?.message?.content;
   if (!text) return null;
-  return normalizeVerdict(readJson(text), "openai");
+  return normalizeVerdict(readJson(text), "openai", shoesPresent);
 }
 
-async function askGemini(top: { mime: string; data: string }, bottom: { mime: string; data: string }, topName: string, bottomName: string) {
-  const key = process.env.GEMINI_API_KEY;
+async function askGemini(slots: Slot[], shoesPresent: boolean): Promise<StylistMatch | null> {
+  const key = envValue("GEMINI_API_KEY") || envValue("GOOGLE_API_KEY");
   if (!key) return null;
-  const model = process.env.GEMINI_MODEL || "gemini-2.5-flash";
   const response = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`,
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      signal: AbortSignal.timeout(25000),
+      signal: AbortSignal.timeout(40000),
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: STYLIST_PROMPT }] },
         generationConfig: { temperature: 0.4, responseMimeType: "application/json" },
@@ -101,9 +118,8 @@ async function askGemini(top: { mime: string; data: string }, bottom: { mime: st
           {
             role: "user",
             parts: [
-              { text: `TOP: ${topName}\nBOTTOM: ${bottomName}\nThe first photograph is the top. The second photograph is the bottom.` },
-              { inline_data: { mime_type: top.mime, data: top.data } },
-              { inline_data: { mime_type: bottom.mime, data: bottom.data } },
+              { text: brief(slots) },
+              ...seen(slots).map((image) => ({ inline_data: { mime_type: image.mime, data: image.data } })),
             ],
           },
         ],
@@ -114,37 +130,111 @@ async function askGemini(top: { mime: string; data: string }, bottom: { mime: st
   const data = (await response.json()) as { candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }> };
   const text = data.candidates?.[0]?.content?.parts?.map((part) => part.text || "").join("\n");
   if (!text) return null;
-  return normalizeVerdict(readJson(text), "gemini");
+  return normalizeVerdict(readJson(text), "gemini", shoesPresent);
+}
+
+async function askAnthropic(slots: Slot[], shoesPresent: boolean): Promise<StylistMatch | null> {
+  const key = envValue("ANTHROPIC_API_KEY");
+  if (!key) return null;
+  const images = seen(slots).filter((image) => ["image/jpeg", "image/png", "image/gif", "image/webp"].includes(image.mime));
+  const response = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {
+      "x-api-key": key,
+      "anthropic-version": "2023-06-01",
+      "content-type": "application/json",
+    },
+    signal: AbortSignal.timeout(40000),
+    body: JSON.stringify({
+      model: "claude-sonnet-4-5",
+      max_tokens: 900,
+      system: STYLIST_PROMPT,
+      messages: [
+        {
+          role: "user",
+          content: [
+            ...images.map((image) => ({
+              type: "image",
+              source: { type: "base64", media_type: image.mime, data: image.data },
+            })),
+            { type: "text", text: brief(slots) },
+          ],
+        },
+      ],
+    }),
+  });
+  if (!response.ok) return null;
+  const data = (await response.json()) as { content?: Array<{ type?: string; text?: string }> };
+  const text = data.content?.map((part) => part.text || "").join("\n");
+  if (!text) return null;
+  return normalizeVerdict(readJson(text), "anthropic", shoesPresent);
+}
+
+const ASK: Record<VisionProvider, (slots: Slot[], shoesPresent: boolean) => Promise<StylistMatch | null>> = {
+  openai: askOpenAI,
+  gemini: askGemini,
+  anthropic: askAnthropic,
+};
+
+function localVerdict(top: { name: string; designer?: string }, bottom: { name: string; designer?: string }, shoe: { name: string; designer?: string } | null, bag: { name: string; designer?: string } | null, photosMissing: boolean): StylistMatch {
+  const verdict = editorialLook(top, bottom, shoe ?? undefined, bag ?? undefined);
+  verdict.badge = LOCAL_BADGE;
+  if (photosMissing && visionProviders().length) {
+    verdict.stylingTip = `${verdict.stylingTip} The photographs did not reach the vision desk, so this note is from the local stylist.`;
+  }
+  return verdict;
+}
+
+export async function GET() {
+  const provider = visionProviders()[0] ?? null;
+  if (!provider) return NextResponse.json({ engine: "local", badge: LOCAL_BADGE });
+  return NextResponse.json({ engine: provider });
 }
 
 export async function POST(request: Request) {
-  let body: { top?: unknown; bottom?: unknown };
+  let body: { top?: unknown; bottom?: unknown; shoe?: unknown; bag?: unknown };
   try {
-    body = (await request.json()) as { top?: unknown; bottom?: unknown };
+    body = (await request.json()) as { top?: unknown; bottom?: unknown; shoe?: unknown; bag?: unknown };
   } catch {
     return NextResponse.json({ error: "Send the top and the bottom." }, { status: 400 });
   }
   const top = piece(body.top);
   const bottom = piece(body.bottom);
+  const shoe = piece(body.shoe);
+  const bag = piece(body.bag);
   if (!top || !bottom) {
     return NextResponse.json({ error: "Choose a top and a bottom before this look can be judged." }, { status: 400 });
   }
 
+  const providers = visionProviders();
   try {
-    const [topImage, bottomImage] = await Promise.all([loadImage(top.src), loadImage(bottom.src)]);
-    if (topImage && bottomImage && (process.env.OPENAI_API_KEY || process.env.GEMINI_API_KEY)) {
-      const verdict = (await askOpenAI(topImage, bottomImage, top.name, bottom.name)) ?? (await askGemini(topImage, bottomImage, top.name, bottom.name));
-      if (verdict) return NextResponse.json(verdict);
+    if (providers.length) {
+      const [topImage, bottomImage, shoeImage, bagImage] = await Promise.all([
+        loadImage(top.src),
+        loadImage(bottom.src),
+        shoe ? loadImage(shoe.src) : Promise.resolve(null),
+        bag ? loadImage(bag.src) : Promise.resolve(null),
+      ]);
+      if (topImage && bottomImage) {
+        const slots: Slot[] = [
+          { label: "TOP", name: top.name, designer: top.designer, image: topImage },
+          { label: "BOTTOM", name: bottom.name, designer: bottom.designer, image: bottomImage },
+          { label: "SHOES", name: shoe?.name ?? "No shoes selected", designer: shoe?.designer, image: shoeImage },
+          { label: "BAG", name: bag?.name ?? "No bag selected", designer: bag?.designer, image: bagImage },
+        ];
+        for (const provider of providers) {
+          try {
+            const verdict = await ASK[provider](slots, Boolean(shoe));
+            if (verdict) return NextResponse.json(verdict);
+          } catch {
+            // The next saved key, then the local desk, still answers.
+          }
+        }
+      }
     }
   } catch {
-    // The title desk still has to answer.
+    // The local desk still answers.
   }
 
-  const verdict = titleVerdict(top.name, bottom.name);
-  if (!process.env.OPENAI_API_KEY && !process.env.GEMINI_API_KEY) {
-    verdict.stylingTip = `${verdict.stylingTip} Add OPENAI_API_KEY or GEMINI_API_KEY so the desk can see the photographs.`;
-  } else {
-    verdict.stylingTip = `${verdict.stylingTip} The photographs did not reach the vision desk, so this note is from the titles.`;
-  }
-  return NextResponse.json(verdict);
+  return NextResponse.json(localVerdict(top, bottom, shoe, bag, providers.length > 0));
 }

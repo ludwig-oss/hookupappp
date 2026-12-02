@@ -60,8 +60,11 @@ export type SearchHit = {
 export type StylistMatch = {
   isMatch: boolean;
   score: number;
+  outfit: number;
+  shoes: number;
   verdictHeadline: string;
   stylistCritique: string;
   stylingTip: string;
-  source: "openai" | "gemini" | "fallback";
+  source: "openai" | "gemini" | "anthropic" | "fallback";
+  badge?: string;
 };

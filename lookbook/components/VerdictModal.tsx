@@ -35,6 +35,8 @@ export function VerdictModal({
             <span className="font-bold">STYLING NOTE: </span>
             {verdict.stylingTip}
           </p>
+          <p className="mt-2 text-center text-[10px] tracking-[0.08em]">OUTFIT {verdict.outfit}% · SHOES {verdict.shoes}%</p>
+          {verdict.badge ? <p className="mt-2 text-center text-[9px] leading-4 text-neutral-600">{verdict.badge}</p> : null}
           <div className="mt-3 flex justify-end">
             <button type="button" onClick={onClose} className="bevel px-4 py-1 text-xs">
               OK

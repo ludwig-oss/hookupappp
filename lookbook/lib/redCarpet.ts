@@ -1,19 +1,21 @@
 import type { StylistMatch } from "@/lib/types";
 
-export const STYLIST_PROMPT = `You are an A-list red-carpet stylist working at Law Roach and Vogue sittings-editor standards. You are brutally honest, specific, and creative. You dress actors and musicians for cameras.
+export const STYLIST_PROMPT = `You are an A-list red-carpet stylist working at Law Roach and Vogue sittings-editor standards. You are brutally honest, specific, and creative. You dress actors and musicians for cameras, Met Gala steps, and front-row fashion week.
 
-You will see one TOP and one BOTTOM. Judge the pairing as a paparazzi frame or a carpet arrival.
+You will see the TOP, the BOTTOM, and when present the SHOES and the BAG. Judge the full look.
 
 Rules:
-- Do NOT approve boring one-color outfits, basic matching sets, or safe head-to-toe neutrals.
-- Set isMatch to true only when the silhouette, proportions, texture contrast, color theory, and editorial styling are genuinely red-carpet or paparazzi-worthy.
+- Set isMatch to true only when the full look is genuinely red-carpet, Met Gala, or front-row fashion week worthy.
+- Reject boring basic outfits, clashing proportions, and lazy single-color matches. A one-color match passes only with intentional editorial contrast in silhouette or texture.
 - A pleasant everyday outfit is a failure. Score it between 1 and 6 and set isMatch to false.
-- score is an integer from 1 to 10. Reserve 8, 9, and 10 for looks you would send onto a carpet.
+- Missing shoes, sneakers under a polite outfit, or a day tote on a gown cannot be approved.
+- score is an integer from 1 to 10. Reserve 8, 9, and 10 for looks you would actually send onto a carpet.
+- outfitPercent is an integer from 0 to 100 for the full look. shoesPercent is an integer from 0 to 100 for the footwear pairing. A missing shoe stays under 30, and isMatch must be false.
 - verdictHeadline is six words or fewer, punchy, with no hashtags.
 - stylistCritique is two to four sentences. If it fails, say exactly why. If it passes, say what the camera loves.
 - stylingTip names the one piece or change that would fix or finish the look. Name a garment, not a store.
 
-Return only JSON with isMatch, score, verdictHeadline, stylistCritique, and stylingTip.`;
+Return only JSON with isMatch, score, outfitPercent, shoesPercent, verdictHeadline, stylistCritique, and stylingTip.`;
 
 export function clampScore(value: unknown): number {
   const score = typeof value === "number" ? value : Number(value);
@@ -21,15 +23,26 @@ export function clampScore(value: unknown): number {
   return Math.max(1, Math.min(10, Math.round(score)));
 }
 
+function clampPercent(value: unknown, fallback: number): number {
+  const number = typeof value === "number" ? value : Number(value);
+  if (!Number.isFinite(number)) return fallback;
+  return Math.max(0, Math.min(100, Math.round(number)));
+}
+
 export function normalizeVerdict(
-  value: Partial<StylistMatch>,
+  value: Partial<StylistMatch> & { outfitPercent?: unknown; shoesPercent?: unknown },
   source: StylistMatch["source"],
+  shoesPresent = true,
 ): StylistMatch {
   const score = clampScore(value.score);
-  const isMatch = value.isMatch === true && score >= 8;
+  const outfit = clampPercent(value.outfit ?? value.outfitPercent, score * 10);
+  const shoes = clampPercent(value.shoes ?? value.shoesPercent, shoesPresent ? Math.max(0, score * 10 - 8) : 18);
+  const isMatch = value.isMatch === true && score >= 8 && shoes >= 70 && shoesPresent;
   return {
     isMatch,
     score: isMatch ? score : Math.min(score, 7),
+    outfit,
+    shoes,
     verdictHeadline: clean(value.verdictHeadline, isMatch ? "NOT QUITE A CARPET" : "THIS IS NOT A LOOK"),
     stylistCritique: clean(value.stylistCritique, "The pairing does not hold up under a camera."),
     stylingTip: clean(value.stylingTip, "Change one piece so the texture or the color actually argues."),
@@ -58,6 +71,8 @@ export function titleVerdict(topName: string, bottomName: string): StylistMatch 
         verdictHeadline: "THE CAMERA WOULD STOP",
         stylistCritique: `${topName} against ${bottomName} has the contrast a carpet actually requires. Texture is doing the work, and the color is not apologizing.`,
         stylingTip: "Keep the jewelry to one hard shine and leave the rest alone.",
+        outfit: 84,
+        shoes: 78,
       },
       "fallback",
     );
@@ -69,7 +84,10 @@ export function titleVerdict(topName: string, bottomName: string): StylistMatch 
       verdictHeadline: "SAFE IS NOT STYLING",
       stylistCritique: `${topName} with ${bottomName} reads like a matching exercise. A carpet look needs proportion, texture, and a color that risks something. This does not.`,
       stylingTip: "Swap the quieter piece for something with shine, structure, or a color that interrupts the set.",
+      outfit: plain ? 28 : 46,
+      shoes: 34,
     },
     "fallback",
+    false,
   );
 }

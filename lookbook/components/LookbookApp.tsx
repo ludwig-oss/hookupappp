@@ -12,6 +12,7 @@ import { downloadLookCard } from "@/components/lookCard";
 import { itemsForNav } from "@/lib/catalog";
 import { classifyPiece, imageLinks, makeGarment } from "@/lib/garments";
 import { boardRssUrl } from "@/lib/pinterest";
+import { editorialLook } from "@/lib/localStylist";
 import { scoreLook } from "@/lib/stylist";
 import type { Category, Garment, SavedLook, StylistMatch, StylistResult } from "@/lib/types";
 
@@ -61,6 +62,7 @@ export default function LookbookApp() {
   const [spinning, setSpinning] = useState(false);
   const [judging, setJudging] = useState(false);
   const [verdict, setVerdict] = useState<StylistMatch | null>(null);
+  const [localBadge, setLocalBadge] = useState("");
   const [cutout, setCutout] = useState(true);
   const [pullPage, setPullPage] = useState(0);
   const [carpetNote, setCarpetNote] = useState("");
@@ -70,6 +72,7 @@ export default function LookbookApp() {
   const [placements, setPlacements] = useState<Record<string, Placement>>({});
   const spinRef = useRef<number | null>(null);
   const skipNavFetch = useRef(false);
+  const lookRef = useRef("");
 
   useEffect(() => {
     return () => {
@@ -127,6 +130,20 @@ export default function LookbookApp() {
     };
   }, [nav, brand]);
 
+  useEffect(() => {
+    fetch("/api/stylist-match")
+      .then((response) => response.json())
+      .then((data: { badge?: string }) => {
+        if (data.badge) setLocalBadge(data.badge);
+      })
+      .catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    lookRef.current = `${topId}|${bottomId}|${shoeId}|${bagId}`;
+    setVerdict(null);
+  }, [topId, bottomId, shoeId, bagId]);
+
   const feed = useMemo(() => {
     const ids = new Set(feedIds ?? itemsForNav(nav, items).map((item) => item.id));
     return items.filter((item) => ids.has(item.id));
@@ -145,6 +162,19 @@ export default function LookbookApp() {
   const clothingNav = nav === "SPOTLIGHT" || nav === "NEW" || nav === "CLOTHING" || nav === "DESIGNERS" || nav === "OCCASIONS" || nav === "SALE";
 
   const score = scoreLook(top, bottom, shoe);
+  const editorial = useMemo(
+    () =>
+      editorialLook(
+        top ? { name: top.name, designer: top.designer } : undefined,
+        bottom ? { name: bottom.name, designer: bottom.designer } : undefined,
+        shoe ? { name: shoe.name, designer: shoe.designer } : undefined,
+        bag ? { name: bag.name, designer: bag.designer } : undefined,
+      ),
+    [top, bottom, shoe, bag],
+  );
+  const outfitPct = verdict?.outfit ?? (top && bottom ? editorial.outfit : 0);
+  const shoesPct = verdict?.shoes ?? (top && bottom ? editorial.shoes : 0);
+  const engineBadge = verdict?.source && verdict.source !== "fallback" ? "" : verdict?.badge || localBadge;
   const setNote = top?.setId && top.setId === bottom?.setId ? `${top.name} and ${bottom.name} belong together.` : null;
   const matched = view === "mix" && Boolean(setNote);
   const note = stylistNote || setNote;
@@ -203,9 +233,9 @@ export default function LookbookApp() {
       topId: top.id,
       bottomId: bottom.id,
       shoeId: shoe?.id,
-      outfit: score.outfit,
-      shoes: score.shoes,
-      note: score.note,
+      outfit: outfitPct,
+      shoes: shoesPct,
+      note: verdict?.stylistCritique || score.note,
     };
     setSaved((current) => [look, ...current.filter((item) => item.id !== look.id)].slice(0, 12));
     setView("closet");
@@ -393,10 +423,13 @@ export default function LookbookApp() {
         verdictHeadline: "NOTHING TO JUDGE",
         stylistCritique: "A carpet look needs a top and a bottom. The rail is empty.",
         stylingTip: "Import a Pinterest board or web photos, then spin again.",
+        outfit: 0,
+        shoes: 0,
         source: "fallback",
       });
       return;
     }
+    const requestKey = `${top.id}|${bottom.id}|${shoe?.id ?? ""}|${bag?.id ?? ""}`;
     setJudging(true);
     primeStylistAudio();
     try {
@@ -404,11 +437,14 @@ export default function LookbookApp() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          top: { name: top.name, src: top.src },
-          bottom: { name: bottom.name, src: bottom.src },
+          top: { name: top.name, src: top.src, designer: top.designer },
+          bottom: { name: bottom.name, src: bottom.src, designer: bottom.designer },
+          shoe: shoe ? { name: shoe.name, src: shoe.src, designer: shoe.designer } : undefined,
+          bag: bag ? { name: bag.name, src: bag.src, designer: bag.designer } : undefined,
         }),
       });
       const data = (await response.json()) as StylistMatch & { error?: string };
+      if (lookRef.current !== requestKey) return;
       if (!response.ok) {
         setVerdict({
           isMatch: false,
@@ -416,18 +452,23 @@ export default function LookbookApp() {
           verdictHeadline: "THE DESK WALKED",
           stylistCritique: data.error || "The stylist did not answer.",
           stylingTip: "Try the same pairing again.",
+          outfit: outfitPct,
+          shoes: shoesPct,
           source: "fallback",
         });
         return;
       }
       setVerdict(data);
     } catch {
+      if (lookRef.current !== requestKey) return;
       setVerdict({
         isMatch: false,
         score: 1,
         verdictHeadline: "THE DESK WALKED",
         stylistCritique: "The stylist did not answer.",
         stylingTip: "Try the same pairing again.",
+        outfit: outfitPct,
+        shoes: shoesPct,
         source: "fallback",
       });
     } finally {
@@ -464,12 +505,12 @@ export default function LookbookApp() {
                   {loadingFeed ? <p className="text-center text-[10px] tracking-[0.2em]">PULLING THE EDIT</p> : null}
                   {shoeTab ? null : bagTab ? null : (
                     <>
-                      <CarouselRow label="TOPS" items={tops} selectedId={topId} emptyLabel="NO TOPS YET" onSelect={chooseTop} onAdd={() => setImportOpen(true)} spinning={spinning} />
-                      <CarouselRow label="BOTTOMS" items={bottoms} selectedId={bottomId} emptyLabel="NO BOTTOMS YET" onSelect={chooseBottom} onAdd={() => setImportOpen(true)} spinning={spinning} />
+                      <CarouselRow label="TOPS" items={tops} selectedId={topId} emptyLabel="NO TOPS YET" onSelect={chooseTop} onAdd={() => setImportOpen(true)} spinning={spinning || judging || Boolean(verdict)} />
+                      <CarouselRow label="BOTTOMS" items={bottoms} selectedId={bottomId} emptyLabel="NO BOTTOMS YET" onSelect={chooseBottom} onAdd={() => setImportOpen(true)} spinning={spinning || judging || Boolean(verdict)} />
                     </>
                   )}
-                  {shoeTab ? <CarouselRow label="SHOES" items={shoes} selectedId={shoeId} emptyLabel="NO SHOES YET" onSelect={setShoeId} onAdd={() => setImportOpen(true)} spinning={spinning} /> : null}
-                  {bagTab ? <CarouselRow label="BAGS" items={bags} selectedId={bagId} emptyLabel="NO BAGS YET" onSelect={setBagId} onAdd={() => setImportOpen(true)} spinning={spinning} /> : null}
+                  {shoeTab ? <CarouselRow label="SHOES" items={shoes} selectedId={shoeId} emptyLabel="NO SHOES YET" onSelect={setShoeId} onAdd={() => setImportOpen(true)} spinning={spinning || judging || Boolean(verdict)} /> : null}
+                  {bagTab ? <CarouselRow label="BAGS" items={bags} selectedId={bagId} emptyLabel="NO BAGS YET" onSelect={setBagId} onAdd={() => setImportOpen(true)} spinning={spinning || judging || Boolean(verdict)} /> : null}
                 </div>
                 <RunwayCanvas
                   top={shoeTab || bagTab ? undefined : top}
@@ -509,6 +550,9 @@ export default function LookbookApp() {
             </p>
           ) : null}
           {carpetNote ? <p className="px-3 pb-1 text-center text-[10px] tracking-[0.08em]">{carpetNote}</p> : null}
+          {engineBadge || localBadge ? (
+            <p className="px-3 pb-1 text-center text-[9px] tracking-[0.04em] text-neutral-500">{engineBadge || localBadge}</p>
+          ) : null}
           <footer className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-black px-3 py-3">
             <div className="flex flex-wrap items-center gap-2">
               <button type="button" onClick={dressMe} disabled={spinning} className="bevel px-3 py-2 text-[11px] disabled:opacity-60">
@@ -534,9 +578,9 @@ export default function LookbookApp() {
               </button>
             </div>
             <button type="button" onClick={() => setNav("SHOES")} className="text-left text-[10px] font-semibold leading-4 tracking-[0.12em]">
-              OUTFIT {score.outfit}%
+              OUTFIT {outfitPct}%
               <br />
-              SHOES {score.shoes}%
+              SHOES {shoesPct}%
             </button>
             <div className="flex flex-wrap items-center gap-2">
               <button type="button" onClick={() => setView((current) => (current === "closet" ? "mix" : "closet"))} className="border border-black px-3 py-2 text-[10px] font-semibold tracking-[0.14em]">

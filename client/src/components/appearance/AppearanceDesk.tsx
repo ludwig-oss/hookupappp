@@ -106,8 +106,10 @@ function HairPreview({
   hair: HairLook | null;
   refHairUrl: string | null;
 }) {
+  const photo = refHairUrl || hair?.preview || null;
   const canvasRef = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
+    if (photo) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
     canvas.width = 720;
@@ -120,7 +122,14 @@ function HairPreview({
       refHairUrl,
       color: '#241810',
     });
-  }, [faceUrl, hair?.id, hair?.family, hair?.density, refHairUrl]);
+  }, [photo, faceUrl, hair?.id, hair?.family, hair?.density, refHairUrl]);
+  if (photo) {
+    return (
+      <div className="appear-hair-stage">
+        <img className="appear-hair-photo" src={photo} alt={hair?.title || 'Hairstyle'} />
+      </div>
+    );
+  }
   return (
     <div className="appear-hair-stage">
       <canvas ref={canvasRef} className="appear-hair-canvas" />
@@ -553,6 +562,7 @@ export default function AppearanceDesk({
               {hairList.map((h) => (
                 <li key={h.id}>
                   <button type="button" className={selectedHair?.id === h.id ? 'is-on' : ''} onClick={() => pickHair(h)}>
+                    {h.preview && <img src={h.preview} alt="" />}
                     <span>{h.title}</span>
                     <em>{h.family}</em>
                   </button>
@@ -606,22 +616,11 @@ export default function AppearanceDesk({
             <HairPreview faceUrl={personUrl} hair={selectedHair} refHairUrl={hairRefUrl} />
             <p className="appear-barber-caption">
               {hairRefUrl
-                ? 'Reference hair on your face — switch styles on the left to compare.'
+                ? 'Uploaded reference. Pick a style on the left to go back to the demo cuts.'
                 : selectedHair
                   ? `${selectedHair.title} · ${selectedHair.notes}`
-                  : 'Pick a style or upload a hair reference photo.'}
+                  : 'Pick a hairstyle.'}
             </p>
-            {!personUrl && (
-              <p className="appear-note">Upload your frontal scan (or set a profile photo) so hair sits on your head.</p>
-            )}
-            <div className="appear-like-row">
-              <button type="button" onClick={() => setTab('look')} disabled={!look}>
-                Apply to look
-              </button>
-              <button type="button" className="ghost" onClick={() => setTab('compare')} disabled={!look || !optionB}>
-                Compare outfits
-              </button>
-            </div>
           </div>
         </div>
       )}

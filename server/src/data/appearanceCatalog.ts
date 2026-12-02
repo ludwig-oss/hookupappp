@@ -658,11 +658,14 @@ export interface HairLook {
   genderFit: 'any' | 'masc' | 'fem';
   prompt: string;
   notes: string;
+  /** Demo portrait of this cut on the studio face. */
+  preview?: string;
 }
 
 export const HAIR_CATALOG: HairLook[] = [
   {
     id: 'hair-clean-crop',
+    preview: '/hair/hair-clean-crop.jpg',
     title: 'Clean crop, visible bone',
     vibe: 'sharp, date-ready',
     family: 'short',
@@ -673,6 +676,7 @@ export const HAIR_CATALOG: HairLook[] = [
   },
   {
     id: 'hair-textured-crop',
+    preview: '/hair/hair-textured-crop.jpg',
     title: 'Textured crop',
     vibe: 'lived-in, not messy',
     family: 'short',
@@ -683,6 +687,7 @@ export const HAIR_CATALOG: HairLook[] = [
   },
   {
     id: 'hair-slick-back',
+    preview: '/hair/hair-slick-back.jpg',
     title: 'Soft slick back',
     vibe: 'evening',
     family: 'slick',
@@ -693,6 +698,7 @@ export const HAIR_CATALOG: HairLook[] = [
   },
   {
     id: 'hair-curtain',
+    preview: '/hair/hair-curtain.jpg',
     title: 'Curtain, mid length',
     vibe: 'easy daylight',
     family: 'medium',
@@ -703,6 +709,7 @@ export const HAIR_CATALOG: HairLook[] = [
   },
   {
     id: 'hair-low-bun',
+    preview: '/hair/hair-low-bun.jpg',
     title: 'Low bun, clean nape',
     vibe: 'polished dinner',
     family: 'long',
@@ -713,6 +720,7 @@ export const HAIR_CATALOG: HairLook[] = [
   },
   {
     id: 'hair-soft-wave',
+    preview: '/hair/hair-soft-wave.jpg',
     title: 'Soft wave, one side',
     vibe: 'date, not pageant',
     family: 'long',
@@ -723,6 +731,7 @@ export const HAIR_CATALOG: HairLook[] = [
   },
   {
     id: 'hair-geometric-crown',
+    preview: '/hair/hair-geometric-crown.jpg',
     title: 'Geometric crown braids',
     vibe: 'intentional, sculptural',
     family: 'protective',
@@ -733,6 +742,7 @@ export const HAIR_CATALOG: HairLook[] = [
   },
   {
     id: 'hair-cornrow-back',
+    preview: '/hair/hair-cornrow-back.jpg',
     title: 'Cornrows to a low tail',
     vibe: 'sharp night',
     family: 'protective',
@@ -743,6 +753,7 @@ export const HAIR_CATALOG: HairLook[] = [
   },
   {
     id: 'hair-shoulder-blowout',
+    preview: '/hair/hair-shoulder-blowout.jpg',
     title: 'Shoulder blowout',
     vibe: 'movement',
     family: 'medium',
@@ -753,6 +764,7 @@ export const HAIR_CATALOG: HairLook[] = [
   },
   {
     id: 'hair-twist-out',
+    preview: '/hair/hair-twist-out.jpg',
     title: 'Defined twist-out',
     vibe: 'shape, not shrink',
     family: 'medium',
@@ -763,6 +775,7 @@ export const HAIR_CATALOG: HairLook[] = [
   },
   {
     id: 'hair-taper-fade',
+    preview: '/hair/hair-taper-fade.jpg',
     title: 'Taper fade, natural top',
     vibe: 'crisp',
     family: 'short',
@@ -773,6 +786,7 @@ export const HAIR_CATALOG: HairLook[] = [
   },
   {
     id: 'hair-soft-layers',
+    preview: '/hair/hair-soft-layers.jpg',
     title: 'Soft layers, face frame',
     vibe: 'approachable',
     family: 'medium',

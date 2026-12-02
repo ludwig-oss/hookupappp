@@ -1,4 +1,5 @@
 import { useCallback, useContext, useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import { personalSafetyAPI } from '../api/personalSafety';
 import {
@@ -11,6 +12,7 @@ import {
 /** Always-on listener so shouting the activation word works even when the shield panel is closed. */
 export default function SafetyVoiceWatcher() {
   const { user } = useContext(AuthContext);
+  const location = useLocation();
   const [word, setWord] = useState<string | null>(null);
   const [listen, setListen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -122,6 +124,7 @@ export default function SafetyVoiceWatcher() {
   );
 
   if (!user?.id || !listen) return null;
+  if (location.pathname.startsWith('/hair')) return null;
 
   const label =
     micStatus === 'listening'

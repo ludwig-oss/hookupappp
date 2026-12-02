@@ -143,6 +143,7 @@ export function designHairFromPrompt(message: string, current?: HairLook | null)
     genderFit: 'any',
     prompt: q,
     notes: 'Designed with your guide in the barbershop. Upload a reference photo if you want that exact shape on your head.',
+    preview: (current?.preview) || HAIR_CATALOG.find((item) => item.family === family)?.preview,
   };
   return {
     hair,

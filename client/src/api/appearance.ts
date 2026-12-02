@@ -44,6 +44,7 @@ export interface HairLook {
   density: string;
   prompt: string;
   notes: string;
+  preview?: string;
 }
 
 export interface OutfitLook {

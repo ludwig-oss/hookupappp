@@ -107,22 +107,127 @@ type Frame = {
   size: THREE.Vector3;
   min: THREE.Vector3;
   female: boolean;
+  bands: { t: number; r: number }[];
+  feet: THREE.Vector3[];
+  footBoxes: THREE.Box3[];
+  shoulderX: number;
+  wristX: number;
 };
 
 function yOf(frame: Frame, fraction: number) {
   return frame.min.y + frame.size.y * fraction;
 }
 
+/** Radius of the torso at this height, plus enough slack that the cloth clears the back as well as the front. */
+function girth(frame: Frame, t: number) {
+  const bands = frame.bands;
+  const fallback = Math.max(frame.size.z * 0.52, frame.size.x * 0.22);
+  if (!bands.length) return fallback;
+  let r = bands[0].r;
+  for (let i = 0; i < bands.length; i += 1) {
+    const band = bands[i];
+    if (i === bands.length - 1 || t <= band.t) {
+      const prev = bands[Math.max(0, i - 1)];
+      const span = band.t - prev.t || 1;
+      const u = THREE.MathUtils.clamp((t - prev.t) / span, 0, 1);
+      r = prev.r + (band.r - prev.r) * u;
+      break;
+    }
+  }
+  return r + Math.max(0.016, frame.size.z * 0.06);
+}
+
+function measureBody(mesh: THREE.Mesh, box: THREE.Box3, female: boolean): Frame {
+  mesh.updateWorldMatrix(true, true);
+  const attr = mesh.geometry.getAttribute('position');
+  const point = new THREE.Vector3();
+  const center = box.getCenter(new THREE.Vector3());
+  const size = box.getSize(new THREE.Vector3());
+  const min = box.min.clone();
+  const height = Math.max(0.01, size.y);
+  const bandsT = [0.12, 0.28, 0.42, 0.55, 0.68, 0.78];
+  const maxR = bandsT.map(() => 0);
+  const feetL: THREE.Vector3[] = [];
+  const feetR: THREE.Vector3[] = [];
+  const footCut = 0.12;
+  let shoulderSum = 0;
+  let shoulderN = 0;
+  let wristSum = 0;
+  let wristN = 0;
+  const armCut = size.x * 0.2;
+  for (let i = 0; i < attr.count; i += 1) {
+    point.fromBufferAttribute(attr as THREE.BufferAttribute, i);
+    point.applyMatrix4(mesh.matrixWorld);
+    const t = (point.y - min.y) / height;
+    const dx = point.x - center.x;
+    if (t < footCut) {
+      (dx < 0 ? feetL : feetR).push(point.clone());
+      continue;
+    }
+    if (Math.abs(dx) > armCut) {
+      if (t > 0.64 && t < 0.8) {
+        shoulderSum += Math.abs(dx);
+        shoulderN += 1;
+      } else if (t > 0.4 && t < 0.56) {
+        wristSum += Math.abs(dx);
+        wristN += 1;
+      }
+      continue;
+    }
+    const radius = Math.hypot(dx, point.z - center.z);
+    bandsT.forEach((band, index) => {
+      if (Math.abs(t - band) <= 0.05 && radius > maxR[index]) maxR[index] = radius;
+    });
+  }
+  const average = (pts: THREE.Vector3[], side: number) => {
+    const foot = new THREE.Vector3(center.x + side * size.x * 0.1, min.y, center.z);
+    if (!pts.length) return foot;
+    foot.set(0, 0, 0);
+    pts.forEach((p) => foot.add(p));
+    foot.multiplyScalar(1 / pts.length);
+    foot.y = min.y;
+    return foot;
+  };
+  const fallback = Math.max(size.z * 0.5, size.x * 0.2);
+  const footBox = (pts: THREE.Vector3[], foot: THREE.Vector3) => {
+    const box = new THREE.Box3();
+    if (pts.length < 6) {
+      box.setFromCenterAndSize(foot, new THREE.Vector3(size.x * 0.12, size.y * 0.05, size.y * 0.14));
+      box.min.y = min.y;
+      box.max.y = min.y + size.y * 0.05;
+      return box;
+    }
+    pts.forEach((p) => box.expandByPoint(p));
+    box.expandByVector(new THREE.Vector3(0.01, 0.006, 0.015));
+    box.min.y = Math.min(box.min.y, min.y);
+    return box;
+  };
+  const feet = [average(feetL, -1), average(feetR, 1)];
+  return {
+    center,
+    size,
+    min,
+    female,
+    bands: bandsT.map((t, index) => ({ t, r: maxR[index] > 0.01 ? maxR[index] : fallback })),
+    feet,
+    footBoxes: [footBox(feetL, feet[0]), footBox(feetR, feet[1])],
+    shoulderX: shoulderN ? shoulderSum / shoulderN : size.x * 0.32,
+    wristX: wristN ? wristSum / wristN : size.x * 0.42,
+  };
+}
+
 function wear(group: THREE.Group, frame: Frame, kind: ClothKind, cloth: LookalikeCloth) {
   const material = clothMaterial(cloth);
-  const { center, size, female } = frame;
-  const shoulderR = size.x * (female ? 0.28 : 0.32);
-  const waistR = size.x * (female ? 0.18 : 0.24);
-  const hipR = size.x * (female ? 0.3 : 0.26);
-  const armX = size.x * (female ? 0.26 : 0.3);
-  const handX = size.x * (female ? 0.44 : 0.48);
-  const sleeveTop = size.x * 0.1;
-  const sleeveWrist = size.x * 0.06;
+  material.polygonOffset = true;
+  material.polygonOffsetFactor = -2;
+  const { center, size } = frame;
+  const shoulderR = girth(frame, 0.74);
+  const waistR = girth(frame, 0.56);
+  const hipR = girth(frame, 0.4);
+  const armX = frame.shoulderX;
+  const handX = Math.max(frame.wristX, armX + size.x * 0.06);
+  const sleeveTop = Math.max(size.x * 0.07, shoulderR * 0.28);
+  const sleeveWrist = sleeveTop * 0.62;
 
   const addTorso = (top: number, hem: number, rTop: number, rHem: number) => {
     group.add(tube(new THREE.Vector3(center.x, yOf(frame, hem), center.z), new THREE.Vector3(center.x, yOf(frame, top), center.z), rHem, rTop, material));
@@ -141,11 +246,11 @@ function wear(group: THREE.Group, frame: Frame, kind: ClothKind, cloth: Lookalik
     });
   };
   const addLegs = (hip: number, ankle: number, rHip: number, rAnkle: number) => {
-    ([-1, 1] as const).forEach((side) => {
+    frame.feet.forEach((foot) => {
       group.add(
         tube(
-          new THREE.Vector3(center.x + side * size.x * 0.14, yOf(frame, ankle), center.z),
-          new THREE.Vector3(center.x + side * size.x * 0.12, yOf(frame, hip), center.z),
+          new THREE.Vector3(foot.x, yOf(frame, ankle), foot.z),
+          new THREE.Vector3(foot.x, yOf(frame, hip), center.z),
           rAnkle,
           rHip,
           material
@@ -163,9 +268,10 @@ function wear(group: THREE.Group, frame: Frame, kind: ClothKind, cloth: Lookalik
     return;
   }
   if (kind === 'pants' || kind === 'wide' || kind === 'shorts') {
-    const ankle = kind === 'shorts' ? 0.36 : 0.07;
-    const rAnkle = kind === 'wide' ? hipR * 0.7 : kind === 'shorts' ? hipR * 0.62 : size.x * 0.1;
-    addLegs(0.52, ankle, hipR * 0.62, rAnkle);
+    const ankle = kind === 'shorts' ? 0.36 : 0.09;
+    const legR = Math.max(size.z * 0.24, size.x * 0.08);
+    const rAnkle = kind === 'wide' ? legR * 1.35 : kind === 'shorts' ? legR : legR * 0.72;
+    addLegs(0.52, ankle, legR * 1.15, rAnkle);
     return;
   }
   if (kind === 'skirt') {
@@ -181,33 +287,18 @@ function wear(group: THREE.Group, frame: Frame, kind: ClothKind, cloth: Lookalik
 
   const boot = kind === 'boot';
   const heel = kind === 'heel';
-  const lift = boot ? 0.14 : heel ? 0.055 : 0.05;
-  const footR = size.x * (boot ? 0.09 : 0.075);
-  ([-1, 1] as const).forEach((side) => {
-    const x = center.x + side * size.x * 0.12;
-    const z = center.z + size.z * 0.12;
-    group.add(tube(new THREE.Vector3(x, yOf(frame, 0.012), z), new THREE.Vector3(x, yOf(frame, lift), z), footR, footR * 0.92, material, false));
-    group.add(
-      tube(
-        new THREE.Vector3(x, yOf(frame, 0.02), z),
-        new THREE.Vector3(x, yOf(frame, 0.02), z + size.z * 0.28),
-        footR * 0.85,
-        footR * 0.55,
-        material,
-        false
-      )
-    );
+  frame.footBoxes.forEach((box) => {
+    const fit = box.getSize(new THREE.Vector3());
+    const at = box.getCenter(new THREE.Vector3());
+    const height = boot ? Math.max(fit.y * 1.45, size.y * 0.09) : heel ? Math.max(fit.y, size.y * 0.04) : Math.max(fit.y * 0.85, size.y * 0.035);
+    const geo = new THREE.BoxGeometry(Math.max(fit.x * 1.12, 0.07), height, Math.max(fit.z * 1.05, 0.2));
+    const shoe = new THREE.Mesh(geo, material);
+    shoe.position.set(at.x, box.min.y + height * 0.45, at.z);
+    group.add(shoe);
     if (heel) {
-      group.add(
-        tube(
-          new THREE.Vector3(x, yOf(frame, 0.0), z - size.z * 0.02),
-          new THREE.Vector3(x, yOf(frame, 0.045), z),
-          size.x * 0.012,
-          size.x * 0.018,
-          material,
-          false
-        )
-      );
+      const post = new THREE.Mesh(new THREE.BoxGeometry(size.x * 0.025, size.y * 0.04, size.x * 0.025), material);
+      post.position.set(at.x, box.min.y + size.y * 0.02, box.min.z + fit.z * 0.15);
+      group.add(post);
     }
   });
 }
@@ -288,6 +379,7 @@ export function createBodyView(host: HTMLElement, build: BodyBuild): BodyView {
   tick();
 
   let bodyBox = new THREE.Box3();
+  let measured: Frame | null = null;
 
   const ready = new Promise<void>((resolve, reject) => {
     new GLTFLoader().load(
@@ -328,7 +420,8 @@ export function createBodyView(host: HTMLElement, build: BodyBuild): BodyView {
         camera.far = dist * 12;
         camera.updateProjectionMatrix();
         bodyBox = framed;
-        rig.rotation.y = -0.35;
+        if (carcass) measured = measureBody(carcass, framed, build === 'female');
+        rig.rotation.y = -0.2;
         resolve();
       },
       undefined,
@@ -340,13 +433,8 @@ export function createBodyView(host: HTMLElement, build: BodyBuild): BodyView {
     ready,
     dress(cuts, notes = {}) {
       clearGroup(clothes);
-      if (bodyBox.isEmpty()) return;
-      const frame: Frame = {
-        center: bodyBox.getCenter(new THREE.Vector3()),
-        size: bodyBox.getSize(new THREE.Vector3()),
-        min: bodyBox.min.clone(),
-        female: build === 'female',
-      };
+      if (!measured) return;
+      const frame = measured;
       const put = (cut: Cut | null, title: string | null | undefined, slot: 'top' | 'bottom' | 'shoes' | 'dress') => {
         if (!cut) return;
         const cloth = lookalikeCloth(cut, title || slot);

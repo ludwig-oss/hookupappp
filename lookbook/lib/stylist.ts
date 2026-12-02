@@ -1,34 +1,14 @@
-import type { Garment, StylistResult } from "@/lib/types";
+import type { Garment, LookScore, StylistResult } from "@/lib/types";
 
 const LINES: Record<string, string> = {
-  "plaid-blazer:plaid-skirt":
-    "The yellow tartan is the signature. Blazer and pleated mini, worn as one set, with nothing else competing.",
-  "moto-jacket:denim-skirt":
-    "Black leather over a denim mini. One hard jacket, one easy skirt, the proportion a stylist would actually send out.",
-  "moto-jacket:tailored-trousers":
-    "The moto jacket is the attitude and the trouser is the discipline. Stop at those two.",
-  "moto-jacket:plaid-skirt":
-    "Leather on tartan is loud enough. Keep the hem short and do not add another print.",
-  "cropped-cardigan:mint-skirt":
-    "Ivory knit over mint texture. Soft on soft, cut short so the color stays the point.",
-  "cropped-cardigan:denim-skirt":
-    "A white cardigan takes the edge off the denim mini. Daylight, not costume.",
-  "cropped-cardigan:tailored-trousers":
-    "Cropped ivory above a long charcoal line. The gap at the waist is the styling.",
-  "satin-slip:tailored-trousers":
-    "Satin stays above the waist and the trouser does the structure. Leave the jewelry off.",
-  "satin-slip:mint-skirt":
-    "Champagne against mint is the soft editorial. One sheen, one texture, both short.",
-  "satin-slip:denim-skirt":
-    "A slip over denim is the after-hours version of daytime. Keep the shoes quiet.",
-  "satin-slip:plaid-skirt":
-    "The tartan skirt is the print. The satin top only has to catch the light.",
-  "plaid-blazer:tailored-trousers":
-    "The tartan blazer is the only pattern. Charcoal trousers let it read as tailoring, not a costume.",
-  "plaid-blazer:denim-skirt":
-    "Tartan on top, denim below. The blazer is the event and the skirt keeps it young.",
-  "plaid-blazer:mint-skirt":
-    "Yellow tartan needs a cool bottom. Mint does that without starting a second print.",
+  "mm-gingham-shirt:mm-vichy-skirt":
+    "The gingham is the signature. Shirt and checked mini, worn as one Miu Miu set, with nothing else competing.",
+  "mm-blouson:mm-suede-pants":
+    "White volume over cinnamon suede. The jacket leads and the trouser keeps the line.",
+  "mm-poplin-shirt:mm-denim-jeans":
+    "A white shirt and navy denim is the clean daytime uniform. Stop there.",
+  "mm-blouson:mm-pleated-flannel":
+    "The blouson carries the volume, so the pleated skirt stays narrow and lets that one piece speak.",
 };
 
 function pairScore(top: Garment, bottom: Garment): number {
@@ -58,6 +38,28 @@ function sentence(top: Garment, bottom: Garment): string {
     return `${top.name} carries the volume, so the ${bottom.name.toLowerCase()} stays narrow and lets that one piece speak.`;
   }
   return `${top.name} with the ${bottom.name.toLowerCase()}. One piece leads, the other keeps the line clean.`;
+}
+
+function clamp(value: number): number {
+  return Math.max(12, Math.min(96, Math.round(value)));
+}
+
+export function scoreLook(top?: Garment, bottom?: Garment, shoe?: Garment): LookScore {
+  if (!top || !bottom) {
+    return { outfit: 0, shoes: 0, note: "Choose a top and a bottom before the look can be scored." };
+  }
+  const outfit = clamp(36 + pairScore(top, bottom) * 0.64);
+  let shoes = 36;
+  if (shoe) {
+    shoes = 58;
+    const shared = shoe.colors.filter((color) => top.colors.includes(color) || bottom.colors.includes(color));
+    shoes += shared.length * 8;
+    if (shoe.designer === top.designer || shoe.designer === bottom.designer) shoes += 8;
+    if (/pump|heel|sling/i.test(shoe.name) && bottom.volume === "slim") shoes += 10;
+    if (/boot/i.test(shoe.name) && top.volume === "volume") shoes += 8;
+    if (shoe.colors.includes("black") || shoe.colors.includes("white")) shoes += 4;
+  }
+  return { outfit, shoes: clamp(shoes), note: sentence(top, bottom) };
 }
 
 export function styleOutfit(items: Garment[], salt = 0): StylistResult {

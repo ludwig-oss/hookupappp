@@ -1,44 +1,103 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AddGarmentModal } from "@/components/AddGarmentModal";
 import { CarouselRow } from "@/components/CarouselRow";
 import { Header, type NavLink } from "@/components/Header";
 import { SpecklePanel } from "@/components/SpecklePanel";
-import { TryOnStage } from "@/components/TryOnStage";
-import type { Category, Garment, StylistResult, WardrobeFile } from "@/lib/types";
+import { TryOnStage, type Placement } from "@/components/TryOnStage";
+import { itemsForNav } from "@/lib/catalog";
+import { scoreLook } from "@/lib/stylist";
+import type { Category, Garment, SavedLook, StylistResult, WardrobeFile } from "@/lib/types";
+
+const CLOSET_KEY = "lookbook-account-closet";
 
 const PLACEMENT: Record<Category, Garment["tryOn"]> = {
-  top: { top: "15%", left: "18%", width: "64%" },
-  bottom: { top: "29%", left: "26%", width: "48%" },
-  shoes: { top: "78%", left: "28%", width: "44%" },
-  bag: { top: "42%", left: "64%", width: "22%" },
-  accessory: { top: "16%", left: "62%", width: "16%" },
+  top: { top: "16%", left: "22%", width: "56%" },
+  bottom: { top: "34%", left: "28%", width: "44%" },
+  shoes: { top: "80%", left: "28%", width: "44%" },
+  bag: { top: "40%", left: "64%", width: "24%" },
+  accessory: { top: "16%", left: "58%", width: "22%" },
 };
+
+type View = "mix" | "tryon" | "closet";
 
 export default function LookbookApp({ wardrobe }: { wardrobe: WardrobeFile }) {
   const [items, setItems] = useState<Garment[]>(wardrobe.items);
   const [nav, setNav] = useState<NavLink>("SPOTLIGHT");
-  const [view, setView] = useState<"mix" | "tryon">("mix");
-  const [topId, setTopId] = useState("plaid-blazer");
-  const [bottomId, setBottomId] = useState("plaid-skirt");
+  const [feedIds, setFeedIds] = useState<string[] | null>(null);
+  const [loadingFeed, setLoadingFeed] = useState(false);
+  const [view, setView] = useState<View>("mix");
+  const [topId, setTopId] = useState("mm-gingham-shirt");
+  const [bottomId, setBottomId] = useState("mm-vichy-skirt");
+  const [shoeId, setShoeId] = useState("pr-slingback-cherry");
   const [sideId, setSideId] = useState("");
   const [stylistNote, setStylistNote] = useState<string | null>(null);
   const [salt, setSalt] = useState(0);
   const [styling, setStyling] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [saved, setSaved] = useState<SavedLook[]>([]);
+  const [closetReady, setClosetReady] = useState(false);
+  const [modelSrc, setModelSrc] = useState<string | null>(null);
+  const [placements, setPlacements] = useState<Record<string, Placement>>({});
 
-  const visible = useMemo(() => items.filter((item) => matchesNav(item, nav)), [items, nav]);
-  const tops = visible.filter((item) => item.category === "top");
-  const bottoms = visible.filter((item) => item.category === "bottom");
-  const singles = visible.filter((item) => item.category !== "top" && item.category !== "bottom");
-  const clothingNav = nav !== "SHOES" && nav !== "BAGS" && nav !== "ACCESSORIES";
+  useEffect(() => {
+    const raw = window.localStorage.getItem(CLOSET_KEY);
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw) as SavedLook[];
+        if (Array.isArray(parsed)) setSaved(parsed);
+      } catch {
+        setSaved([]);
+      }
+    }
+    setClosetReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (closetReady) window.localStorage.setItem(CLOSET_KEY, JSON.stringify(saved));
+  }, [saved, closetReady]);
+
+  useEffect(() => {
+    let cancel = false;
+    setLoadingFeed(true);
+    fetch(`/api/clothes?nav=${encodeURIComponent(nav)}`)
+      .then((response) => response.json())
+      .then((data: { items?: Garment[] }) => {
+        if (cancel || !data.items?.length) return;
+        setItems((current) => mergeItems(current, data.items ?? []));
+        setFeedIds((data.items ?? []).map((item) => item.id));
+      })
+      .catch(() => {
+        if (!cancel) setFeedIds(itemsForNav(nav).map((item) => item.id));
+      })
+      .finally(() => {
+        if (!cancel) setLoadingFeed(false);
+      });
+    return () => {
+      cancel = true;
+    };
+  }, [nav]);
+
+  const feed = useMemo(() => {
+    const ids = new Set(feedIds ?? itemsForNav(nav, items).map((item) => item.id));
+    return items.filter((item) => ids.has(item.id));
+  }, [feedIds, items, nav]);
 
   const top = items.find((item) => item.id === topId);
   const bottom = items.find((item) => item.id === bottomId);
-  const matched = Boolean(top?.setId && top.setId === bottom?.setId);
-  const matchNote = matched && top?.setId ? wardrobe.sets[top.setId]?.note : null;
-  const note = stylistNote || matchNote;
+  const shoe = items.find((item) => item.id === shoeId);
+  const tops = pin(feed.filter((item) => item.category === "top"), top);
+  const bottoms = pin(feed.filter((item) => item.category === "bottom"), bottom);
+  const shoes = pin(feed.filter((item) => item.category === "shoes"), shoe);
+  const singles = feed.filter((item) => item.category !== "top" && item.category !== "bottom");
+  const clothingNav = nav === "SPOTLIGHT" || nav === "NEW" || nav === "CLOTHING" || nav === "DESIGNERS" || nav === "OCCASIONS" || nav === "SALE";
+
+  const score = scoreLook(top, bottom, shoe);
+  const setNote = top?.setId && top.setId === bottom?.setId ? wardrobe.sets[top.setId]?.note : null;
+  const matched = view === "mix" && Boolean(setNote);
+  const note = stylistNote || setNote;
+  const best = [...saved].sort((a, b) => b.outfit - a.outfit)[0];
 
   const chooseTop = (id: string) => {
     setTopId(id);
@@ -61,6 +120,7 @@ export default function LookbookApp({ wardrobe }: { wardrobe: WardrobeFile }) {
     setTopId(nextTop.id);
     setBottomId(nextBottom.id);
     setStylistNote(null);
+    setView("mix");
   };
 
   const styleMe = async () => {
@@ -77,11 +137,36 @@ export default function LookbookApp({ wardrobe }: { wardrobe: WardrobeFile }) {
       setStylistNote(data.note || null);
       setSalt((value) => value + 1);
       setNav("SPOTLIGHT");
+      setView("mix");
     } catch {
       setStylistNote("The stylist is offline. Shuffle is still on the table.");
     } finally {
       setStyling(false);
     }
+  };
+
+  const saveLook = () => {
+    if (!top || !bottom) return;
+    const look: SavedLook = {
+      id: `${top.id}:${bottom.id}:${shoe?.id ?? "none"}`,
+      topId: top.id,
+      bottomId: bottom.id,
+      shoeId: shoe?.id,
+      outfit: score.outfit,
+      shoes: score.shoes,
+      note: score.note,
+    };
+    setSaved((current) => [look, ...current.filter((item) => item.id !== look.id)].slice(0, 12));
+    setView("closet");
+  };
+
+  const wearSaved = (look: SavedLook) => {
+    setTopId(look.topId);
+    setBottomId(look.bottomId);
+    setShoeId(look.shoeId ?? "");
+    setStylistNote(look.note);
+    setView("mix");
+    setNav("SPOTLIGHT");
   };
 
   const addGarment = (draft: { name: string; src: string; category: Category }) => {
@@ -96,8 +181,10 @@ export default function LookbookApp({ wardrobe }: { wardrobe: WardrobeFile }) {
       tryOn: PLACEMENT[draft.category],
     };
     setItems((current) => [...current, garment]);
+    setFeedIds((current) => [...(current ?? []), garment.id]);
     if (garment.category === "top") setTopId(garment.id);
     if (garment.category === "bottom") setBottomId(garment.id);
+    if (garment.category === "shoes") setShoeId(garment.id);
     if (garment.category !== "top" && garment.category !== "bottom") setSideId(garment.id);
     setNav(navForCategory(garment.category));
     setStylistNote(null);
@@ -106,79 +193,86 @@ export default function LookbookApp({ wardrobe }: { wardrobe: WardrobeFile }) {
 
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-white text-black">
-      <Header active={nav} onNavigate={setNav} onAdd={() => setAdding(true)} />
-      <div className="grid min-h-0 flex-1 grid-cols-[minmax(72px,14vw)_minmax(0,1fr)_minmax(72px,14vw)]">
+      <Header active={nav} onNavigate={(link) => { setNav(link); setView("mix"); }} onAdd={() => setAdding(true)} />
+      <div className="grid min-h-0 flex-1 grid-cols-[minmax(56px,12vw)_minmax(0,1fr)_minmax(56px,12vw)]">
         <aside className="relative overflow-hidden">
           <SpecklePanel id="left-speckle" />
         </aside>
-        <main className="relative min-w-0 bg-white">
-          {note ? (
-            <div className="pointer-events-none absolute left-1/2 top-3 z-30 w-[min(34rem,70%)] -translate-x-1/2 border border-black bg-white px-4 py-2 text-center text-[11px] leading-5 tracking-[0.04em]">
-              {note}
-            </div>
-          ) : null}
-          {view === "mix" ? (
-            <div className={`flex h-full flex-col justify-center gap-4 px-2 pb-20 pt-14 ${clothingNav ? "" : ""}`}>
-              {clothingNav ? (
-                <>
+        <main className="relative flex min-h-0 min-w-0 flex-col bg-white">
+          <div className="relative min-h-0 flex-1">
+            {view === "mix" ? (
+              <div className="flex h-full flex-col justify-center gap-2 overflow-y-auto px-2 py-3">
+                {loadingFeed ? <p className="text-center text-[10px] tracking-[0.2em]">PULLING THE EDIT</p> : null}
+                {clothingNav ? (
+                  <>
+                    <CarouselRow label="TOPS" items={tops} selectedId={topId} emptyLabel={emptyCopy(nav, "TOPS")} onSelect={chooseTop} onAdd={() => setAdding(true)} />
+                    <CarouselRow label="BOTTOMS" items={bottoms} selectedId={bottomId} emptyLabel={emptyCopy(nav, "BOTTOMS")} onSelect={chooseBottom} onAdd={() => setAdding(true)} />
+                  </>
+                ) : (
                   <CarouselRow
-                    label="TOPS"
-                    items={tops}
-                    selectedId={topId}
-                    emptyLabel={emptyCopy(nav, "TOPS")}
-                    onSelect={chooseTop}
+                    label={nav}
+                    items={nav === "SHOES" ? shoes : singles}
+                    selectedId={nav === "SHOES" ? shoeId : sideId}
+                    emptyLabel={emptyCopy(nav, nav)}
+                    onSelect={nav === "SHOES" ? setShoeId : setSideId}
                     onAdd={() => setAdding(true)}
                   />
-                  <CarouselRow
-                    label="BOTTOMS"
-                    items={bottoms}
-                    selectedId={bottomId}
-                    emptyLabel={emptyCopy(nav, "BOTTOMS")}
-                    onSelect={chooseBottom}
-                    onAdd={() => setAdding(true)}
-                  />
-                </>
-              ) : (
-                <CarouselRow
-                  label={nav}
-                  items={singles}
-                  selectedId={sideId}
-                  emptyLabel={emptyCopy(nav, nav)}
-                  onSelect={setSideId}
-                  onAdd={() => setAdding(true)}
-                />
-              )}
-            </div>
-          ) : (
-            <TryOnStage top={top} bottom={bottom} />
-          )}
-          {matched ? (
-            <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center">
-              <div className="border-[3px] border-black bg-[#B967D3] px-8 py-3 font-display text-5xl font-bold tracking-[0.18em] text-white shadow-none sm:px-12 sm:text-6xl" style={{ transform: "rotate(-12deg)" }}>
-                MATCH
+                )}
               </div>
-            </div>
-          ) : null}
-          <div className="absolute bottom-4 left-4 z-30 flex items-center gap-2">
-            <button type="button" onClick={shuffle} className="bg-black px-4 py-3 text-[12px] font-semibold tracking-[0.22em] text-white">
-              SHUFFLE
-            </button>
-            <button
-              type="button"
-              onClick={() => void styleMe()}
-              disabled={styling}
-              className="bg-black px-3 py-2 text-[10px] font-semibold tracking-[0.18em] text-white disabled:opacity-60"
-            >
-              {styling ? "STYLING" : "STYLE ME"}
-            </button>
+            ) : null}
+            {view === "tryon" ? (
+              <TryOnStage
+                top={top}
+                bottom={bottom}
+                shoe={shoe}
+                modelSrc={modelSrc}
+                placements={placements}
+                onPlacement={(id, placement) => setPlacements((current) => ({ ...current, [id]: placement }))}
+                onReplaceModel={setModelSrc}
+              />
+            ) : null}
+            {view === "closet" ? (
+              <ClosetBoard items={items} saved={saved} bestId={best?.id} onWear={wearSaved} />
+            ) : null}
+            {matched && clothingNav ? (
+              <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center">
+                <div className="border-[3px] border-black bg-[#B967D3] px-8 py-3 font-display text-5xl font-bold tracking-[0.18em] text-white sm:px-12 sm:text-6xl" style={{ transform: "rotate(-12deg)" }}>
+                  MATCH
+                </div>
+              </div>
+            ) : null}
           </div>
-          <button
-            type="button"
-            onClick={() => setView((current) => (current === "mix" ? "tryon" : "mix"))}
-            className="absolute bottom-4 right-4 z-30 bg-black px-4 py-3 text-[12px] font-semibold tracking-[0.22em] text-white"
-          >
-            {view === "tryon" ? "CLOSET" : "TRY ON"}
-          </button>
+          {note && view !== "closet" ? (
+            <p className="mx-auto mb-2 max-w-xl px-4 text-center text-[11px] leading-5 tracking-[0.03em]">
+              <span className="inline-block border border-black bg-white px-4 py-2">{note}</span>
+            </p>
+          ) : null}
+          <footer className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-black px-3 py-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="button" onClick={shuffle} className="bg-black px-3 py-3 text-[11px] font-semibold tracking-[0.18em] text-white sm:px-4 sm:text-[12px] sm:tracking-[0.22em]">
+                SHUFFLE
+              </button>
+              <button type="button" onClick={() => void styleMe()} disabled={styling} className="bg-black px-3 py-2 text-[10px] font-semibold tracking-[0.16em] text-white disabled:opacity-60">
+                {styling ? "STYLING" : "STYLE ME"}
+              </button>
+              <button type="button" onClick={saveLook} className="border border-black px-3 py-2 text-[10px] font-semibold tracking-[0.14em]">
+                SAVE
+              </button>
+            </div>
+            <button type="button" onClick={() => setNav("SHOES")} className="text-left text-[10px] font-semibold leading-4 tracking-[0.12em]">
+              OUTFIT {score.outfit}%
+              <br />
+              SHOES {score.shoes}%
+            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="button" onClick={() => setView((current) => (current === "closet" ? "mix" : "closet"))} className="border border-black px-3 py-2 text-[10px] font-semibold tracking-[0.14em]">
+                {view === "closet" ? "MIX" : "CLOSET"}
+              </button>
+              <button type="button" onClick={() => setView((current) => (current === "tryon" ? "mix" : "tryon"))} className="bg-black px-3 py-3 text-[11px] font-semibold tracking-[0.18em] text-white sm:px-4 sm:text-[12px] sm:tracking-[0.22em]">
+                {view === "tryon" ? "MIX" : "TRY ON"}
+              </button>
+            </div>
+          </footer>
           {adding ? <AddGarmentModal onClose={() => setAdding(false)} onAdd={addGarment} /> : null}
         </main>
         <aside className="relative overflow-hidden">
@@ -189,13 +283,64 @@ export default function LookbookApp({ wardrobe }: { wardrobe: WardrobeFile }) {
   );
 }
 
-function matchesNav(item: Garment, nav: NavLink): boolean {
-  if (nav === "NEW") return Boolean(item.newest);
-  if (nav === "SALE") return Boolean(item.sale);
-  if (nav === "SHOES") return item.category === "shoes";
-  if (nav === "BAGS") return item.category === "bag";
-  if (nav === "ACCESSORIES") return item.category === "accessory";
-  return item.category === "top" || item.category === "bottom";
+function ClosetBoard({
+  items,
+  saved,
+  bestId,
+  onWear,
+}: {
+  items: Garment[];
+  saved: SavedLook[];
+  bestId?: string;
+  onWear: (look: SavedLook) => void;
+}) {
+  if (!saved.length) {
+    return (
+      <div className="flex h-full flex-col items-center justify-center px-8 text-center">
+        <p className="text-[12px] font-semibold tracking-[0.18em]">YOUR CLOSET IS EMPTY</p>
+        <p className="mt-3 max-w-sm text-[12px] leading-5">Save a look from the floor. It stays with this account on this browser, and the higher percentage is the one a stylist would send out.</p>
+      </div>
+    );
+  }
+  const best = saved.find((look) => look.id === bestId);
+  return (
+    <div className="h-full overflow-y-auto px-4 py-4">
+      {best ? (
+        <p className="mb-4 text-center text-[12px] leading-5 tracking-[0.04em]">
+          This closet’s strongest look is {best.outfit}%. That is the one I would send a client out in.
+        </p>
+      ) : null}
+      <div className="grid gap-3 sm:grid-cols-2">
+        {saved.map((look) => {
+          const top = items.find((item) => item.id === look.topId);
+          const bottom = items.find((item) => item.id === look.bottomId);
+          return (
+            <button key={look.id} type="button" onClick={() => onWear(look)} className="border border-black p-3 text-left">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[11px] font-semibold tracking-[0.14em]">OUTFIT {look.outfit}% · SHOES {look.shoes}%</p>
+                {look.id === bestId ? <span className="bg-[#B967D3] px-2 py-1 text-[9px] font-bold tracking-[0.14em] text-white">PICK</span> : null}
+              </div>
+              <p className="mt-2 text-[11px] leading-5">{top?.name ?? "Top"} / {bottom?.name ?? "Bottom"}</p>
+              <p className="mt-1 text-[11px] leading-5 text-neutral-600">{look.note}</p>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function pin(list: Garment[], current?: Garment): Garment[] {
+  if (!current) return list;
+  if (list.some((item) => item.id === current.id)) return list;
+  if (list.length && list[0]?.category !== current.category) return list;
+  return [current, ...list];
+}
+
+function mergeItems(current: Garment[], incoming: Garment[]): Garment[] {
+  const map = new Map(current.map((item) => [item.id, item]));
+  for (const item of incoming) map.set(item.id, { ...map.get(item.id), ...item });
+  return [...map.values()];
 }
 
 function navForCategory(category: Category): NavLink {
@@ -207,6 +352,6 @@ function navForCategory(category: Category): NavLink {
 
 function emptyCopy(nav: NavLink, row: string): string {
   if (nav === "SALE") return "NOTHING IS MARKED DOWN";
-  if (nav === "SHOES" || nav === "BAGS" || nav === "ACCESSORIES") return `NO ${nav} IN THE CLOSET`;
+  if (nav === "SHOES" || nav === "BAGS" || nav === "ACCESSORIES") return `NO ${nav} IN THIS EDIT`;
   return `NO ${row} IN THIS EDIT`;
 }

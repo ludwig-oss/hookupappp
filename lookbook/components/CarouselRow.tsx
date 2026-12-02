@@ -83,10 +83,11 @@ function GarmentSlide({
       ) : (
         <img
           key={garment.src}
-          src={garment.src}
+          src={garment.src.startsWith("http") ? `/api/garment-image?url=${encodeURIComponent(garment.src)}` : garment.src}
           alt={garment.name}
           draggable={false}
           onError={() => setBroken(true)}
+          referrerPolicy="no-referrer"
           className="mx-auto h-[24vh] max-h-56 min-h-28 w-auto max-w-full object-contain mix-blend-multiply"
         />
       )}

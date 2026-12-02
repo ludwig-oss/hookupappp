@@ -20,7 +20,24 @@ export type Garment = {
   setId?: string;
   newest?: boolean;
   sale?: boolean;
+  spotlight?: boolean;
   tryOn: TryOnBox;
+};
+
+export type LookScore = {
+  outfit: number;
+  shoes: number;
+  note: string;
+};
+
+export type SavedLook = {
+  id: string;
+  topId: string;
+  bottomId: string;
+  shoeId?: string;
+  outfit: number;
+  shoes: number;
+  note: string;
 };
 
 export type WardrobeFile = {

@@ -6,18 +6,25 @@ import { useEffect, useState } from "react";
  * Drop a photo at public/model-base.png and this figure steps aside.
  * The try-on garments stay positioned against the same frame.
  */
-export function FashionModel() {
-  const [photo, setPhoto] = useState(false);
+export function FashionModel({ src }: { src?: string | null }) {
+  const [photo, setPhoto] = useState(true);
 
   useEffect(() => {
+    if (src) return;
     const image = new Image();
     image.onload = () => setPhoto(true);
     image.onerror = () => setPhoto(false);
     image.src = "/model-base.png";
-  }, []);
+  }, [src]);
 
-  if (photo) {
-    return <img src="/model-base.png" alt="Editorial model" className="h-full w-full object-contain object-bottom" />;
+  if (src || photo) {
+    return (
+      <img
+        src={src || "/model-base.png"}
+        alt="Editorial model"
+        className="h-full w-full object-contain object-bottom"
+      />
+    );
   }
 
   return <EditorialFigure />;

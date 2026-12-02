@@ -1,16 +1,17 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AddGarmentModal } from "@/components/AddGarmentModal";
 import { CarouselRow } from "@/components/CarouselRow";
 import { Header, type NavLink } from "@/components/Header";
 import { SpecklePanel } from "@/components/SpecklePanel";
 import { TryOnStage, type Placement } from "@/components/TryOnStage";
+import { primeStylistAudio, VerdictModal } from "@/components/VerdictModal";
 import { itemsForNav } from "@/lib/catalog";
 import { balanceCategories, guessCategory, imageLinks, makeGarment } from "@/lib/garments";
 import { boardRssUrl } from "@/lib/pinterest";
 import { scoreLook } from "@/lib/stylist";
-import type { Category, Garment, SavedLook, StylistResult } from "@/lib/types";
+import type { Category, Garment, SavedLook, StylistMatch, StylistResult } from "@/lib/types";
 
 const CLOSET_KEY = "lookbook-account-closet";
 
@@ -39,10 +40,20 @@ export default function LookbookApp() {
   const [styling, setStyling] = useState(false);
   const [adding, setAdding] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
+  const [spinning, setSpinning] = useState(false);
+  const [judging, setJudging] = useState(false);
+  const [verdict, setVerdict] = useState<StylistMatch | null>(null);
   const [saved, setSaved] = useState<SavedLook[]>([]);
   const [closetReady, setClosetReady] = useState(false);
   const [modelSrc, setModelSrc] = useState<string | null>(null);
   const [placements, setPlacements] = useState<Record<string, Placement>>({});
+  const spinRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (spinRef.current) window.clearTimeout(spinRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     const raw = window.localStorage.getItem(CLOSET_KEY);
@@ -258,6 +269,80 @@ export default function LookbookApp() {
     return data.error || "Nothing came back. Paste image links or a public board.";
   };
 
+  const dressMe = () => {
+    const poolTops = tops.length ? tops : items.filter((item) => item.category === "top");
+    const poolBottoms = bottoms.length ? bottoms : items.filter((item) => item.category === "bottom");
+    if (!poolTops.length || !poolBottoms.length) return;
+    if (spinRef.current) window.clearTimeout(spinRef.current);
+    setView("mix");
+    setSpinning(true);
+    setVerdict(null);
+    const started = performance.now();
+    const tick = () => {
+      const nextTop = poolTops[Math.floor(Math.random() * poolTops.length)];
+      const nextBottom = poolBottoms[Math.floor(Math.random() * poolBottoms.length)];
+      if (nextTop) setTopId(nextTop.id);
+      if (nextBottom) setBottomId(nextBottom.id);
+      if (performance.now() - started < 1500) {
+        spinRef.current = window.setTimeout(tick, 90);
+      } else {
+        spinRef.current = null;
+        setSpinning(false);
+      }
+    };
+    tick();
+  };
+
+  const judgeLook = async () => {
+    if (!top || !bottom) {
+      setVerdict({
+        isMatch: false,
+        score: 1,
+        verdictHeadline: "NOTHING TO JUDGE",
+        stylistCritique: "A carpet look needs a top and a bottom. The rail is empty.",
+        stylingTip: "Import a Pinterest board or web photos, then spin again.",
+        source: "fallback",
+      });
+      return;
+    }
+    setJudging(true);
+    primeStylistAudio();
+    try {
+      const response = await fetch("/api/stylist-match", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          top: { name: top.name, src: top.src },
+          bottom: { name: bottom.name, src: bottom.src },
+        }),
+      });
+      const data = (await response.json()) as StylistMatch & { error?: string };
+      if (!response.ok) {
+        setVerdict({
+          isMatch: false,
+          score: 1,
+          verdictHeadline: "THE DESK WALKED",
+          stylistCritique: data.error || "The stylist did not answer.",
+          stylingTip: "Try the same pairing again.",
+          source: "fallback",
+        });
+        return;
+      }
+      setVerdict(data);
+    } catch {
+      setVerdict({
+        isMatch: false,
+        score: 1,
+        verdictHeadline: "THE DESK WALKED",
+        stylistCritique: "The stylist did not answer.",
+        stylingTip: "Try the same pairing again.",
+        source: "fallback",
+      });
+    } finally {
+      setJudging(false);
+    }
+  };
+
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-white text-black">
       <Header
@@ -282,8 +367,8 @@ export default function LookbookApp() {
                 {loadingFeed ? <p className="text-center text-[10px] tracking-[0.2em]">PULLING THE EDIT</p> : null}
                 {clothingNav ? (
                   <>
-                    <CarouselRow label="TOPS" items={tops} selectedId={topId} emptyLabel={emptyCopy(nav, "TOPS")} onSelect={chooseTop} onAdd={() => setImportOpen(true)} />
-                    <CarouselRow label="BOTTOMS" items={bottoms} selectedId={bottomId} emptyLabel={emptyCopy(nav, "BOTTOMS")} onSelect={chooseBottom} onAdd={() => setImportOpen(true)} />
+                    <CarouselRow label="TOPS" items={tops} selectedId={topId} emptyLabel={emptyCopy(nav, "TOPS")} onSelect={chooseTop} onAdd={() => setImportOpen(true)} spinning={spinning} />
+                    <CarouselRow label="BOTTOMS" items={bottoms} selectedId={bottomId} emptyLabel={emptyCopy(nav, "BOTTOMS")} onSelect={chooseBottom} onAdd={() => setImportOpen(true)} spinning={spinning} />
                   </>
                 ) : (
                   <CarouselRow
@@ -326,6 +411,12 @@ export default function LookbookApp() {
           ) : null}
           <footer className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-black px-3 py-3">
             <div className="flex flex-wrap items-center gap-2">
+              <button type="button" onClick={dressMe} disabled={spinning} className="bevel px-3 py-2 text-[11px] disabled:opacity-60">
+                {spinning ? "SPINNING" : "DRESS ME"}
+              </button>
+              <button type="button" onClick={() => void judgeLook()} disabled={judging || spinning} className="bevel px-3 py-2 text-[11px] disabled:opacity-60">
+                {judging ? "JUDGING" : "JUDGE THIS LOOK"}
+              </button>
               <button type="button" onClick={shuffle} className="bg-black px-3 py-3 text-[11px] font-semibold tracking-[0.18em] text-white sm:px-4 sm:text-[12px] sm:tracking-[0.22em]">
                 SHUFFLE
               </button>
@@ -351,6 +442,7 @@ export default function LookbookApp() {
             </div>
           </footer>
           {adding ? <AddGarmentModal onClose={() => setAdding(false)} onAdd={addGarment} /> : null}
+          {verdict ? <VerdictModal verdict={verdict} onClose={() => setVerdict(null)} /> : null}
         </main>
         <aside className="relative overflow-hidden">
           <SpecklePanel id="right-speckle" />

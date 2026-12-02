@@ -10,6 +10,7 @@ export function CarouselRow({
   emptyLabel,
   onSelect,
   onAdd,
+  spinning = false,
 }: {
   label: string;
   items: Garment[];
@@ -17,6 +18,7 @@ export function CarouselRow({
   emptyLabel: string;
   onSelect: (id: string) => void;
   onAdd: () => void;
+  spinning?: boolean;
 }) {
   const index = Math.max(0, items.findIndex((item) => item.id === selectedId));
   const garment = items[index];
@@ -25,14 +27,14 @@ export function CarouselRow({
   onSelectRef.current = onSelect;
 
   useEffect(() => {
-    if (!playing || items.length < 2) return;
+    if (!playing || spinning || items.length < 2) return;
     const timer = window.setInterval(() => {
       const current = Math.max(0, items.findIndex((item) => item.id === selectedId));
       const next = items[(current + 1) % items.length];
       if (next) onSelectRef.current(next.id);
     }, 3000);
     return () => window.clearInterval(timer);
-  }, [playing, items, selectedId]);
+  }, [playing, spinning, items, selectedId]);
 
   if (!garment) {
     return (
@@ -51,7 +53,7 @@ export function CarouselRow({
   };
 
   return (
-    <section className="grid grid-cols-[40px_minmax(0,1fr)_40px] items-center" aria-label={label}>
+    <section className={`grid grid-cols-[40px_minmax(0,1fr)_40px] items-center ${spinning ? "slot-spin" : ""}`} aria-label={label}>
       <button
         type="button"
         aria-label={`Previous ${label}`}

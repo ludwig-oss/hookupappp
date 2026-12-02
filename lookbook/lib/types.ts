@@ -56,3 +56,12 @@ export type SearchHit = {
   title: string;
   image: string;
 };
+
+export type StylistMatch = {
+  isMatch: boolean;
+  score: number;
+  verdictHeadline: string;
+  stylistCritique: string;
+  stylingTip: string;
+  source: "openai" | "gemini" | "fallback";
+};

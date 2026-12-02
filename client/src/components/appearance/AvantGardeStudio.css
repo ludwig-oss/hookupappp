@@ -86,6 +86,16 @@
   line-height: 1.35;
 }
 
+.ag-view {
+  overflow: hidden;
+  max-height: 70vh;
+}
+
+.ag-zoom {
+  transform-origin: center 18%;
+  perspective: 900px;
+}
+
 .ag-photo {
   width: 100%;
   height: auto;
@@ -93,6 +103,20 @@
   object-fit: contain;
   background: #1c1814;
   display: block;
+}
+
+.ag-photo.is-spin {
+  animation: ag-spin 1.2s linear;
+}
+
+@keyframes ag-spin {
+  from { transform: rotateY(0deg); }
+  to { transform: rotateY(360deg); }
+}
+
+.ag-view-tools {
+  display: flex;
+  gap: 8px;
 }
 
 .ag-stage > button,

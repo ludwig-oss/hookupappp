@@ -15,6 +15,7 @@ import { checkFaceInPhoto } from '../../lib/fashionFaceCheck';
 import { prepareAndUploadFile } from '../../lib/uploadMedia';
 import { restoredRecordsForEmail } from '../../lib/googleAuthSession';
 import OutfitOptionCard from './OutfitOptionCard';
+import BodyFitCanvas from './BodyFitCanvas';
 import type { StylistRead } from '../../lib/stylistPick';
 import { wardrobeAudience } from '../../data/wardrobeCatalog';
 import './FashionDesk.css';
@@ -672,7 +673,7 @@ export default function FashionDesk({
                 <option value="shoes">Shoes</option>
                 <option value="outer">Outer</option>
                 <option value="full">Full outfit</option>
-                <option value="other">Other</option>
+                <option value="other">Accessory</option>
               </select>
               <button type="button" className={uploadWorn ? '' : 'ghost'} onClick={() => setUploadWorn(true)}>
                 On me
@@ -695,6 +696,23 @@ export default function FashionDesk({
                 Shuffle mix
               </button>
             </div>
+          </div>
+
+          <div className="fashion-worn-model">
+            <BodyFitCanvas
+              build={attire === 'women' ? 'female' : 'male'}
+              topUrl={([...pieces].reverse().find((item) => item.pieceSlot === 'top') || [...pieces].reverse().find((item) => item.pieceSlot === 'outer'))?.imageUrl}
+              bottomUrl={[...pieces].reverse().find((item) => item.pieceSlot === 'bottom')?.imageUrl}
+              shoeUrl={[...pieces].reverse().find((item) => item.pieceSlot === 'shoes')?.imageUrl}
+              dressUrl={[...pieces].reverse().find((item) => item.pieceSlot === 'full')?.imageUrl}
+              accessoryUrl={[...pieces].reverse().find((item) => item.pieceSlot === 'other')?.imageUrl}
+              topTitle={([...pieces].reverse().find((item) => item.pieceSlot === 'top') || [...pieces].reverse().find((item) => item.pieceSlot === 'outer'))?.title}
+              bottomTitle={[...pieces].reverse().find((item) => item.pieceSlot === 'bottom')?.title}
+              shoeTitle={[...pieces].reverse().find((item) => item.pieceSlot === 'shoes')?.title}
+              dressTitle={[...pieces].reverse().find((item) => item.pieceSlot === 'full')?.title}
+              accessoryTitle={[...pieces].reverse().find((item) => item.pieceSlot === 'other')?.title}
+            />
+            <p>Each upload is scanned, then rebuilt as cloth, shoes, or an accessory that fits this model.</p>
           </div>
 
           <div className="fashion-wardrobe-section">

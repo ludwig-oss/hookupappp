@@ -8,11 +8,13 @@ export type BodyFitPieces = {
   bottomUrl?: string | null;
   shoeUrl?: string | null;
   dressUrl?: string | null;
+  accessoryUrl?: string | null;
   faceUrl?: string | null;
   topTitle?: string | null;
   bottomTitle?: string | null;
   shoeTitle?: string | null;
   dressTitle?: string | null;
+  accessoryTitle?: string | null;
 };
 
 const W = 640;
@@ -424,7 +426,16 @@ async function loadCut(url: string | null | undefined, signal?: AbortSignal): Pr
     const blob = await fetchImageBlob(source, signal);
     if (signal?.aborted) return null;
     const image = await blobToImage(blob);
-    return knockOut(image);
+    const cut = knockOut(image);
+    const ctx = cut.getContext('2d');
+    const sample = ctx?.getImageData(0, 0, Math.min(cut.width, 48), Math.min(cut.height, 48));
+    const kept = sample ? [...sample.data].filter((_, index) => index % 4 === 3 && sample.data[index] > 20).length : 0;
+    if (kept > 12) return cut;
+    const plain = document.createElement('canvas');
+    plain.width = image.width;
+    plain.height = image.height;
+    plain.getContext('2d')?.drawImage(image, 0, 0);
+    return plain;
   } catch {
     return null;
   }
@@ -434,16 +445,17 @@ async function loadCut(url: string | null | undefined, signal?: AbortSignal): Pr
 export async function loadFitCuts(
   pieces: BodyFitPieces,
   signal?: AbortSignal
-): Promise<{ top: Cut | null; bottom: Cut | null; shoes: Cut | null; dress: Cut | null; face: Cut | null }> {
+): Promise<{ top: Cut | null; bottom: Cut | null; shoes: Cut | null; dress: Cut | null; accessory: Cut | null; face: Cut | null }> {
   const dressOn = Boolean(pieces.dressUrl);
-  const [top, bottom, shoes, dress, face] = await Promise.all([
+  const [top, bottom, shoes, dress, accessory, face] = await Promise.all([
     dressOn ? Promise.resolve(null) : loadCut(pieces.topUrl, signal),
     dressOn ? Promise.resolve(null) : loadCut(pieces.bottomUrl, signal),
     loadCut(pieces.shoeUrl, signal),
     dressOn ? loadCut(pieces.dressUrl, signal) : Promise.resolve(null),
+    loadCut(pieces.accessoryUrl, signal),
     loadCut(pieces.faceUrl, signal),
   ]);
-  return { top, bottom, shoes, dress, face };
+  return { top, bottom, shoes, dress, accessory, face };
 }
 
 /** Draw the current pieces on a male or female mannequin. No remote try-on queue. */

@@ -12,7 +12,12 @@ export type ClothKind =
   | 'heel'
   | 'sneaker'
   | 'flat'
-  | 'shoe';
+  | 'shoe'
+  | 'bag'
+  | 'necklace'
+  | 'glasses'
+  | 'hat'
+  | 'belt';
 
 export type ClothFinish = 'leather' | 'silk' | 'denim' | 'soft' | 'pattern';
 
@@ -23,8 +28,18 @@ export type LookalikeCloth = {
 };
 
 /** What the piece is, from the shop or Pinterest title, so the cloth can be cut to that shape. */
-export function clothKind(title: string | null | undefined, slot: 'top' | 'bottom' | 'shoes' | 'dress'): ClothKind {
+export function clothKind(
+  title: string | null | undefined,
+  slot: 'top' | 'bottom' | 'shoes' | 'dress' | 'accessory'
+): ClothKind {
   const text = (title || '').toLowerCase();
+  if (slot === 'accessory') {
+    if (/glass|sunglass/.test(text)) return 'glasses';
+    if (/hat|cap|beret|headband/.test(text)) return 'hat';
+    if (/belt/.test(text)) return 'belt';
+    if (/necklace|chain|jewel|earring|ring/.test(text)) return 'necklace';
+    return 'bag';
+  }
   if (slot === 'dress') return 'dress';
   if (slot === 'shoes') {
     if (/heel|stiletto|court|pump/.test(text)) return 'heel';

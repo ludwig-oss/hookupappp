@@ -25,6 +25,8 @@ export default function AvantGardeStudio() {
   const [note, setNote] = useState('Pick a face, then a hairstyle.');
   const [remoteBlend, setRemoteBlend] = useState<string | null>(null);
   const [poseNote, setPoseNote] = useState('');
+  const [zoom, setZoom] = useState(1);
+  const [spinning, setSpinning] = useState(false);
   const [accepted, setAccepted] = useState(false);
   const [warning, setWarning] = useState('');
   const [stylists, setStylists] = useState<
@@ -207,11 +209,25 @@ export default function AvantGardeStudio() {
       </section>
 
       <section className="ag-stage">
-        {remoteBlend ? (
-          <img className="ag-photo" src={remoteBlend} alt={style?.name || 'Blended hairstyle'} />
-        ) : (
-          <canvas ref={canvasRef} className="ag-photo" />
-        )}
+        <div className="ag-view">
+          <div className="ag-zoom" style={{ transform: `scale(${zoom})` }}>
+            <canvas ref={canvasRef} className={`ag-photo${spinning ? ' is-spin' : ''}`} />
+          </div>
+        </div>
+        <div className="ag-view-tools">
+          <button type="button" onClick={() => setZoom((value) => (value >= 1.8 ? 1 : Number((value + 0.25).toFixed(2))))}>
+            {zoom >= 1.8 ? 'Zoom out' : 'Zoom in'}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setSpinning(true);
+              window.setTimeout(() => setSpinning(false), 1200);
+            }}
+          >
+            Rotate 360
+          </button>
+        </div>
         <p className="ag-note">
           {busy || (style ? `${style.name}${refUrl ? '' : ' · waiting on sculptural photos'}` : 'Hairstyles')}
         </p>

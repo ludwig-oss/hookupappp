@@ -8,13 +8,16 @@ export default function BodyFitCanvas({
   bottomUrl,
   shoeUrl,
   dressUrl,
+  accessoryUrl,
   faceUrl,
   topTitle,
   bottomTitle,
   shoeTitle,
   dressTitle,
+  accessoryTitle,
 }: BodyFitPieces & { build: BodyBuild }) {
   const hostRef = useRef<HTMLDivElement>(null);
+  const viewRef = useRef<ReturnType<typeof createBodyView> | null>(null);
   const [busy, setBusy] = useState(true);
   const who = build === 'female' ? 'Female' : 'Male';
 
@@ -23,12 +26,19 @@ export default function BodyFitCanvas({
     if (!host) return;
     const ac = new AbortController();
     const view = createBodyView(host, build);
+    viewRef.current = view;
     setBusy(true);
     view.ready
-      .then(() => loadFitCuts({ topUrl, bottomUrl, shoeUrl, dressUrl, faceUrl }, ac.signal))
+      .then(() => loadFitCuts({ topUrl, bottomUrl, shoeUrl, dressUrl, accessoryUrl, faceUrl }, ac.signal))
       .then((cuts) => {
         if (ac.signal.aborted) return;
-        view.dress(cuts, { top: topTitle, bottom: bottomTitle, shoes: shoeTitle, dress: dressTitle });
+        view.dress(cuts, {
+          top: topTitle,
+          bottom: bottomTitle,
+          shoes: shoeTitle,
+          dress: dressTitle,
+          accessory: accessoryTitle,
+        });
       })
       .catch(() => undefined)
       .finally(() => {
@@ -38,13 +48,21 @@ export default function BodyFitCanvas({
       ac.abort();
       view.dispose();
     };
-  }, [bottomTitle, bottomUrl, build, dressTitle, dressUrl, faceUrl, shoeTitle, shoeUrl, topTitle, topUrl]);
+  }, [accessoryTitle, accessoryUrl, bottomTitle, bottomUrl, build, dressTitle, dressUrl, faceUrl, shoeTitle, shoeUrl, topTitle, topUrl]);
 
   return (
     <div className="fashion-fit-stage" ref={hostRef}>
       <span className="fashion-fit-badge">{who} model</span>
       <span className="fashion-fit-turn">Drag to turn</span>
-      {busy ? <p className="fashion-fitting">Cutting cloth to the {who.toLowerCase()} model…</p> : null}
+      <div className="fashion-fit-tools">
+        <button type="button" onClick={() => viewRef.current?.zoomIn()}>
+          Zoom in
+        </button>
+        <button type="button" onClick={() => viewRef.current?.spin()}>
+          Rotate 360
+        </button>
+      </div>
+      {busy ? <p className="fashion-fitting">Scanning the pieces and building them on the {who.toLowerCase()} model…</p> : null}
     </div>
   );
 }

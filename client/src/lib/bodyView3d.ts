@@ -16,6 +16,7 @@ export type BodyCuts = {
   bottom: Cut | null;
   shoes: Cut | null;
   dress: Cut | null;
+  accessory: Cut | null;
   face: Cut | null;
 };
 
@@ -24,11 +25,14 @@ export type GarmentNotes = {
   bottom?: string | null;
   shoes?: string | null;
   dress?: string | null;
+  accessory?: string | null;
 };
 
 export type BodyView = {
   ready: Promise<void>;
   dress: (cuts: BodyCuts, notes?: GarmentNotes) => void;
+  zoomIn: () => void;
+  spin: () => void;
   dispose: () => void;
 };
 
@@ -278,6 +282,43 @@ function wear(group: THREE.Group, frame: Frame, kind: ClothKind, cloth: Lookalik
     addTorso(0.52, 0.2, waistR * 1.02, hipR);
     return;
   }
+  if (kind === 'bag' || kind === 'necklace' || kind === 'glasses' || kind === 'hat' || kind === 'belt') {
+    const neckY = yOf(frame, 0.86);
+    if (kind === 'necklace') {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(size.x * 0.11, size.x * 0.012, 10, 28), material);
+      ring.rotation.x = Math.PI / 2.4;
+      ring.position.set(center.x, neckY, center.z + size.z * 0.04);
+      group.add(ring);
+      return;
+    }
+    if (kind === 'glasses') {
+      ([-1, 1] as const).forEach((side) => {
+        const lens = new THREE.Mesh(new THREE.TorusGeometry(size.x * 0.035, size.x * 0.006, 8, 18), material);
+        lens.position.set(center.x + side * size.x * 0.045, yOf(frame, 0.9), center.z + size.z * 0.22);
+        group.add(lens);
+      });
+      return;
+    }
+    if (kind === 'hat') {
+      const crown = new THREE.Mesh(new THREE.CylinderGeometry(size.x * 0.1, size.x * 0.11, size.y * 0.06, 24), material);
+      crown.position.set(center.x, yOf(frame, 0.98), center.z);
+      const brim = new THREE.Mesh(new THREE.CylinderGeometry(size.x * 0.16, size.x * 0.16, size.y * 0.012, 24), material);
+      brim.position.set(center.x, yOf(frame, 0.95), center.z);
+      group.add(crown, brim);
+      return;
+    }
+    if (kind === 'belt') {
+      const belt = new THREE.Mesh(new THREE.TorusGeometry(girth(frame, 0.52), size.x * 0.012, 8, 28), material);
+      belt.rotation.x = Math.PI / 2;
+      belt.position.set(center.x, yOf(frame, 0.52), center.z);
+      group.add(belt);
+      return;
+    }
+    const bag = new THREE.Mesh(new THREE.BoxGeometry(size.x * 0.16, size.y * 0.14, size.z * 0.08), material);
+    bag.position.set(center.x + frame.shoulderX * 0.7, yOf(frame, 0.42), center.z + size.z * 0.12);
+    group.add(bag);
+    return;
+  }
   if (kind === 'dress') {
     addTorso(0.76, 0.5, shoulderR * 0.92, waistR);
     addTorso(0.5, 0.1, waistR, hipR * 1.25);
@@ -380,6 +421,7 @@ export function createBodyView(host: HTMLElement, build: BodyBuild): BodyView {
 
   let bodyBox = new THREE.Box3();
   let measured: Frame | null = null;
+  let look = new THREE.Vector3();
 
   const ready = new Promise<void>((resolve, reject) => {
     new GLTFLoader().load(
@@ -415,7 +457,8 @@ export function createBodyView(host: HTMLElement, build: BodyBuild): BodyView {
         const dist = (size.y * 0.62) / Math.tan(fov / 2);
         const yaw = 0.38;
         camera.position.set(center.x + Math.sin(yaw) * dist, center.y + size.y * 0.02, center.z + Math.cos(yaw) * dist);
-        camera.lookAt(center.x, center.y + size.y * 0.02, center.z);
+        look = new THREE.Vector3(center.x, center.y + size.y * 0.02, center.z);
+        camera.lookAt(look);
         camera.near = Math.max(0.01, dist / 80);
         camera.far = dist * 12;
         camera.updateProjectionMatrix();
@@ -435,7 +478,11 @@ export function createBodyView(host: HTMLElement, build: BodyBuild): BodyView {
       clearGroup(clothes);
       if (!measured) return;
       const frame = measured;
-      const put = (cut: Cut | null, title: string | null | undefined, slot: 'top' | 'bottom' | 'shoes' | 'dress') => {
+      const put = (
+        cut: Cut | null,
+        title: string | null | undefined,
+        slot: 'top' | 'bottom' | 'shoes' | 'dress' | 'accessory'
+      ) => {
         if (!cut) return;
         const cloth = lookalikeCloth(cut, title || slot);
         if (!cloth) return;
@@ -447,6 +494,7 @@ export function createBodyView(host: HTMLElement, build: BodyBuild): BodyView {
         put(cuts.bottom, notes.bottom, 'bottom');
       }
       put(cuts.shoes, notes.shoes, 'shoes');
+      put(cuts.accessory, notes.accessory, 'accessory');
       if (cuts.face) {
         const tex = new THREE.CanvasTexture(cuts.face);
         tex.colorSpace = THREE.SRGBColorSpace;
@@ -457,6 +505,22 @@ export function createBodyView(host: HTMLElement, build: BodyBuild): BodyView {
         face.position.set(frame.center.x, frame.min.y + frame.size.y * 0.9, bodyBox.max.z + 0.008);
         clothes.add(face);
       }
+    },
+    zoomIn() {
+      const next = camera.position.clone().sub(look).multiplyScalar(0.82).add(look);
+      const dist = next.distanceTo(look);
+      if (dist < 0.35) return;
+      camera.position.copy(next);
+    },
+    spin() {
+      const start = rig.rotation.y;
+      const began = performance.now();
+      const turn = (now: number) => {
+        const t = Math.min(1, (now - began) / 1400);
+        rig.rotation.y = start + t * Math.PI * 2;
+        if (t < 1) requestAnimationFrame(turn);
+      };
+      requestAnimationFrame(turn);
     },
     dispose() {
       stopped = true;

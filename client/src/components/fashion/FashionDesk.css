@@ -581,6 +581,33 @@
   box-sizing: border-box;
 }
 
+.fashion-fit-tools {
+  position: absolute;
+  z-index: 3;
+  left: 8px;
+  bottom: 8px;
+  display: flex;
+  gap: 6px;
+}
+
+.fashion-fit-tools button {
+  border: 1px solid rgba(245, 158, 11, 0.7);
+  background: rgba(0, 0, 0, 0.55);
+  color: #f5efe6;
+  border-radius: 999px;
+  padding: 4px 8px;
+  cursor: pointer;
+}
+
+.fashion-worn-model {
+  margin: 12px 0;
+}
+
+.fashion-worn-model p {
+  margin: 8px 0 0;
+  font-size: 13px;
+}
+
 .fashion-fit-stage {
   position: relative;
   width: 100%;

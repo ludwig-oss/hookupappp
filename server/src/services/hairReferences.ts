@@ -108,6 +108,17 @@ async function searchGoogle(query: string): Promise<HairReference[]> {
 export async function fetchHairReferences(id: string): Promise<ReferenceResult | null> {
   const style = hairstyleById(id);
   if (!style) return null;
+  if (style.localImages?.length) {
+    const images = style.localImages.map((url) => ({ url, title: style.name, source: 'priority' }));
+    console.log('[hairstyles] priority', style.name, images[0]?.url || '(none)');
+    return {
+      style,
+      images,
+      configured: true,
+      cached: false,
+      detail: 'Priority editorial photo.',
+    };
+  }
   const configured = Boolean(googleKey() && googleCx());
   const cache = await readCache();
   const cacheKey = `sculptural:${style.id}`;

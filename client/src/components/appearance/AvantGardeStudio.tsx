@@ -194,7 +194,9 @@ export default function AvantGardeStudio() {
       </section>
 
       <section className="ag-stage">
-        {remoteBlend ? (
+        {refUrl?.startsWith('/hair/priority/') ? (
+          <img className="ag-photo" src={refUrl} alt={style?.name || 'Hairstyle'} />
+        ) : remoteBlend ? (
           <img className="ag-photo" src={remoteBlend} alt={style?.name || 'Blended hairstyle'} />
         ) : (
           <canvas ref={canvasRef} className="ag-photo" />
@@ -220,6 +222,7 @@ export default function AvantGardeStudio() {
       <section className="ag-catalog">
         <header>
           <strong>Hairstyles</strong>
+          <span>Priority looks first</span>
           <span>
             {styles.length} shown · {total} in the catalog
           </span>
@@ -235,10 +238,9 @@ export default function AvantGardeStudio() {
           {styles.map((item) => (
             <li key={item.id}>
               <button type="button" className={style?.id === item.id ? 'is-on' : ''} onClick={() => setStyle(item)}>
+                {item.localImages?.[0] && <img src={item.localImages[0]} alt="" />}
                 <b>{item.name}</b>
-                <em>
-                  {item.gender} · {item.difficultyLevel}
-                </em>
+                <em>{item.priority ? 'Priority' : `${item.gender} · ${item.difficultyLevel}`}</em>
               </button>
             </li>
           ))}

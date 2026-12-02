@@ -10,6 +10,10 @@ export interface AvantGardeHairstyle {
   searchQuery: string;
   techniqueTags: string[];
   difficultyLevel: HairDifficulty;
+  /** Shown first in the chooser. */
+  priority?: boolean;
+  /** Photos already in the app, ahead of Google search. */
+  localImages?: string[];
 }
 
 const E = 'Editorial/Sculptural' as const;
@@ -59,15 +63,49 @@ const SEEDS: Seed[] = [
   ['Sculpted Architectural Quiff & Split Color (Men)', 'White & European', 'Men', 'avant garde mens hair sculpture editorial runway', ['quiff', 'runway']],
 ];
 
-export const AVANT_GARDE_HAIRSTYLES: AvantGardeHairstyle[] = SEEDS.map((row, index) => ({
-  id: `ag-${String(index + 1).padStart(3, '0')}`,
+const PRIORITY_SEEDS: [string, HairCategory, string, string][] = [
+  ['Marie Antoinette Pouf, Ship & Birdcage', 'White & European', '/hair/priority/pouf-ship.png', 'marie antoinette pouf ship birdcage hair sculpture'],
+  ['Curved Scalp Maze & Knot Sculptures', 'Black & African', '/hair/priority/scalp-sculptures.png', 'curved scalp maze braids geometric bantu knot sculpture'],
+  ['Headband Braid with a Curly Tendril', 'White & European', '/hair/priority/headband-tendril.webp', 'headband braid curly tendril editorial hair'],
+  ['Geometric Loop, Collar & Radial Crown', 'Asian', '/hair/priority/geometric-editorial.png', 'geometric loop collar radial crown avant garde hair'],
+  ['Horn Buns, Disc & Ribbed Sphere', 'White & European', '/hair/priority/horn-disc.png', 'horn buns disc bun ribbed sphere hair sculpture'],
+  ['Circular Braided Halo Veil', 'Black & African', '/hair/priority/braided-halo.jpg', 'circular braided halo veil hair sculpture'],
+  ['Braided Headband, Long Waves', 'White & European', '/hair/priority/braid-headband-waves.jpg', 'braided headband long waves editorial hair'],
+  ['Thread-Wrapped Ring Spire', 'Black & African', '/hair/priority/ring-spire.jpg', 'thread wrapped ring spire braid sculpture'],
+  ['Couture Quill, Triangle & Spike Structures', 'White & European', '/hair/priority/couture-structures.png', 'couture quill triangle spike hair structure runway'],
+  ['Gold-Zigzag Braided Crown', 'Black & African', '/hair/priority/gold-braid-crown.jpg', 'gold zigzag braided crown neck ring editorial'],
+  ['Rosette Cornrow Sculpture', 'Black & African', '/hair/priority/rosette-cornrows.jpg', 'rosette cornrow flower braid sculpture'],
+  ['New Romantic Mullet', 'White & European', '/hair/priority/new-romantic.png', 'new romantic 1980s mullet hairstyle'],
+  ['Punk Chelsea Cut', 'White & European', '/hair/priority/chelsea-cut.png', 'punk chelsea cut spiked pink hair'],
+  ['Victorian Mourning Hairwork Braids', 'White & European', '/hair/priority/victorian-hairwork.jpg', 'victorian mourning hairwork braided jewelry'],
+  ['Laddered Multi-Tonal Spikes', 'White & European', '/hair/priority/laddered-stripes.jpg', 'laddered multi tonal striped hair spikes'],
+  ['Towering Marie Antoinette Pouf', 'White & European', '/hair/priority/marie-pouf.jpg', 'towering marie antoinette pouf hair'],
+];
+
+const PRIORITY: AvantGardeHairstyle[] = PRIORITY_SEEDS.map((row, index) => ({
+  id: `pin-${String(index + 1).padStart(2, '0')}`,
   name: row[0],
   category: row[1],
-  gender: row[2],
+  gender: 'Unisex' as const,
   searchQuery: row[3],
-  techniqueTags: row[4],
+  techniqueTags: ['priority', 'editorial'],
   difficultyLevel: E,
+  priority: true,
+  localImages: [row[2]],
 }));
+
+export const AVANT_GARDE_HAIRSTYLES: AvantGardeHairstyle[] = [
+  ...PRIORITY,
+  ...SEEDS.map((row, index) => ({
+    id: `ag-${String(index + 1).padStart(3, '0')}`,
+    name: row[0],
+    category: row[1],
+    gender: row[2],
+    searchQuery: row[3],
+    techniqueTags: row[4],
+    difficultyLevel: E,
+  })),
+];
 
 export function hairstyleById(id: string): AvantGardeHairstyle | undefined {
   return AVANT_GARDE_HAIRSTYLES.find((item) => item.id === id);

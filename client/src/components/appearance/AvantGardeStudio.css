@@ -140,12 +140,39 @@
 .ag-catalog button {
   width: 100%;
   text-align: left;
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 8px;
+  align-items: center;
   border: none;
   background: rgba(255, 255, 255, 0.06);
   color: inherit;
-  padding: 8px;
+  padding: 6px;
   margin-bottom: 4px;
   cursor: pointer;
+}
+
+.ag-catalog button img {
+  grid-row: 1 / span 2;
+  width: 52px;
+  height: 64px;
+  object-fit: cover;
+  display: block;
+}
+
+.ag-catalog button b,
+.ag-catalog button em {
+  grid-column: 2;
+}
+
+.ag-catalog button:not(:has(img)) {
+  grid-template-columns: 1fr;
+}
+
+.ag-catalog button:not(:has(img)) b,
+.ag-catalog button:not(:has(img)) em {
+  grid-column: 1;
 }
 
 .ag-warning {

@@ -11,13 +11,15 @@ router.use(authenticateToken);
 router.get('/', (req, res) => {
   const category = String(req.query.category || '');
   const gender = String(req.query.gender || '');
-  const items = AVANT_GARDE_HAIRSTYLES.filter((item) => {
-    if (category && category !== 'All' && item.category !== category) return false;
+  const fits = (item: (typeof AVANT_GARDE_HAIRSTYLES)[number], respectCategory: boolean) => {
+    if (respectCategory && category && category !== 'All' && item.category !== category) return false;
     if (gender === 'Women' || gender === 'Men') return item.gender === gender || item.gender === 'Unisex';
     if (gender && gender !== 'All') return item.gender === gender;
     return true;
-  });
-  res.json({ count: AVANT_GARDE_HAIRSTYLES.length, items });
+  };
+  const priority = AVANT_GARDE_HAIRSTYLES.filter((item) => item.priority && fits(item, false));
+  const rest = AVANT_GARDE_HAIRSTYLES.filter((item) => !item.priority && fits(item, true));
+  res.json({ count: AVANT_GARDE_HAIRSTYLES.length, items: [...priority, ...rest] });
 });
 
 router.post('/fetch-references', async (req, res) => {

@@ -8,6 +8,8 @@ export interface AvantStyle {
   searchQuery: string;
   techniqueTags: string[];
   difficultyLevel: string;
+  priority?: boolean;
+  localImages?: string[];
 }
 
 export interface HairReference {

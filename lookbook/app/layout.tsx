@@ -15,7 +15,7 @@ const montserrat = Montserrat({
 });
 
 export const metadata: Metadata = {
-  title: "LOOKBOOK",
+  title: "LOOKBOOK FASHION",
   description: "Editorial mix-and-match lookbook",
 };
 

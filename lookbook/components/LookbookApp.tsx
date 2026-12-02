@@ -8,7 +8,6 @@ import { SpecklePanel } from "@/components/SpecklePanel";
 import { TryOnStage, type Placement } from "@/components/TryOnStage";
 import { primeStylistAudio, VerdictModal } from "@/components/VerdictModal";
 import { RunwayCanvas } from "@/components/RunwayCanvas";
-import { downloadLookCard } from "@/components/lookCard";
 import { itemsForNav } from "@/lib/catalog";
 import { classifyPiece, imageLinks, makeGarment } from "@/lib/garments";
 import { boardRssUrl } from "@/lib/pinterest";
@@ -54,6 +53,7 @@ export default function LookbookApp() {
   const [bottomId, setBottomId] = useState("");
   const [shoeId, setShoeId] = useState("");
   const [bagId, setBagId] = useState("");
+  const [headId, setHeadId] = useState("");
   const [brand, setBrand] = useState("All Brands");
   const [persona, setPersona] = useState("");
   const [taken, setTaken] = useState<Set<string>>(new Set());
@@ -63,7 +63,6 @@ export default function LookbookApp() {
   const [salt, setSalt] = useState(0);
   const [styling, setStyling] = useState(false);
   const [adding, setAdding] = useState(false);
-  const [importOpen, setImportOpen] = useState(false);
   const [spinning, setSpinning] = useState(false);
   const [judging, setJudging] = useState(false);
   const [verdict, setVerdict] = useState<StylistMatch | null>(null);
@@ -144,16 +143,19 @@ export default function LookbookApp() {
           setBottomId(mix.bottom.id);
           if (mix.shoe) setShoeId(mix.shoe.id);
           if (mix.bag) setBagId(mix.bag.id);
+          if (mix.head) setHeadId(mix.head.id);
           return;
         }
         const firstTop = incoming.find((item) => item.category === "top");
         const firstBottom = incoming.find((item) => item.category === "bottom");
         const firstShoe = incoming.find((item) => item.category === "shoes");
         const firstBag = incoming.find((item) => item.category === "bag");
+        const firstHead = incoming.find((item) => item.category === "accessory");
         if (firstTop) setTopId((current) => (incoming.some((item) => item.id === current) ? current : firstTop.id));
         if (firstBottom) setBottomId((current) => (incoming.some((item) => item.id === current) ? current : firstBottom.id));
         if (firstShoe) setShoeId((current) => (incoming.some((item) => item.id === current) ? current : firstShoe.id));
         if (firstBag) setBagId((current) => (incoming.some((item) => item.id === current) ? current : firstBag.id));
+        if (firstHead) setHeadId((current) => (incoming.some((item) => item.id === current) ? current : firstHead.id));
       })
       .catch(() => undefined)
       .finally(() => {
@@ -174,9 +176,9 @@ export default function LookbookApp() {
   }, []);
 
   useEffect(() => {
-    lookRef.current = `${topId}|${bottomId}|${shoeId}|${bagId}`;
+    lookRef.current = `${topId}|${bottomId}|${shoeId}|${bagId}|${headId}`;
     setVerdict(null);
-  }, [topId, bottomId, shoeId, bagId]);
+  }, [topId, bottomId, shoeId, bagId, headId]);
 
   const feed = useMemo(() => {
     const ids = new Set(feedIds ?? itemsForNav(nav, items).map((item) => item.id));
@@ -187,12 +189,15 @@ export default function LookbookApp() {
   const bottom = items.find((item) => item.id === bottomId);
   const shoe = items.find((item) => item.id === shoeId);
   const bag = items.find((item) => item.id === bagId);
+  const head = items.find((item) => item.id === headId);
   const tops = pin(feed.filter((item) => item.category === "top"), top);
   const bottoms = pin(feed.filter((item) => item.category === "bottom"), bottom);
   const shoes = pin(feed.filter((item) => item.category === "shoes"), shoe);
   const bags = pin(feed.filter((item) => item.category === "bag"), bag);
+  const heads = pin(feed.filter((item) => item.category === "accessory"), head);
   const shoeTab = nav === "SHOES";
-  const bagTab = nav === "BAGS" || nav === "ACCESSORIES";
+  const bagTab = nav === "BAGS";
+  const headTab = nav === "ACCESSORIES";
   const clothingNav = nav === "SPOTLIGHT" || nav === "NEW" || nav === "CLOTHING" || nav === "DESIGNERS" || nav === "OCCASIONS" || nav === "SALE";
 
   const score = scoreLook(top, bottom, shoe);
@@ -228,12 +233,27 @@ export default function LookbookApp() {
     const next = list[(index + 1) % list.length];
     if (next && next.id !== id) select(next.id);
   };
+  const missedRef = useRef(new Set<string>());
+  const replaceMiss = (id: string) => {
+    if (!id || missedRef.current.has(id)) return;
+    missedRef.current.add(id);
+    const lists = [tops, bottoms, shoes, bags, heads];
+    const list = lists.find((group) => group.some((item) => item.id === id));
+    const next = list?.find((item) => !missedRef.current.has(item.id));
+    if (!next) return;
+    if (next.category === "top") setTopId(next.id);
+    if (next.category === "bottom") setBottomId(next.id);
+    if (next.category === "shoes") setShoeId(next.id);
+    if (next.category === "bag") setBagId(next.id);
+    if (next.category === "accessory") setHeadId(next.id);
+  };
 
   const wearMix = (mix: Mix) => {
     setTopId(mix.top.id);
     setBottomId(mix.bottom.id);
     if (mix.shoe) setShoeId(mix.shoe.id);
     if (mix.bag) setBagId(mix.bag.id);
+    if (mix.head) setHeadId(mix.head.id);
     setStylistNote(null);
     setView("mix");
   };
@@ -255,7 +275,7 @@ export default function LookbookApp() {
   };
 
   const shuffle = () => {
-    const pool = [...(tops.length ? tops : items.filter((item) => item.category === "top")), ...(bottoms.length ? bottoms : items.filter((item) => item.category === "bottom")), ...shoes];
+    const pool = [...(tops.length ? tops : items.filter((item) => item.category === "top")), ...(bottoms.length ? bottoms : items.filter((item) => item.category === "bottom")), ...shoes, ...bags, ...heads];
     if (!persona || pool.length < 2) return;
     void claimAvailable(pool, persona).then((mix) => {
       if (!mix) {
@@ -346,6 +366,8 @@ export default function LookbookApp() {
     if (firstBottom) setBottomId(firstBottom.id);
     if (firstShoe) setShoeId(firstShoe.id);
     if (firstBag) setBagId(firstBag.id);
+    const firstHead = incoming.find((item) => item.category === "accessory");
+    if (firstHead) setHeadId(firstHead.id);
     setStylistNote(null);
     setView("mix");
     const nextNav = firstBag && !firstTop && !firstBottom && !firstShoe ? "BAGS" : firstShoe && !firstTop && !firstBottom ? "SHOES" : "CLOTHING";
@@ -435,21 +457,6 @@ export default function LookbookApp() {
     setCarpetNote(`Saved. ${next.length} red-carpet looks on this browser.`);
   };
 
-  const exportCard = () => {
-    void downloadLookCard({
-      topSrc: top?.src,
-      bottomSrc: bottom?.src,
-      shoeSrc: shoe?.src,
-      topName: top?.name ?? "Top",
-      bottomName: bottom?.name ?? "Bottom",
-      shoeName: shoe?.name ?? "",
-      score: verdict?.score ?? 0,
-      headline: verdict?.verdictHeadline ?? "",
-      critique: verdict?.stylistCritique ?? verdict?.stylingTip ?? "",
-      cutout,
-    });
-  };
-
   const dressMe = () => {
     const poolTops = tops.length ? tops : items.filter((item) => item.category === "top");
     const poolBottoms = bottoms.length ? bottoms : items.filter((item) => item.category === "bottom");
@@ -459,7 +466,7 @@ export default function LookbookApp() {
     setView("mix");
     setSpinning(true);
     setVerdict(null);
-    void claimAvailable([...poolTops, ...poolBottoms, ...poolShoes, ...bags], persona).then((mix) => {
+    void claimAvailable([...poolTops, ...poolBottoms, ...poolShoes, ...bags, ...heads], persona).then((mix) => {
       const started = performance.now();
       const tick = () => {
         const nextTop = poolTops[Math.floor(Math.random() * poolTops.length)];
@@ -551,9 +558,6 @@ export default function LookbookApp() {
           setView("mix");
         }}
         onAdd={() => setAdding(true)}
-        importOpen={importOpen}
-        onImportOpen={setImportOpen}
-        onImport={importFeed}
         onPull={pullLooks}
         pulling={loadingFeed}
         brand={brand}
@@ -569,23 +573,17 @@ export default function LookbookApp() {
               <div className="grid h-full min-h-0 grid-cols-[minmax(0,1.15fr)_minmax(132px,0.85fr)]">
                 <div className="flex min-h-0 flex-col justify-center gap-1 overflow-y-auto px-1 py-2">
                   {loadingFeed ? <p className="text-center text-[10px] tracking-[0.2em]">PULLING THE EDIT</p> : null}
-                  {shoeTab ? null : bagTab ? null : (
+                  {shoeTab || bagTab || headTab ? null : (
                     <>
-                      <CarouselRow label="TOPS" items={tops} selectedId={topId} emptyLabel="NO TOPS YET" onSelect={chooseTop} onBroken={(id) => skipBroken(id, tops, chooseTop)} onAdd={() => setImportOpen(true)} spinning={spinning || judging || Boolean(verdict)} />
-                      <CarouselRow label="BOTTOMS" items={bottoms} selectedId={bottomId} emptyLabel="NO BOTTOMS YET" onSelect={chooseBottom} onBroken={(id) => skipBroken(id, bottoms, chooseBottom)} onAdd={() => setImportOpen(true)} spinning={spinning || judging || Boolean(verdict)} />
+                      <CarouselRow label="TOPS" items={tops} selectedId={topId} emptyLabel="NO TOPS YET" onSelect={chooseTop} onBroken={(id) => skipBroken(id, tops, chooseTop)} onAdd={() => void pullLooks()} spinning={spinning || judging || Boolean(verdict)} />
+                      <CarouselRow label="BOTTOMS" items={bottoms} selectedId={bottomId} emptyLabel="NO BOTTOMS YET" onSelect={chooseBottom} onBroken={(id) => skipBroken(id, bottoms, chooseBottom)} onAdd={() => void pullLooks()} spinning={spinning || judging || Boolean(verdict)} />
                     </>
                   )}
-                  {shoeTab ? <CarouselRow label="SHOES" items={shoes} selectedId={shoeId} emptyLabel="NO SHOES YET" onSelect={setShoeId} onBroken={(id) => skipBroken(id, shoes, setShoeId)} onAdd={() => setImportOpen(true)} spinning={spinning || judging || Boolean(verdict)} /> : null}
-                  {bagTab ? <CarouselRow label="BAGS" items={bags} selectedId={bagId} emptyLabel="NO BAGS YET" onSelect={setBagId} onBroken={(id) => skipBroken(id, bags, setBagId)} onAdd={() => setImportOpen(true)} spinning={spinning || judging || Boolean(verdict)} /> : null}
+                  {shoeTab ? <CarouselRow label="SHOES" items={shoes} selectedId={shoeId} emptyLabel="NO SHOES YET" onSelect={setShoeId} onBroken={(id) => skipBroken(id, shoes, setShoeId)} onAdd={() => void pullLooks()} spinning={spinning || judging || Boolean(verdict)} /> : null}
+                  {bagTab ? <CarouselRow label="BAGS" items={bags} selectedId={bagId} emptyLabel="NO BAGS YET" onSelect={setBagId} onBroken={(id) => skipBroken(id, bags, setBagId)} onAdd={() => void pullLooks()} spinning={spinning || judging || Boolean(verdict)} /> : null}
+                  {headTab ? <CarouselRow label="HEADWEAR" items={heads} selectedId={headId} emptyLabel="NO HEADWEAR YET" onSelect={setHeadId} onBroken={(id) => skipBroken(id, heads, setHeadId)} onAdd={() => void pullLooks()} spinning={spinning || judging || Boolean(verdict)} /> : null}
                 </div>
-                <RunwayCanvas
-                  top={shoeTab || bagTab ? undefined : top}
-                  bottom={shoeTab || bagTab ? undefined : bottom}
-                  shoe={shoeTab ? shoe : undefined}
-                  bag={bagTab ? bag : undefined}
-                  cutout={cutout}
-                  onCutout={setCutout}
-                />
+                <RunwayCanvas top={top} bottom={bottom} shoe={shoe} bag={bag} head={head} cutout={cutout} onCutout={setCutout} onMiss={replaceMiss} />
               </div>
             ) : null}
             {view === "tryon" ? (
@@ -629,9 +627,6 @@ export default function LookbookApp() {
               </button>
               <button type="button" onClick={saveCarpet} className="bevel px-3 py-2 text-[10px]">
                 SAVE RED CARPET LOOK
-              </button>
-              <button type="button" onClick={exportCard} className="bevel px-3 py-2 text-[10px]">
-                DOWNLOAD PNG
               </button>
               <button type="button" onClick={shuffle} className="bg-black px-3 py-3 text-[11px] font-semibold tracking-[0.18em] text-white sm:px-4 sm:text-[12px] sm:tracking-[0.22em]">
                 SHUFFLE

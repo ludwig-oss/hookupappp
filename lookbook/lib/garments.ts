@@ -13,6 +13,7 @@ const BOTTOM_WORDS = /\b(pants|jeans|skirts?|shorts|trousers|leggings)\b/i;
 const TOP_WORDS = /\b(tops?|shirts?|blouses?|corsets?|jackets?|blazers?|sweaters?|hoodies?|coats?|dresses?)\b/i;
 const SHOE_WORDS = /\b(heels?|boots?|sneakers?|loafers?|sandals?|pumps?|mules?|shoes?)\b/i;
 const BAG_WORDS = /\b(bags?|purses?|totes?|clutch(?:es)?|handbags?|crossbody|crossbodies)\b/i;
+const HEAD_WORDS = /\b(hats?|caps?|berets?|beanies?|headpieces?|headbands?|visors?|fascinators?|bucket hats?)\b/i;
 const BLOCKED = /\b(workshops?|studios?|interiors?|rooms?|quotes?|wallpapers?|memes?|recipes?|makeup|skincare|hairs?|nails?|tutorials?|selfies?|portraits?|ootds?|runways?|campaigns?|lookbooks?|wearing|street\s?-?styles?)\b/i;
 
 export function garmentId(prefix: string, src: string): string {
@@ -32,13 +33,15 @@ export function isBanner(ratio?: number | null): boolean {
 export function classifyPiece(text: string, ratio?: number | null): Category | null {
   if (isBanner(ratio)) return null;
   if (BLOCKED.test(withoutBrands(text))) return null;
+  const head = HEAD_WORDS.test(text);
   const bag = BAG_WORDS.test(text);
   const shoe = SHOE_WORDS.test(text);
   const bottom = BOTTOM_WORDS.test(text);
   const top = TOP_WORDS.test(text);
-  const dressShoe = shoe && top && !bottom && !bag && /\bdresses?\b/i.test(text) && !/\b(tops?|shirts?|blouses?|corsets?|jackets?|blazers?|sweaters?|hoodies?|coats?)\b/i.test(text);
+  const dressShoe = shoe && top && !bottom && !bag && !head && /\bdresses?\b/i.test(text) && !/\b(tops?|shirts?|blouses?|corsets?|jackets?|blazers?|sweaters?|hoodies?|coats?)\b/i.test(text);
   if (dressShoe) return "shoes";
-  if (Number(bag) + Number(shoe) + Number(bottom) + Number(top) !== 1) return null;
+  if (Number(head) + Number(bag) + Number(shoe) + Number(bottom) + Number(top) !== 1) return null;
+  if (head) return "accessory";
   if (bag) return "bag";
   if (shoe) return "shoes";
   if (bottom) return "bottom";
@@ -47,7 +50,7 @@ export function classifyPiece(text: string, ratio?: number | null): Category | n
 
 export function isolatedCategory(title: string, src: string, ratio?: number | null, allowPins = false): Category | null {
   const category = classifyPiece(title, ratio);
-  if (!category || category === "accessory") return null;
+  if (!category) return null;
   let host = "";
   try {
     host = new URL(src).hostname.toLowerCase();

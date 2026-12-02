@@ -43,7 +43,7 @@ export function CarouselRow({
       <section className="flex min-h-36 flex-col items-center justify-center gap-3 px-6 text-center">
         <p className="text-[11px] font-medium tracking-[0.2em]">{emptyLabel}</p>
         <button type="button" onClick={onAdd} className="text-[11px] tracking-[0.18em] underline underline-offset-4">
-          IMPORT PINTEREST / WEB
+          PULL NEW LOOKS
         </button>
       </section>
     );

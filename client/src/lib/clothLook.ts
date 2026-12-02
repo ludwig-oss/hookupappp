@@ -44,7 +44,7 @@ export function clothKind(
   if (slot === 'shoes') {
     if (/heel|stiletto|court|pump/.test(text)) return 'heel';
     if (/boot/.test(text)) return 'boot';
-    if (/sneaker|runner|trainer/.test(text)) return 'sneaker';
+    if (/sneaker|runner|trainer|air force|jordan|dunk|yeezy|nike|adidas|force 1|low retro/.test(text)) return 'sneaker';
     if (/flat|ballet|loafer/.test(text)) return 'flat';
     return 'shoe';
   }
@@ -189,6 +189,10 @@ function mainColors(pixels: ImageData): [number, number, number][] {
   const data = pixels.data;
   for (let i = 0; i < data.length; i += 16) {
     if (data[i + 3] < 48) continue;
+    const lum = data[i] * 0.3 + data[i + 1] * 0.59 + data[i + 2] * 0.11;
+    const max = Math.max(data[i], data[i + 1], data[i + 2]);
+    const min = Math.min(data[i], data[i + 1], data[i + 2]);
+    if (lum > 236 && max - min < 22) continue;
     const key = `${data[i] >> 4},${data[i + 1] >> 4},${data[i + 2] >> 4}`;
     const bucket = buckets.get(key) || { n: 0, r: 0, g: 0, b: 0 };
     bucket.n += 1;

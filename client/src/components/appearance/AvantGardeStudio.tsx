@@ -115,10 +115,10 @@ export default function AvantGardeStudio() {
         if (cancel) return;
         setPoseNote(
           pose === 'left'
-            ? 'Head turned left so this side hair sits on the crown.'
+            ? 'Head turned left so this side hair sits on the head.'
             : pose === 'right'
-              ? 'Head turned right so this side hair sits on the crown.'
-              : 'Hair is on the crown. The reference face stays out.'
+              ? 'Head turned right so this side hair sits on the head.'
+              : 'Hair sits on the head. The reference face stays out.'
         );
       })
       .catch(() => {

@@ -1,6 +1,7 @@
 import type { InternalAxiosRequestConfig } from 'axios';
 import { battlePerson, handleDateMatch } from './dateArena';
-import { DEMO_TOKEN } from './seed';
+import { guideReply } from './guideReply';
+import { DEMO_TOKEN, type DemoScoutDeal } from './seed';
 import { accountAsSession, demoId, findDemoAccount, getDemoState, updateDemo } from './store';
 
 export type DemoResult = { status: number; data: unknown };
@@ -150,6 +151,40 @@ function nextBattlePartner() {
   const list = pool.length ? pool : state.people.filter((person) => person.profilePicture);
   if (!list.length) return null;
   return list[state.battlePick % list.length];
+}
+
+const SPEED_PROMPTS = [
+  'What is one plan you would actually keep this week?',
+  'Which day are you actually free, and what would you do with it?',
+  'What does a good year look like from where you are now?',
+];
+
+function openSpeedDate(intro?: string) {
+  const live = getDemoState();
+  const partner = nextBattlePartner() || live.people[0];
+  const battle = {
+    id: demoId('battle'),
+    status: 'live',
+    phase: 'wingman',
+    startedAt: new Date().toISOString(),
+    wingmanEndsAt: intro ? new Date(Date.now() - 1000).toISOString() : new Date(Date.now() + 60_000).toISOString(),
+    ejectEndsAt: new Date(Date.now() + 120_000).toISOString(),
+    serverNow: new Date().toISOString(),
+    prompt: { id: demoId('prompt'), text: intro || SPEED_PROMPTS[live.battlePick % SPEED_PROMPTS.length] },
+    me: battlePerson(live.me, 0),
+    partner: battlePerson(partner, 1 + (live.battlePick % 4)),
+    myConfirmed: false,
+    partnerConfirmed: true,
+    ejectedByMe: false,
+    youWereRejected: false,
+    ejectReason: null,
+    matchedUserId: null,
+  };
+  updateDemo((draft) => {
+    draft.battlePick += 1;
+    draft.activeBattle = battle;
+  });
+  return battle;
 }
 
 function battleState() {
@@ -304,6 +339,8 @@ export function respondToDemo(config: InternalAxiosRequestConfig): DemoResult {
     const mode = params.mode || 'for_you';
     if (mode === 'saved') posts = posts.filter((post) => state.savedIds.includes(post.id));
     if (mode === 'trending') posts = [...posts].sort((a, b) => b.likes - a.likes);
+    if (mode === 'videos') posts = posts.filter((post) => post.contentType === 'video');
+    if (mode === 'photos') posts = posts.filter((post) => post.contentType === 'image');
     return { status: 200, data: { posts, feedMeta: { mode, personalized: true, trendingTags: ['lisbon', 'plans'] } } };
   }
   if (path === '/api/posts/saved/ids') return { status: 200, data: { savedIds: state.ui.empty ? [] : state.savedIds } };
@@ -316,7 +353,7 @@ export function respondToDemo(config: InternalAxiosRequestConfig): DemoResult {
       id: demoId('post'),
       userId: state.me.id,
       type: (text(body.type) === 'warning' ? 'warning' : 'positive') as 'warning' | 'positive',
-      contentType: 'text' as const,
+      contentType: (text(body.contentType) === 'image' || text(body.contentType) === 'video' ? text(body.contentType) : 'text') as 'text' | 'image' | 'video',
       content: text(body.content) || 'A new demo note.',
       title: text(body.title),
       tags: Array.isArray(body.tags) ? body.tags.map(String) : [],
@@ -615,17 +652,29 @@ export function respondToDemo(config: InternalAxiosRequestConfig): DemoResult {
     }
     if (path.endsWith('/chat') || path.endsWith('/interpret') || path.endsWith('/coach-texting')) {
       const guide = GUIDES.find((item) => item.id === text(body.guideId)) || GUIDES.find((item) => item.id === state.me.aiGuideId) || GUIDES[0];
-      const heard = text(body.message) || text(body.query) || 'that';
+      const heard = text(body.message) || text(body.query) || text(body.question);
+      const history = Array.isArray(body.history) ? (body.history as Array<{ from?: string; text?: string }>) : [];
+      const reply = guideReply(guide.name, heard, history);
       return {
         status: 200,
         data: {
-          reply: `${guide.name.split(' ')[0]}: I heard “${heard.slice(0, 140)}”. One next move — say the time you can actually meet, then put the phone down.`,
+          reply,
           mode: 'chat',
           guides: GUIDES,
-          guess: { id: 'text-to-date', title: 'Turn the thread into a plan', confidence: 0.8 },
+          guess: null,
           alternates: [],
           openChat: true,
-          advice: { opinion: 'Send one time. Then wait.', replies: ['Thursday at 7?', 'I’m free after work tomorrow.'] },
+          advice: {
+            guideId: guide.id,
+            guideName: guide.name,
+            specialty: guide.specialty,
+            situation: heard.slice(0, 180),
+            opinion: reply,
+            whyItWorks: 'It answers the sentence you typed.',
+            replies: [],
+            nextMove: 'Add one detail if you want it narrower.',
+            watchFor: 'Do not send a second message until they answer.',
+          },
         },
       };
     }
@@ -663,35 +712,10 @@ export function respondToDemo(config: InternalAxiosRequestConfig): DemoResult {
       if (state.battleTries <= 0 && !state.checkout?.confirmed) {
         return { status: 402, data: { error: 'Demo rounds are used up. Confirm the demo checkout to continue.' } };
       }
-      const partner = nextBattlePartner() || state.people[0];
-      const prompts = [
-        'What is one plan you would actually keep this week?',
-        'Which day are you actually free, and what would you do with it?',
-        'What does a good year look like from where you are now?',
-      ];
-      const battle = {
-        id: demoId('battle'),
-        status: 'live',
-        phase: 'wingman',
-        startedAt: new Date().toISOString(),
-        wingmanEndsAt: new Date(Date.now() + 60_000).toISOString(),
-        ejectEndsAt: new Date(Date.now() + 120_000).toISOString(),
-        serverNow: new Date().toISOString(),
-        prompt: { id: 'p1', text: prompts[state.battlePick % prompts.length] },
-        me: battlePerson(state.me, 0),
-        partner: battlePerson(partner, 1 + (state.battlePick % 4)),
-        myConfirmed: false,
-        partnerConfirmed: true,
-        ejectedByMe: false,
-        youWereRejected: false,
-        ejectReason: null,
-        matchedUserId: null,
-      };
       updateDemo((draft) => {
         draft.battleTries = Math.max(0, draft.battleTries - 1);
-        draft.battlePick += 1;
-        draft.activeBattle = battle;
       });
+      const battle = openSpeedDate();
       return { status: 200, data: { ...battleState(), battle } };
     }
     if (path.endsWith('/confirm')) {
@@ -716,21 +740,10 @@ export function respondToDemo(config: InternalAxiosRequestConfig): DemoResult {
       return { status: 200, data: battleState() };
     }
     if (path.endsWith('/eject')) {
-      updateDemo((draft) => {
-        if (!draft.activeBattle) return;
-        draft.activeBattle = {
-          ...draft.activeBattle,
-          status: 'ejected',
-          phase: 'ejected',
-          ejectedByMe: true,
-          ejectReason: text(body.reason) || 'Different life stage',
-        };
-      });
-      const outcome = getDemoState().activeBattle;
-      updateDemo((draft) => {
-        draft.activeBattle = null;
-      });
-      return { status: 200, data: { ...battleState(), outcome, battle: null } };
+      const previous = (state.activeBattle?.partner as { name?: string } | undefined)?.name || 'They';
+      const reason = text(body.reason) || 'Different life stage';
+      const battle = openSpeedDate(`${previous} is out (${reason}). This is your next speed date.`);
+      return { status: 200, data: { ...battleState(), battle, outcome: null } };
     }
     if (path.endsWith('/resolve')) {
       updateDemo((draft) => {
@@ -760,32 +773,123 @@ export function respondToDemo(config: InternalAxiosRequestConfig): DemoResult {
           userId: person.id,
           name: person.name,
           username: person.username,
-          professionId: person.profession.toLowerCase(),
+          professionId: person.profession.toLowerCase().replace(/\s+/g, '-'),
           professionLabel: person.profession,
           city: person.city,
           years: 6,
           quality: 8,
           experienceScore: 70,
         }));
-    const q = (params.q || text(body.professionId) || '').toLowerCase();
-    const board = q ? cards.filter((card) => `${card.professionLabel} ${card.name} ${card.city}`.toLowerCase().includes(q)) : cards;
-    return {
-      status: 200,
-      data: {
-        onboarded: true,
-        professionId: 'design',
-        professionLabel: 'Product designer',
-        years: 6,
-        judgment: 4,
-        experienceScore: 72,
-        listSize: board.length,
-        qualityFloor: 6,
-        board,
-        incoming: [],
-        partnerships: [],
-        professions: board.map((card) => ({ id: card.professionId, label: card.professionLabel, group: 'Demo' })),
-      },
+    const dealView = (deal: DemoScoutDeal) => {
+      const person = getDemoState().people.find((item) => item.id === deal.partnerId);
+      return {
+        id: deal.id,
+        mode: deal.mode,
+        status: deal.status,
+        partner: {
+          id: person?.id || deal.partnerId,
+          name: person?.name || 'Someone',
+          username: person?.username || 'someone',
+          professionLabel: person?.profession || 'Profession',
+        },
+        contractText:
+          deal.mode === 'building'
+            ? 'Demo 50/50 pre-agreement. Shared costs stay on this phone. Either person can end it. No bank is involved.'
+            : null,
+        iSigned: deal.iSigned,
+        theySigned: deal.theySigned,
+        speedDate:
+          deal.status === 'speed_date' || deal.status === 'active'
+            ? { iJoined: deal.joined, theyJoined: true, iConfirmed: deal.confirmed, theyConfirmed: false, live: deal.joined }
+            : null,
+        slots: [],
+        events: [],
+        tips:
+          deal.mode === 'talk'
+            ? ['Just Talk opens a chat. There is no contract and no shared money.']
+            : ['Building is a 50/50 plan. Sign the pre-agreement, then join a speed date.'],
+        goals: [],
+        expenses: [],
+        house: null,
+        trackedCents: 0,
+        eachShareCents: 0,
+        mediation: [],
+        settlement: deal.status === 'ended' ? { endedAt: new Date().toISOString(), reason: 'Ended in the demo', trackedCents: 0, eachShareCents: 0 } : null,
+        notice: deal.notice,
+      };
     };
+    const scoutBody = (notice?: string) => {
+      const live = getDemoState();
+      const q = (params.q || text(body.professionId) || '').toLowerCase();
+      const board = q ? cards.filter((card) => `${card.professionLabel} ${card.name} ${card.city}`.toLowerCase().includes(q)) : cards;
+      const seen = new Set<string>();
+      const professions = board.flatMap((card) => {
+        if (seen.has(card.professionId)) return [];
+        seen.add(card.professionId);
+        return [{ id: card.professionId, label: card.professionLabel, group: 'Demo' }];
+      });
+      return {
+        status: 200,
+        data: {
+          onboarded: true,
+          professionId: 'product-designer',
+          professionLabel: 'Product designer',
+          years: 6,
+          judgment: 4,
+          experienceScore: 72,
+          listSize: board.length,
+          qualityFloor: 6,
+          board,
+          incoming: [],
+          partnerships: live.scoutDeals.map(dealView),
+          professions,
+          notice: notice || live.scoutDeals[0]?.notice || '',
+        },
+      };
+    };
+    if (path.endsWith('/interest') && method === 'post') {
+      const partnerId = text(body.targetUserId);
+      const mode = text(body.mode) === 'building' ? 'building' : 'talk';
+      const person = state.people.find((item) => item.id === partnerId);
+      const notice =
+        mode === 'talk'
+          ? `Just Talk with ${person?.name || 'them'} is open. A chat is ready. No contract and no shared money.`
+          : `Building with ${person?.name || 'them'} is a 50/50 plan. Sign the pre-agreement below, then you can join a speed date.`;
+      updateDemo((draft) => {
+        const existing = draft.scoutDeals.find((deal) => deal.partnerId === partnerId && deal.status !== 'ended');
+        if (existing) {
+          existing.notice = notice;
+          return;
+        }
+        draft.scoutDeals.unshift({
+          id: demoId('scout'),
+          mode,
+          status: mode === 'talk' ? 'talking' : 'awaiting_contract',
+          partnerId,
+          iSigned: false,
+          theySigned: mode === 'talk',
+          joined: false,
+          confirmed: false,
+          notice,
+        });
+      });
+      return scoutBody(notice);
+    }
+    const touch = (change: (deal: DemoScoutDeal) => void, notice: string) => {
+      updateDemo((draft) => {
+        const deal = draft.scoutDeals.find((item) => path.includes(item.id));
+        if (!deal) return;
+        change(deal);
+        deal.notice = notice;
+      });
+      return scoutBody(notice);
+    };
+    if (path.includes('/sign')) return touch((deal) => { deal.iSigned = true; deal.theySigned = true; deal.status = 'speed_date'; }, 'Pre-agreement signed in the demo. Join the speed date when you are ready.');
+    if (path.includes('/speed-date/join')) return touch((deal) => { deal.joined = true; deal.status = 'speed_date'; }, 'You joined the demo speed date. Nothing was charged.');
+    if (path.includes('/speed-date/confirm')) return touch((deal) => { deal.confirmed = true; deal.status = 'active'; }, 'You confirmed the match. Open the chat to keep talking.');
+    if (path.includes('/terminate')) return touch((deal) => { deal.status = 'ended'; }, 'The 50/50 plan ended in the demo. No money moved.');
+    if (path.includes('/reject')) return scoutBody('Declined. They stay on the board.');
+    return scoutBody();
   }
 
   if (path === '/api/relationship' && method === 'get') return { status: 200, data: { relationship: state.relationship } };

@@ -32,7 +32,7 @@ export type DemoPost = {
   id: string;
   userId: string;
   type: 'warning' | 'positive';
-  contentType: 'text' | 'image';
+  contentType: 'text' | 'image' | 'video';
   content: string;
   title?: string;
   tags?: string[];
@@ -130,7 +130,20 @@ export type DemoState = {
   };
   dateMatches: DemoDateMatch[];
   dateWalletEur: number;
+  scoutDeals: DemoScoutDeal[];
   ui: { empty: boolean; failNext: boolean };
+};
+
+export type DemoScoutDeal = {
+  id: string;
+  mode: 'talk' | 'building';
+  status: 'talking' | 'awaiting_contract' | 'speed_date' | 'active' | 'ended';
+  partnerId: string;
+  iSigned: boolean;
+  theySigned: boolean;
+  joined: boolean;
+  confirmed: boolean;
+  notice: string;
 };
 
 export type DemoDateMatch = {
@@ -224,6 +237,38 @@ export function createDemoState(): DemoState {
   const asUser = (p: DemoPerson) => ({ id: p.id, name: p.name, username: p.username, profilePicture: p.profilePicture });
 
   const posts: DemoPost[] = [
+    {
+      id: 'post-photo',
+      userId: maya.id,
+      type: 'positive',
+      contentType: 'image',
+      title: 'Peonies on Rua da Rosa',
+      content: 'https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&fit=crop&w=900&q=70',
+      tags: ['photo', 'lisbon'],
+      likes: 18,
+      shares: 2,
+      views: 120,
+      likedByMe: false,
+      comments: [{ id: 'c-photo', userId: luca.id, userName: luca.name, content: 'Save me a stem.', createdAt: now() }],
+      createdAt: now(),
+      user: asUser(maya),
+    },
+    {
+      id: 'post-video',
+      userId: sofia.id,
+      type: 'positive',
+      contentType: 'video',
+      title: 'Golden hour by the river',
+      content: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4',
+      tags: ['video'],
+      likes: 9,
+      shares: 1,
+      views: 60,
+      likedByMe: false,
+      comments: [{ id: 'c-video', userId: maya.id, userName: maya.name, content: 'The light at the end is the shot.', createdAt: now() }],
+      createdAt: now(),
+      user: asUser(sofia),
+    },
     {
       id: 'post-1',
       userId: maya.id,
@@ -390,6 +435,7 @@ export function createDemoState(): DemoState {
     },
     dateMatches: [],
     dateWalletEur: 0,
+    scoutDeals: [],
     ui: { empty: false, failNext: false },
   };
 }

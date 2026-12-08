@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Keyboard, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { postsAPI, type DatingPost, type FeedMode } from '../../api/posts';
 import { formatAxiosError } from '../../lib/apiError';
 import { pickAndUploadPostMedia } from '../../lib/uploadMedia';
@@ -9,9 +9,9 @@ import { UgcSafetyActions } from '../UgcSafetyActions';
 
 const MODES: Array<{ id: FeedMode; label: string }> = [
   { id: 'for_you', label: 'For You' },
-  { id: 'trending', label: 'Trending' },
+  { id: 'photos', label: 'Photos' },
   { id: 'videos', label: 'Videos' },
-  { id: 'saved', label: 'Saved posts' },
+  { id: 'saved', label: 'Saved' },
 ];
 
 const BANNER = 'Strictly dating, relationship & marriage content only. To inform, warn & educate.';
@@ -25,6 +25,7 @@ export function FeedPanel({ onShare }: { onShare: () => void }) {
   const [description, setDescription] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [comments, setComments] = useState<Record<string, string>>({});
 
   const load = useCallback(async (next: FeedMode, quiet = false) => {
     if (!quiet) {
@@ -32,8 +33,10 @@ export function FeedPanel({ onShare }: { onShare: () => void }) {
       setError('');
     }
     try {
-      const feed = await postsAPI.getFeed(next);
-      const incoming = feed.posts || [];
+      const feed = await postsAPI.getFeed(next === 'photos' ? 'for_you' : next);
+      let incoming = feed.posts || [];
+      if (next === 'photos') incoming = incoming.filter((post) => post.contentType === 'image');
+      if (next === 'videos') incoming = incoming.filter((post) => post.contentType === 'video');
       setPosts((current) => {
         if (!quiet) return incoming;
         const extra = current.filter((post) => !incoming.some((item) => item.id === post.id));
@@ -103,6 +106,34 @@ export function FeedPanel({ onShare }: { onShare: () => void }) {
     }
   };
 
+  const comment = async (postId: string) => {
+    const content = (comments[postId] || '').trim();
+    if (!content) {
+      setError('Write a comment first.');
+      return;
+    }
+    setError('');
+    try {
+      await postsAPI.commentOnPost(postId, content);
+      setPosts((prev) =>
+        prev.map((post) =>
+          post.id === postId
+            ? {
+                ...post,
+                comments: [
+                  ...(post.comments || []),
+                  { id: `local-${Date.now()}`, userId: 'me', userName: 'You', content, createdAt: new Date().toISOString() },
+                ],
+              }
+            : post
+        )
+      );
+      setComments((prev) => ({ ...prev, [postId]: '' }));
+    } catch (err) {
+      setError(formatAxiosError(err, 'Could not comment on that post.'));
+    }
+  };
+
   const like = async (postId: string) => {
     try {
       await postsAPI.likePost(postId);
@@ -167,6 +198,25 @@ export function FeedPanel({ onShare }: { onShare: () => void }) {
           <Text style={styles.meta}>
             {post.likes || 0} likes · {post.comments?.length || 0} comments
           </Text>
+          {(post.comments || []).map((item) => (
+            <Text key={item.id} style={styles.comment}>
+              <Text style={styles.commentName}>{item.userName}</Text>
+              {`: ${item.content}`}
+            </Text>
+          ))}
+          <View style={styles.commentRow}>
+            <TextInput
+              value={comments[post.id] || ''}
+              onChangeText={(value) => setComments((prev) => ({ ...prev, [post.id]: value }))}
+              placeholder="Write a comment"
+              placeholderTextColor={shell.faint}
+              style={styles.commentInput}
+              accessibilityLabel={`Comment on ${post.title || 'this post'}`}
+            />
+            <Pressable onPress={() => void comment(post.id)} style={styles.commentSend} accessibilityRole="button" accessibilityLabel="Send comment">
+              <Text style={styles.commentSendText}>Send</Text>
+            </Pressable>
+          </View>
           <UgcSafetyActions
             userId={post.userId || post.user?.id}
             onBlocked={(id) => setPosts((current) => current.filter((item) => String(item.userId || item.user?.id) !== id))}
@@ -225,6 +275,20 @@ const styles = StyleSheet.create({
   postTitle: { color: shell.white, fontSize: 16, fontWeight: '700' },
   body: { color: shell.text, fontSize: 15, lineHeight: 21 },
   meta: { color: shell.faint, fontSize: 12 },
+  comment: { color: shell.text, fontSize: 13, lineHeight: 18 },
+  commentName: { color: shell.white, fontWeight: '700' },
+  commentRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  commentInput: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.16)',
+    borderRadius: 10,
+    color: shell.white,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+  },
+  commentSend: { backgroundColor: '#ec4899', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10 },
+  commentSendText: { color: '#fff', fontWeight: '800' },
   actions: { flexDirection: 'row', gap: 8 },
   flex: { flex: 1 },
 });

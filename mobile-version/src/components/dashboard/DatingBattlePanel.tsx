@@ -308,8 +308,8 @@ export function DatingBattlePanel({
 
   return (
     <View style={styles.wrap}>
-      <Text style={styles.title}>CONNECTION</Text>
-      <Text style={styles.lead}>Search, set a distance, then take a 5-minute split-screen battle.</Text>
+      <Text style={styles.title}>SPEED DATING</Text>
+      <Text style={styles.lead}>Five minutes, two people. Eject and the next person steps in.</Text>
       <Text style={styles.tries}>{triesLabel}</Text>
       {error ? <Text style={styles.error}>{error}</Text> : null}
       {data.blocked ? <Text style={styles.empty}>{data.blocked.message}</Text> : null}
@@ -436,9 +436,9 @@ export function DatingBattlePanel({
             <View style={styles.shade} />
             <View style={styles.copy}>
               <Text style={styles.kicker}>THEM</Text>
-              <Text style={styles.halfName}>{data.preview?.name || 'Fighter'}</Text>
-              <Text style={styles.quality}>{data.preview?.polishedQuality || 'Lehrer → Retter der Erde'}</Text>
-              <Text style={styles.plan}>{data.preview?.polishedFuture || 'The polished plan lands on this card.'}</Text>
+              <Text style={styles.halfName}>{data.preview?.name || 'Next date'}</Text>
+              <Text style={styles.quality}>{data.preview?.polishedQuality || 'Their best quality'}</Text>
+              <Text style={styles.plan}>{data.preview?.polishedFuture || 'A plan for the date'}</Text>
             </View>
           </View>
         </View>
@@ -478,7 +478,7 @@ export function DatingBattlePanel({
       ) : null}
       {!battle && !paywall && !data.coachLocked && !data.blocked ? (
         <Pressable disabled={busy || Boolean(data.searching)} style={styles.primary} onPress={() => void run(() => datingBattleAPI.start())}>
-          <Text style={styles.primaryText}>{data.searching ? 'Live — finding a match' : 'Start Live Battle'}</Text>
+          <Text style={styles.primaryText}>{data.searching ? 'Live — finding a date' : 'Start speed date'}</Text>
         </Pressable>
       ) : null}
       {!battle ? (

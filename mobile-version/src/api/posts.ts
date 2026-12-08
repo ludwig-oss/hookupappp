@@ -14,7 +14,7 @@ function getAuthHeaders(): Record<string, string> {
   return {};
 }
 
-export type FeedMode = 'for_you' | 'trending' | 'videos' | 'saved';
+export type FeedMode = 'for_you' | 'trending' | 'photos' | 'videos' | 'saved';
 
 export interface DatingPost {
   id: string;

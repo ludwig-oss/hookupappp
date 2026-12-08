@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { scoutAPI, type Profession, type ScoutState } from '../../api/scout';
 import { formatAxiosError } from '../../lib/apiError';
 import { shell } from './chrome';
@@ -46,9 +46,10 @@ export function ScoutPanel({ onOpenChat }: { onOpenChat: (userId: string) => voi
   if (!state) return <Text style={styles.lead}>{error || 'Loading Scout…'}</Text>;
 
   return (
-    <ScrollView contentContainerStyle={styles.wrap}>
+    <View style={styles.wrap}>
       <Text style={styles.title}>SCOUT</Text>
       <Text style={styles.lead}>Verify a profession, then run a cycle. Experience sets the list size. Judgment drops weak profiles. Gender is not a filter.</Text>
+      {state.notice ? <Text style={styles.notice}>{state.notice}</Text> : null}
       {error ? <Text style={styles.error}>{error}</Text> : null}
       {!state.onboarded ? (
         <View style={styles.card}>
@@ -100,8 +101,8 @@ export function ScoutPanel({ onOpenChat }: { onOpenChat: (userId: string) => voi
           <TextInput value={query} onChangeText={setQuery} placeholder="Filter profession" placeholderTextColor={shell.faint} style={styles.input} />
           <View style={styles.chips}>
             <Pressable onPress={() => setFilter('')} style={[styles.chip, !filter && styles.chipOn]}><Text style={styles.chipText}>Any</Text></Pressable>
-            {options.map((item) => (
-              <Pressable key={item.id} onPress={() => setFilter(item.id)} style={[styles.chip, filter === item.id && styles.chipOn]}>
+            {options.map((item, index) => (
+              <Pressable key={`${item.id}-${index}`} onPress={() => setFilter(item.id)} style={[styles.chip, filter === item.id && styles.chipOn]}>
                 <Text style={styles.chipText}>{item.label}</Text>
               </Pressable>
             ))}
@@ -165,7 +166,7 @@ export function ScoutPanel({ onOpenChat }: { onOpenChat: (userId: string) => voi
           ))}
         </>
       )}
-    </ScrollView>
+    </View>
   );
 }
 
@@ -182,6 +183,7 @@ const styles = StyleSheet.create({
   wrap: { paddingBottom: 24 },
   title: { color: shell.white, fontWeight: '900', letterSpacing: 1, marginBottom: 6 },
   lead: { color: shell.muted, lineHeight: 20, marginBottom: 8 },
+  notice: { color: '#fde68a', lineHeight: 20, marginBottom: 8 },
   error: { color: '#fda4af', marginBottom: 8 },
   meta: { color: shell.muted, marginBottom: 6 },
   name: { color: shell.white, fontWeight: '800', marginBottom: 4 },

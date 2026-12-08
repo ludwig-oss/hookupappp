@@ -65,6 +65,7 @@ export interface ScoutState {
     createdAt: string;
   }>;
   partnerships: PartnershipView[];
+  notice?: string;
 }
 
 export const scoutAPI = {

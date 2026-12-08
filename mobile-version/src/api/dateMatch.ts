@@ -25,6 +25,9 @@ export interface PublicUserCard {
   online: boolean;
   city?: string;
   country?: string;
+  age?: number;
+  lifeStage?: string;
+  freeDays?: string[];
 }
 
 export type DateMatchStatus =
@@ -81,6 +84,9 @@ export interface DateMatch {
   cancelProofStatus?: 'none' | 'pending' | 'accepted' | 'rejected' | null;
   finePaidTo: string | null;
   fineEur: number;
+  ageGap?: number;
+  sharedDay?: string;
+  lifeStage?: string;
   distanceKm?: number | null;
   sameCity?: boolean;
   travelFar?: boolean;
@@ -171,8 +177,12 @@ export const dateMatchAPI = {
     const { data } = await axios.post(`${API_URL}/looking-for`, { lookingFor });
     return data as { lookingFor: string[] };
   },
-  search: async (lookingFor: string[], cityScope: 'city' | 'country' = 'city') => {
-    const { data } = await axios.post(`${API_URL}/search`, { lookingFor, cityScope });
+  search: async (
+    lookingFor: string[],
+    cityScope: 'city' | 'country' = 'city',
+    prefs?: { maxAgeGap?: number; lifeStages?: string[]; freeDay?: string }
+  ) => {
+    const { data } = await axios.post(`${API_URL}/search`, { lookingFor, cityScope, ...prefs });
     return data as {
       quota: DateMatchCatalog['quota'];
       searching: boolean;
@@ -181,6 +191,9 @@ export const dateMatchAPI = {
       me: PublicUserCard | null;
       needUpgrade?: boolean;
       cityScope?: 'city' | 'country';
+      emptyReason?: string | null;
+      note?: string | null;
+      walletEur?: number;
     };
   },
   cancelSearch: async () => {
@@ -224,9 +237,13 @@ export const dateMatchAPI = {
     const { data } = await axios.post(`${API_URL}/select-idea`, { matchId, ideaId });
     return data as { match: DateMatch };
   },
+  reportNoShow: async (matchId: string) => {
+    const { data } = await axios.post(`${API_URL}/no-show`, { matchId });
+    return data as { match: DateMatch; message: string; walletEur?: number };
+  },
   cancelDate: async (matchId: string, reason: string, proofUrl?: string) => {
     const { data } = await axios.post(`${API_URL}/cancel`, { matchId, reason, proofUrl });
-    return data as { match: DateMatch; pendingProof: boolean; message: string };
+    return data as { match: DateMatch; pendingProof: boolean; message: string; walletEur?: number };
   },
   verifyCancelProof: async (matchId: string, valid: boolean) => {
     const { data } = await axios.post(`${API_URL}/cancel/verify`, { matchId, valid });

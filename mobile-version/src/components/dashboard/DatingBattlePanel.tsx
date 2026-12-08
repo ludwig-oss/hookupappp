@@ -569,6 +569,7 @@ function Preview({ card }: { card: PersonCard }) {
   return (
     <View style={styles.card}>
       <Text style={styles.kicker}>NEXT CONTESTANT</Text>
+      {card.profilePicture ? <Image source={{ uri: card.profilePicture }} style={styles.previewPhoto} /> : null}
       <Text style={styles.label}>{card.username ? `@${card.username}` : card.name}{card.age ? ` · ${card.age}` : ''}</Text>
       <Text style={styles.quality}>{card.polishedQuality}</Text>
       <Text style={styles.plan}>{card.polishedFuture}</Text>
@@ -623,6 +624,7 @@ const styles = StyleSheet.create({
   check: { flexDirection: 'row', gap: 8, marginBottom: 10 },
   checkBox: { color: shell.cyan, fontSize: 16 },
   card: { padding: 10, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.04)', marginBottom: 10 },
+  previewPhoto: { width: 72, height: 72, borderRadius: 36, marginBottom: 8 },
   quality: { color: '#ffb3c6', fontSize: 13, marginTop: 4 },
   plan: { color: '#fde68a', fontSize: 12, marginTop: 2 },
   spot: { marginTop: 4, marginBottom: 8 },

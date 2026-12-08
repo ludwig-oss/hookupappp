@@ -2,6 +2,10 @@
 
 export const DEMO_TOKEN = 'demo-session';
 
+export type LifeStage = 'building' | 'stable' | 'established';
+
+export type Weekday = 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday';
+
 export type DemoPerson = {
   id: string;
   name: string;
@@ -15,7 +19,14 @@ export type DemoPerson = {
   profession: string;
   isOnline: boolean;
   profilePicture: string | null;
+  lifeStage: LifeStage;
+  freeDays: Weekday[];
 };
+
+/** Portrait only. Demo Mode never sends this person to a real account. */
+export function demoFace(img: number): string {
+  return `https://i.pravatar.cc/400?img=${img}`;
+}
 
 export type DemoPost = {
   id: string;
@@ -108,9 +119,53 @@ export type DemoState = {
     partnerConfirmedDating: boolean;
   };
   battleTries: number;
+  battlePick: number;
   activeBattle: Record<string, unknown> | null;
   checkout: { sessionId: string; confirmed: boolean; confirmation: string } | null;
+  datePrefs: {
+    maxAgeGap: number;
+    lifeStages: LifeStage[];
+    freeDay: Weekday;
+    lookingFor: string[];
+  };
+  dateMatches: DemoDateMatch[];
+  dateWalletEur: number;
   ui: { empty: boolean; failNext: boolean };
+};
+
+export type DemoDateMatch = {
+  id: string;
+  userId1: string;
+  userId2: string;
+  lookingFor: string[];
+  status: string;
+  interest1: number;
+  interest2: number;
+  user1Accepted: boolean;
+  user2Accepted: boolean;
+  user1FreeSlots: string[];
+  user2FreeSlots: string[];
+  agreedSlot: string | null;
+  ideaId: string | null;
+  ideaTitle: string | null;
+  ideaDetail: string | null;
+  ideaCategory: 'hobby' | 'good_deed' | 'date' | null;
+  scheduledAt: string | null;
+  chatUnlocked: boolean;
+  identityRevealed: boolean;
+  cancelledBy: string | null;
+  cancelReason: string | null;
+  cancelProofUrl: string | null;
+  cancelProofStatus: 'none' | 'pending' | 'accepted' | 'rejected';
+  finePaidTo: string | null;
+  fineEur: number;
+  ageGap: number;
+  sharedDay: Weekday;
+  lifeStage: LifeStage;
+  meetingCity: string | null;
+  sameCity: boolean;
+  createdAt: string;
+  updatedAt: string;
 };
 
 const now = () => new Date().toISOString();
@@ -124,7 +179,10 @@ function person(
   city: string,
   profession: string,
   bio: string,
-  online: boolean
+  online: boolean,
+  lifeStage: LifeStage,
+  freeDays: Weekday[],
+  face: number
 ): DemoPerson {
   return {
     id,
@@ -138,26 +196,32 @@ function person(
     bio,
     profession,
     isOnline: online,
-    profilePicture: null,
+    profilePicture: demoFace(face),
+    lifeStage,
+    freeDays,
   };
 }
 
 export function createDemoState(): DemoState {
   const me: DemoAccount = {
-    ...person('demo-me', 'Alex Rivera', 'alex', 'male', 29, 'Lisbon', 'Product designer', 'Weeknight dinners, Saturday markets, and a walk if the weather holds.', true),
+    ...person('demo-me', 'Alex Rivera', 'alex', 'male', 29, 'Lisbon', 'Product designer', 'Weeknight dinners, Saturday markets, and a walk if the weather holds.', true, 'stable', ['saturday'], 12),
     profileSetupComplete: true,
     photoVerifiedAt: now(),
     aiGuideId: 'amara',
     dateLookingFor: ['relationship', 'dating'],
   };
-  const maya = person('demo-maya', 'Maya Chen', 'maya', 'female', 28, 'Lisbon', 'Architect', 'I sketch buildings and bake more bread than I can eat.', true);
-  const luca = person('demo-luca', 'Luca Ferreira', 'luca', 'male', 31, 'Lisbon', 'Chef', 'If the table is full, the night was a success.', true);
-  const sofia = person('demo-sofia', 'Sofia Alves', 'sofia', 'female', 27, 'Porto', 'Photographer', 'Golden hour or nothing. I will walk for the shot.', false);
-  const noah = person('demo-noah', 'Noah Berg', 'noah', 'male', 30, 'Lisbon', 'Teacher', 'Board games, bad puns, and a reliable coffee order.', true);
-  const priya = person('demo-priya', 'Priya Shah', 'priya', 'female', 32, 'Lisbon', 'Nurse', 'Night shifts, morning swims, and friends who text back.', false);
-  const people = [maya, luca, sofia, noah, priya];
+  const maya = person('demo-maya', 'Maya Chen', 'maya', 'female', 28, 'Lisbon', 'Architect', 'I sketch buildings and bake more bread than I can eat.', true, 'stable', ['saturday', 'sunday'], 47);
+  const luca = person('demo-luca', 'Luca Ferreira', 'luca', 'male', 31, 'Lisbon', 'Chef', 'If the table is full, the night was a success.', true, 'stable', ['friday', 'saturday'], 15);
+  const sofia = person('demo-sofia', 'Sofia Alves', 'sofia', 'female', 27, 'Porto', 'Photographer', 'Golden hour or nothing. I will walk for the shot.', false, 'building', ['sunday'], 9);
+  const noah = person('demo-noah', 'Noah Berg', 'noah', 'male', 30, 'Lisbon', 'Teacher', 'Board games, bad puns, and a reliable coffee order.', true, 'building', ['tuesday', 'saturday'], 33);
+  const priya = person('demo-priya', 'Priya Shah', 'priya', 'female', 32, 'Lisbon', 'Nurse', 'Night shifts, morning swims, and friends who text back.', false, 'stable', ['wednesday'], 25);
+  const ines = person('demo-ines', 'Inês Costa', 'ines', 'female', 24, 'Lisbon', 'Barista', 'Still building the first real apartment. Thursdays are mine.', true, 'building', ['thursday', 'friday'], 20);
+  const helena = person('demo-helena', 'Helena Duarte', 'helena', 'female', 38, 'Lisbon', 'Gallery owner', 'The studio is paid for. Saturdays are for a long lunch.', true, 'established', ['saturday'], 44);
+  const rita = person('demo-rita', 'Rita Nunes', 'rita', 'female', 31, 'Lisbon', 'Physiotherapist', 'Clinic until six, then the river if the light is good.', true, 'stable', ['wednesday', 'saturday'], 32);
+  const miguel = person('demo-miguel', 'Miguel Santos', 'miguel', 'male', 42, 'Lisbon', 'Architect', 'The practice is steady. I keep Saturdays clear.', false, 'established', ['saturday'], 52);
+  const people = [maya, luca, sofia, noah, priya, ines, helena, rita, miguel];
 
-  const asUser = (p: DemoPerson) => ({ id: p.id, name: p.name, username: p.username, profilePicture: null as string | null });
+  const asUser = (p: DemoPerson) => ({ id: p.id, name: p.name, username: p.username, profilePicture: p.profilePicture });
 
   const posts: DemoPost[] = [
     {
@@ -260,7 +324,7 @@ export function createDemoState(): DemoState {
         endTime: '22:00',
         createdAt: now(),
         ended: false,
-        creator: { id: noah.id, name: noah.name, username: noah.username, profilePicture: null },
+        creator: { id: noah.id, name: noah.name, username: noah.username, profilePicture: noah.profilePicture },
       },
       {
         id: 'event-2',
@@ -275,7 +339,7 @@ export function createDemoState(): DemoState {
         endTime: '16:00',
         createdAt: now(),
         ended: false,
-        creator: { id: sofia.id, name: sofia.name, username: sofia.username, profilePicture: null },
+        creator: { id: sofia.id, name: sofia.name, username: sofia.username, profilePicture: sofia.profilePicture },
       },
     ],
     notifications: [
@@ -314,9 +378,18 @@ export function createDemoState(): DemoState {
       findFriends: { enabled: true, activities: ['markets', 'walks'] },
     },
     relationship: null,
-    battleTries: 0,
+    battleTries: 3,
+    battlePick: 0,
     activeBattle: null,
     checkout: null,
+    datePrefs: {
+      maxAgeGap: 4,
+      lifeStages: ['stable'],
+      freeDay: 'saturday',
+      lookingFor: ['serious_relationship'],
+    },
+    dateMatches: [],
+    dateWalletEur: 0,
     ui: { empty: false, failNext: false },
   };
 }

@@ -1,4 +1,5 @@
 import type { InternalAxiosRequestConfig } from 'axios';
+import { battlePerson, handleDateMatch } from './dateArena';
 import { DEMO_TOKEN } from './seed';
 import { accountAsSession, demoId, findDemoAccount, getDemoState, updateDemo } from './store';
 
@@ -143,9 +144,20 @@ function schoolToday() {
   };
 }
 
+function nextBattlePartner() {
+  const state = getDemoState();
+  const pool = state.people.filter((person) => person.gender !== state.me.gender && person.profilePicture);
+  const list = pool.length ? pool : state.people.filter((person) => person.profilePicture);
+  if (!list.length) return null;
+  return list[state.battlePick % list.length];
+}
+
 function battleState() {
   const state = getDemoState();
-  const maya = state.people[0];
+  const previewPerson = nextBattlePartner();
+  const battle = state.activeBattle
+    ? { ...state.activeBattle, serverNow: new Date().toISOString() }
+    : null;
   return {
     profile: {
       searchText: 'Someone who likes a walk and a real plan',
@@ -163,24 +175,9 @@ function battleState() {
     coach: null,
     tips: ['One specific plan beats a long opener.'],
     coachOpener: 'Sunday market, ten o’clock?',
-    battle: state.activeBattle,
+    battle,
     outcome: null,
-    preview: maya
-      ? {
-          id: maya.id,
-          name: maya.name,
-          username: maya.username,
-          age: maya.age,
-          profilePicture: null,
-          city: maya.city,
-          distanceKm: 1.2,
-          bestQuality: 'Keeps plans',
-          futurePlans: 'A studio and a long table',
-          polishedQuality: 'Keeps plans',
-          polishedFuture: 'A studio and a long table',
-          workingOnSelf: true,
-        }
-      : null,
+    preview: previewPerson ? battlePerson(previewPerson, 1.2) : null,
     allocationNote: state.checkout?.confirmed ? state.checkout.confirmation : null,
     blocked: null,
     emptyReason: state.ui.empty ? 'Demo empty state: nobody is in the arena.' : null,
@@ -204,7 +201,7 @@ function conversations() {
     return {
       userId,
       name: person?.name || 'Someone',
-      profilePicture: null,
+      profilePicture: person?.profilePicture || null,
       lastMessage,
       unreadCount: unread,
       intent: 'dating' as const,
@@ -227,6 +224,9 @@ export function respondToDemo(config: InternalAxiosRequestConfig): DemoResult {
     return { status: 503, data: { error: 'Demo error. Nothing left this phone.' } };
   }
 
+  const dateMatch = handleDateMatch(method, path, body);
+  if (dateMatch) return dateMatch;
+
   if (path.startsWith('/api/auth/signup')) {
     const name = text(body.name).trim() || 'New member';
     const username = text(body.username).trim().toLowerCase() || `guest${Date.now().toString(36)}`;
@@ -243,7 +243,9 @@ export function respondToDemo(config: InternalAxiosRequestConfig): DemoResult {
       bio: '',
       profession: '',
       isOnline: true,
-      profilePicture: null,
+      profilePicture: 'https://i.pravatar.cc/400?img=49',
+      lifeStage: 'building' as const,
+      freeDays: ['saturday'] as Array<'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday'>,
       profileSetupComplete: false,
       photoVerifiedAt: null,
       aiGuideId: 'amara',
@@ -661,69 +663,92 @@ export function respondToDemo(config: InternalAxiosRequestConfig): DemoResult {
       if (state.battleTries <= 0 && !state.checkout?.confirmed) {
         return { status: 402, data: { error: 'Demo rounds are used up. Confirm the demo checkout to continue.' } };
       }
-      const partner = state.people[0];
+      const partner = nextBattlePartner() || state.people[0];
+      const prompts = [
+        'What is one plan you would actually keep this week?',
+        'Which day are you actually free, and what would you do with it?',
+        'What does a good year look like from where you are now?',
+      ];
       const battle = {
-            id: demoId('battle'),
-            status: 'live',
-            phase: 'wingman',
-            startedAt: new Date().toISOString(),
-            wingmanEndsAt: new Date(Date.now() + 60_000).toISOString(),
-            ejectEndsAt: new Date(Date.now() + 120_000).toISOString(),
-            serverNow: new Date().toISOString(),
-            prompt: { id: 'p1', text: 'What is one plan you would actually keep this week?' },
-            me: {
-              id: state.me.id,
-              name: state.me.name,
-              username: state.me.username,
-              age: state.me.age,
-              profilePicture: null,
-              city: state.me.city,
-              distanceKm: 0,
-              bestQuality: 'Shows up',
-              futurePlans: 'A calm year',
-              polishedQuality: 'Shows up',
-              polishedFuture: 'A calm year',
-              workingOnSelf: true,
-            },
-            partner: {
-              id: partner.id,
-              name: partner.name,
-              username: partner.username,
-              age: partner.age,
-              profilePicture: null,
-              city: partner.city,
-              distanceKm: 1,
-              bestQuality: 'Keeps plans',
-              futurePlans: 'A long table',
-              polishedQuality: 'Keeps plans',
-              polishedFuture: 'A long table',
-              workingOnSelf: true,
-            },
-            myConfirmed: false,
-            partnerConfirmed: true,
-            ejectedByMe: false,
-            youWereRejected: false,
-            ejectReason: null,
-            matchedUserId: null,
+        id: demoId('battle'),
+        status: 'live',
+        phase: 'wingman',
+        startedAt: new Date().toISOString(),
+        wingmanEndsAt: new Date(Date.now() + 60_000).toISOString(),
+        ejectEndsAt: new Date(Date.now() + 120_000).toISOString(),
+        serverNow: new Date().toISOString(),
+        prompt: { id: 'p1', text: prompts[state.battlePick % prompts.length] },
+        me: battlePerson(state.me, 0),
+        partner: battlePerson(partner, 1 + (state.battlePick % 4)),
+        myConfirmed: false,
+        partnerConfirmed: true,
+        ejectedByMe: false,
+        youWereRejected: false,
+        ejectReason: null,
+        matchedUserId: null,
       };
       updateDemo((draft) => {
         draft.battleTries = Math.max(0, draft.battleTries - 1);
+        draft.battlePick += 1;
         draft.activeBattle = battle;
       });
       return { status: 200, data: { ...battleState(), battle } };
     }
-    if (path.endsWith('/resolve') || path.endsWith('/confirm')) {
+    if (path.endsWith('/confirm')) {
       updateDemo((draft) => {
         if (!draft.activeBattle) return;
+        draft.activeBattle = { ...draft.activeBattle, myConfirmed: true };
+      });
+      return { status: 200, data: battleState() };
+    }
+    if (path.endsWith('/prompt')) {
+      const prompts = [
+        'What would you do on your free day if they said yes?',
+        'Where are you in life this year — building, steady, or settled?',
+        'Name one plan you would not cancel.',
+      ];
+      updateDemo((draft) => {
+        if (!draft.activeBattle) return;
+        const current = draft.activeBattle.prompt as { id?: string; text?: string } | undefined;
+        const next = prompts[(draft.battlePick + (current?.text?.length || 0)) % prompts.length];
+        draft.activeBattle = { ...draft.activeBattle, prompt: { id: demoId('prompt'), text: next } };
+      });
+      return { status: 200, data: battleState() };
+    }
+    if (path.endsWith('/eject')) {
+      updateDemo((draft) => {
+        if (!draft.activeBattle) return;
+        draft.activeBattle = {
+          ...draft.activeBattle,
+          status: 'ejected',
+          phase: 'ejected',
+          ejectedByMe: true,
+          ejectReason: text(body.reason) || 'Different life stage',
+        };
+      });
+      const outcome = getDemoState().activeBattle;
+      updateDemo((draft) => {
+        draft.activeBattle = null;
+      });
+      return { status: 200, data: { ...battleState(), outcome, battle: null } };
+    }
+    if (path.endsWith('/resolve')) {
+      updateDemo((draft) => {
+        if (!draft.activeBattle) return;
+        const partner = draft.activeBattle.partner as { id?: string } | undefined;
         draft.activeBattle = {
           ...draft.activeBattle,
           status: 'matched',
           phase: 'matched',
           myConfirmed: true,
-          matchedUserId: state.people[0]?.id || null,
+          matchedUserId: partner?.id || null,
         };
       });
-      return { status: 200, data: { ...battleState(), outcome: getDemoState().activeBattle, battle: null } };
+      const outcome = getDemoState().activeBattle;
+      updateDemo((draft) => {
+        draft.activeBattle = null;
+      });
+      return { status: 200, data: { ...battleState(), outcome, battle: null } };
     }
     return { status: 200, data: battleState() };
   }

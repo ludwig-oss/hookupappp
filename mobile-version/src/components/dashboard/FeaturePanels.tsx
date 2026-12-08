@@ -4,7 +4,6 @@ import * as Location from 'expo-location';
 import { adviceAPI, type AdviceQuestion } from '../../api/advice';
 import { aiGuidesAPI, type AiGuideCharacter } from '../../api/aiGuides';
 import { ConfessionPanel } from './ConfessionPanel';
-import { dateMatchAPI, type DateMatchCatalog } from '../../api/dateMatch';
 import { discoverAPI, type User } from '../../api/discover';
 import { personalSafetyAPI, type ShieldSettings } from '../../api/personalSafety';
 import { settingsAPI, type UserSettings } from '../../api/settings';
@@ -426,75 +425,7 @@ export function SafetyPanel() {
   );
 }
 
-export function DateArenaPanel({ onOpenGuides }: { onOpenGuides: () => void }) {
-  const [catalog, setCatalog] = useState<DateMatchCatalog | null>(null);
-  const [picked, setPicked] = useState<string[]>([]);
-  const [status, setStatus] = useState('');
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    void dateMatchAPI
-      .catalog()
-      .then((data) => {
-        setCatalog(data);
-        setPicked(data.savedLookingFor || []);
-      })
-      .catch((err) => setError(formatAxiosError(err, 'Could not load Date Arena.')));
-  }, []);
-
-  const toggle = (id: string) => {
-    setPicked((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]));
-  };
-
-  const search = async () => {
-    if (picked.length === 0) {
-      setError('Pick what you are looking for.');
-      return;
-    }
-    setLoading(true);
-    setError('');
-    try {
-      await dateMatchAPI.saveLookingFor(picked);
-      const res = await dateMatchAPI.search(picked, 'city');
-      if (res.needUpgrade) setStatus('Free searches are used up. Plus, Gold, or Platinum unlocks more.');
-      else if (res.other) setStatus(`Paired with ${res.other.name}. Check Communications if a chat opens.`);
-      else if (res.searching) setStatus('Matching in the background. You will get a pair at a similar interest level.');
-      else setStatus('Search is in. Stay in the app.');
-    } catch (err) {
-      setError(formatAxiosError(err, 'Could not start a search.'));
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const quota = catalog?.quota;
-
-  return (
-    <StageFrame>
-      <PanelTitle icon="⚔️">Date Arena</PanelTitle>
-      <Hint>
-        {quota?.unlimited
-          ? 'Matching runs quietly in the background. Unlimited searches.'
-          : `Matching runs quietly in the background. ${quota?.remaining ?? 0} of ${quota?.limit ?? 3} free searches left this month.`}
-      </Hint>
-      <NeonButton label="Get a guide" tone="gold" onPress={onOpenGuides} />
-      <View style={styles.chips}>
-        {(catalog?.lookingFor || []).map((option) => {
-          const on = picked.includes(option.id);
-          return (
-            <Pressable key={option.id} onPress={() => toggle(option.id)} style={[styles.chip, on && styles.chipOn]}>
-              <Text style={[styles.chipText, on && styles.chipTextOn]}>{option.label}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
-      {error ? <Notice tone="danger">{error}</Notice> : null}
-      {status ? <Notice>{status}</Notice> : null}
-      <NeonButton label={loading ? 'Searching…' : 'Search my city'} onPress={() => void search()} disabled={loading} />
-    </StageFrame>
-  );
-}
+export { DateArenaPanel } from './DateArenaPanel';
 
 export function SettingsPanel() {
   const [settings, setSettings] = useState<UserSettings | null>(null);

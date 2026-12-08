@@ -24,6 +24,10 @@ const STATS: { key: keyof AiGuideCharacter['ratings']; label: string }[] = [
   { key: 'attraction', label: 'Spark' },
 ];
 
+function coversDesk(guide: { servesAll?: boolean; desk?: string } | null | undefined, desk: string) {
+  return Boolean(guide?.servesAll) || guide?.desk === desk;
+}
+
 function stripRoleplay(text: string) {
   return text.replace(/\*[^*]+\*/g, ' ').replace(/\s+/g, ' ').trim();
 }
@@ -159,15 +163,15 @@ export default function AiGuideStudio({
     return list;
   }, [ranked, guides]);
   const fashionCrew = useMemo(
-    () => guides.filter((g) => g.desk === 'fashion' || g.id === 'elena'),
+    () => guides.filter((g) => coversDesk(g, 'fashion') || g.id === 'elena'),
     [guides]
   );
   const appearanceCrew = useMemo(
-    () => guides.filter((g) => g.desk === 'appearance' || g.id === 'elena'),
+    () => guides.filter((g) => coversDesk(g, 'appearance') || g.id === 'elena'),
     [guides]
   );
   const hairCrew = useMemo(
-    () => guides.filter((g) => g.desk === 'hair' || g.id === 'elena'),
+    () => guides.filter((g) => coversDesk(g, 'hair') || g.id === 'elena'),
     [guides]
   );
 
@@ -182,7 +186,7 @@ export default function AiGuideStudio({
 
       const openTalk = (preferFinance?: boolean) => {
         const g =
-          (preferFinance ? guides.find((x) => x.desk === 'finance') : null) ||
+          (preferFinance ? selected || guides.find((x) => coversDesk(x, 'finance')) : null) ||
           selected ||
           ranked[0] ||
           guides[0] ||
@@ -214,7 +218,7 @@ export default function AiGuideStudio({
         await tryHelp('appearance', () => {
           setShowAppearance(true);
           setSelected((prev) =>
-            prev && (prev.desk === 'hair' || prev.id === 'elena')
+            prev && (coversDesk(prev, 'hair') || prev.id === 'elena')
               ? prev
               : guides.find((g) => g.id === 'kayra-theodore') || hairCrew[0] || prev
           );
@@ -223,7 +227,7 @@ export default function AiGuideStudio({
         await tryHelp(termCue ? 'termact' : 'intimacy', () => {
           setStartOnTermAct(termCue);
           setShowIntimacy(true);
-          setSelected((prev) => guides.find((g) => g.id === 'mei') || prev);
+          setSelected((prev) => prev || guides[0] || null);
         });
       } else {
         // Dating / money / anything else → straight into Character.AI-style chat
@@ -346,7 +350,7 @@ export default function AiGuideStudio({
         {showFashion ? (
           <FashionDesk
             guide={
-              featured.desk === 'fashion' || featured.id === 'elena'
+              coversDesk(featured, 'fashion') || featured.id === 'elena'
                 ? featured
                 : guides.find((g) => g.id === 'elena') || fashionCrew[0] || featured
             }
@@ -359,7 +363,7 @@ export default function AiGuideStudio({
           <AppearanceDesk
             key={startOnHair ? 'hair' : 'face'}
             guide={
-              featured.desk === 'appearance' || featured.desk === 'hair' || featured.id === 'elena'
+              coversDesk(featured, 'appearance') || coversDesk(featured, 'hair') || featured.id === 'elena'
                 ? featured
                 : startOnHair
                   ? hairCrew.find((g) => g.id === 'kayra-theodore') || hairCrew[0] || featured
@@ -388,7 +392,7 @@ export default function AiGuideStudio({
             }
             onOpenAppearance={() =>
               void tryHelp('appearance', () => {
-                setStartOnHair(featured.desk === 'hair');
+                setStartOnHair(!featured.servesAll && featured.desk === 'hair');
                 setShowAppearance(true);
                 setShowFashion(false);
               })
@@ -461,7 +465,7 @@ export default function AiGuideStudio({
                 setShowAppearance(false);
                 setShowIntimacy(false);
                 setSelected((prev) =>
-                  prev && (prev.desk === 'fashion' || prev.id === 'elena')
+                  prev && (coversDesk(prev, 'fashion') || prev.id === 'elena')
                     ? prev
                     : guides.find((g) => g.id === 'elena') || fashionCrew[0] || prev
                 );
@@ -480,7 +484,7 @@ export default function AiGuideStudio({
                 setShowFashion(false);
                 setShowIntimacy(false);
                 setSelected((prev) =>
-                  prev && (prev.desk === 'appearance' || prev.id === 'elena')
+                  prev && (coversDesk(prev, 'appearance') || prev.id === 'elena')
                     ? prev
                     : guides.find((g) => g.id === 'elena') || appearanceCrew[0] || prev
                 );
@@ -489,7 +493,7 @@ export default function AiGuideStudio({
           >
             Face & look
           </button>
-          {(featured?.id === 'mei' || showIntimacy) && (
+          {(featured?.servesAll || featured?.id === 'mei' || featured?.desk === 'intimacy' || showIntimacy) && (
             <button
               type="button"
               className="ai-pill ai-pill-primary"
@@ -505,7 +509,7 @@ export default function AiGuideStudio({
               Bedroom flow
             </button>
           )}
-          {(featured?.id === 'mei' || showIntimacy) && (
+          {(featured?.servesAll || featured?.id === 'mei' || featured?.desk === 'intimacy' || showIntimacy) && (
             <button
               type="button"
               className="ai-pill ai-pill-primary"
@@ -575,7 +579,7 @@ export default function AiGuideStudio({
             <AppearanceDesk
               key={startOnHair ? 'hair' : 'face'}
               guide={
-                featured.desk === 'appearance' || featured.desk === 'hair' || featured.id === 'elena'
+                coversDesk(featured, 'appearance') || coversDesk(featured, 'hair') || featured.id === 'elena'
                   ? featured
                   : startOnHair
                     ? hairCrew.find((g) => g.id === 'kayra-theodore') || hairCrew[0] || featured
@@ -593,7 +597,7 @@ export default function AiGuideStudio({
             />
           ) : showFashion && featured ? (
             <FashionDesk
-              guide={featured.desk === 'fashion' || featured.id === 'elena' ? featured : fashionCrew[0] || featured}
+              guide={coversDesk(featured, 'fashion') || featured.id === 'elena' ? featured : fashionCrew[0] || featured}
               stylists={fashionCrew}
               onPickStylist={(g) => setSelected(g)}
               onClose={() => setShowFashion(false)}
@@ -684,9 +688,9 @@ export default function AiGuideStudio({
                     className="ai-pill ai-pill-primary"
                     onClick={() => {
                       const lead =
-                        (featured?.desk === 'finance' ? featured : null) ||
+                        (featured && (featured.servesAll || featured.desk === 'finance') ? featured : null) ||
                         guides.find((g) => g.id === 'george-clason') ||
-                        guides.find((g) => g.desk === 'finance') ||
+                        guides.find((g) => coversDesk(g, 'finance')) ||
                         featured;
                       if (lead) void pickGuide(lead);
                     }}
@@ -723,13 +727,20 @@ export default function AiGuideStudio({
                     <div>
                       <b>{g.name.toUpperCase()}</b>
                       <em>{g.specialty}</em>
-                      {g.lens === 'feminine' && <span className="ai-lens-tag">Feminine lens</span>}
-                      {g.desk === 'fashion' && <span className="ai-lens-tag ai-lens-fashion">Fashion desk</span>}
-                      {g.desk === 'appearance' && <span className="ai-lens-tag ai-lens-face">Face desk</span>}
-                      {g.desk === 'hair' && <span className="ai-lens-tag ai-lens-hair">Hair desk</span>}
-                      {g.desk === 'relationship' && <span className="ai-lens-tag ai-lens-couple">Couples desk</span>}
-                      {g.desk === 'finance' && <span className="ai-lens-tag ai-lens-text">Finance desk</span>}
-                      {g.desk === 'texting' && <span className="ai-lens-tag ai-lens-text">Texting desk</span>}
+                      {g.lens === 'feminine' && <span className="ai-lens-tag">Woman</span>}
+                      {g.lens === 'masculine' && <span className="ai-lens-tag">Man</span>}
+                      {g.servesAll ? (
+                        <span className="ai-lens-tag ai-lens-fashion">Every desk</span>
+                      ) : (
+                        <>
+                          {g.desk === 'fashion' && <span className="ai-lens-tag ai-lens-fashion">Fashion desk</span>}
+                          {g.desk === 'appearance' && <span className="ai-lens-tag ai-lens-face">Face desk</span>}
+                          {g.desk === 'hair' && <span className="ai-lens-tag ai-lens-hair">Hair desk</span>}
+                          {g.desk === 'relationship' && <span className="ai-lens-tag ai-lens-couple">Couples desk</span>}
+                          {g.desk === 'finance' && <span className="ai-lens-tag ai-lens-text">Finance desk</span>}
+                          {g.desk === 'texting' && <span className="ai-lens-tag ai-lens-text">Texting desk</span>}
+                        </>
+                      )}
                     </div>
                     <img src={g.portrait} alt="" />
                   </div>
@@ -756,12 +767,12 @@ export default function AiGuideStudio({
               <button type="button" className="ai-pill ai-pill-ghost" onClick={() => void tryHelp('appearance', () => setShowAppearance(true))}>
                 Face & look
               </button>
-              {featured.id === 'mei' && (
+              {(featured.servesAll || featured.id === 'mei' || featured.desk === 'intimacy') && (
                 <button type="button" className="ai-pill ai-pill-ghost" onClick={() => void tryHelp('intimacy', () => { setStartOnTermAct(false); setShowIntimacy(true); })}>
                   Bedroom flow
                 </button>
               )}
-              {featured.id === 'mei' && (
+              {(featured.servesAll || featured.id === 'mei' || featured.desk === 'intimacy') && (
                 <button type="button" className="ai-pill ai-pill-ghost" onClick={() => void tryHelp('termact', () => { setStartOnTermAct(true); setShowIntimacy(true); })}>
                   TermAct
                 </button>

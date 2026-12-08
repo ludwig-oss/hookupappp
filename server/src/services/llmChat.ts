@@ -112,12 +112,15 @@ export function buildPersonaSystemPrompt(params: {
   mindset?: string;
   catchphrases?: string[];
   desk?: string;
+  servesAll?: boolean;
   expertise?: string[];
   extra?: string;
 }): string {
   const catches = (params.catchphrases || []).slice(0, 3).join('; ') || 'none — invent fresh phrasing';
-  const lane = domainLaneForDesk(params.desk, params.specialty);
-  const financeBlock = params.desk === 'finance' ? `\n${FINANCE_REALIST_MANDATE}\n` : '';
+  const lane = params.servesAll
+    ? 'dating, texting, outfits, shoes, hair, face, intimacy, couples, and money'
+    : domainLaneForDesk(params.desk, params.specialty);
+  const financeBlock = params.desk === 'finance' || params.servesAll ? `\n${FINANCE_REALIST_MANDATE}\n` : '';
   const expertise =
     params.expertise?.length ? `Home-base keywords: ${params.expertise.slice(0, 12).join(', ')}.` : '';
   return `${UNIFIED_INTEL_CORE}

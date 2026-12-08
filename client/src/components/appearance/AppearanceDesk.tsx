@@ -158,7 +158,7 @@ export default function AppearanceDesk({
   const { user } = useContext(AuthContext);
   const first = guide.name.split(' ')[0];
   const opener =
-    guide.desk === 'hair' && guide.charStyle?.catchphrases?.[0]
+    (initialTab === 'hair' || (guide.desk === 'hair' && !guide.servesAll)) && guide.charStyle?.catchphrases?.[0]
       ? `${guide.charStyle.catchphrases[0]} Describe the cut — length, texture, part — or upload a reference. I sculpt it on your frontal.`
       : guide.charStyle?.catchphrases?.[0]
         ? `${guide.charStyle.catchphrases[0]}. Three photos: face the camera, then left, then right. Daylight. I will read skin and bone, then pick a full look. You tell me if you like it.`

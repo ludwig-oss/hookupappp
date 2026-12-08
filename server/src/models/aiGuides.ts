@@ -76,6 +76,7 @@ export async function chatWithGuide(params: {
         mindset: guide.charStyle?.mindset,
         catchphrases: guide.charStyle?.catchphrases,
         desk: guide.desk,
+        servesAll: guide.servesAll,
         expertise: guide.expertise,
         extra: [
           `Tagline energy: ${guide.tagline}.`,

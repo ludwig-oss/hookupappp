@@ -115,24 +115,7 @@ async function writePrefs(list: ConfessionGuidePrefs[]): Promise<void> {
 export { SEEKER_SAFETY_AGREEMENT, GUIDE_NDA_AGREEMENT, AI_SEEKER_TERMS };
 
 /** AI helpers offered first — dating specialists + private-support guides. */
-export const CONFESSION_AI_GUIDE_IDS = [
-  'kevin-samuels',
-  'myron-gaines',
-  'corey-wayne',
-  'matthew-hussey',
-  'rollo-tomassi',
-  'esther-perel',
-  'john-gottman',
-  'jillian-turecki',
-  'priya',
-  'amara',
-  'marcus',
-  'diego',
-  'sofia',
-  'elena',
-  'kenji',
-  'mei',
-] as const;
+export const CONFESSION_AI_GUIDE_IDS = ['amara', 'kenji'] as const;
 
 export function listConfessionAiGuides() {
   return CONFESSION_AI_GUIDE_IDS.map((id) => {
@@ -666,11 +649,13 @@ async function craftAiConfessionReply(session: ConfessionSession, seekerText: st
   const history = (session.messages || []).slice(-12);
   const priorGuide = history.filter((m) => m.fromRole === 'guide').map((m) => m.content);
   const turn = history.filter((m) => m.fromRole === 'seeker').length;
+  const fullService = Boolean(ai?.servesAll);
   const datingDesk =
-    ai?.desk === 'dating' ||
-    /kevin|myron|corey|matthew|rollo|casey|stephan|david|ramil|derrick|ams|nick|benjamin|blaine|hussey|tomassi|samuels|gaines|wayne|dating|high.?value|market reality/i.test(
-      `${ai?.id || ''} ${specialty} ${ai?.name || ''}`
-    );
+    !fullService &&
+    (ai?.desk === 'dating' ||
+      /kevin|myron|corey|matthew|rollo|casey|stephan|david|ramil|derrick|ams|nick|benjamin|blaine|hussey|tomassi|samuels|gaines|wayne|dating|high.?value|market reality/i.test(
+        `${ai?.id || ''} ${specialty} ${ai?.name || ''}`
+      ));
 
   const avoidRepeat = (candidate: string): string => {
     const compact = candidate.replace(/\s+/g, ' ').trim().toLowerCase();
@@ -765,7 +750,7 @@ async function craftAiConfessionReply(session: ConfessionSession, seekerText: st
 ${CHARACTER_AI_ENGINE_RULES}
 
 You speak as ${ai?.name || first} in an anonymous dating-app confession booth — a living character, not an assistant.
-Home-base flavor: ${domainLaneForDesk(ai?.desk, specialty)}.
+Home-base flavor: ${fullService ? 'dating, texting, outfits, shoes, hair, face, intimacy, couples, and money' : domainLaneForDesk(ai?.desk, specialty)}.
 Specialty: ${specialty}.
 Personality: ${personality}.
 Thinking: ${thinking}.

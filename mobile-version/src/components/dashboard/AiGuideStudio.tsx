@@ -34,6 +34,7 @@ function greetingFor(guide: AiGuideCharacter) {
 }
 
 function deskLabel(guide: AiGuideCharacter) {
+  if (guide.servesAll) return 'Every desk';
   if (guide.desk === 'fashion') return 'Fashion desk';
   if (guide.desk === 'appearance') return 'Face desk';
   if (guide.desk === 'hair') return 'Hair desk';
@@ -173,13 +174,8 @@ export function AiGuideStudio({
     setBusy(true);
     setError('');
     try {
-      const result = await aiGuidesAPI.interpret(q);
-      const moneyCue = /\b(money|debt|budget|income|business|saas|hustle|broke|spend)\b/i.test(q);
-      const guide =
-        ((moneyCue || result.guess?.id === 'cash-flow-execution') && guides.find((item) => item.desk === 'finance')) ||
-        selected ||
-        guides[0] ||
-        null;
+      await aiGuidesAPI.interpret(q);
+      const guide = selected || guides[0] || null;
       if (!guide) {
         setError('Pick a coach and talk.');
         return;

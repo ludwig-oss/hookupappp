@@ -115,7 +115,7 @@ export default function TextingHelpWheel({
 
   const textingCrew = useMemo(() => {
     const core = new Set(['diego', 'sofia', 'amara', 'marcus', 'kenji', 'priya']);
-    return aiGuides.filter((g) => g.desk === 'texting' || core.has(g.id));
+    return aiGuides.filter((g) => g.servesAll || g.desk === 'texting' || core.has(g.id));
   }, [aiGuides]);
 
   const loadGuides = async (sess: TextingHelpSession, nextOffset = 0) => {
@@ -130,14 +130,14 @@ export default function TextingHelpWheel({
     guideHelpAPI.status().then(setHelpStatus).catch(() => {});
     aiGuidesAPI.list().then((r) => {
       const core = new Set(['diego', 'sofia', 'amara', 'marcus', 'kenji', 'priya']);
-      const crew = r.guides.filter((g) => g.desk === 'texting' || core.has(g.id));
+      const crew = r.guides.filter((g) => g.servesAll || g.desk === 'texting' || core.has(g.id));
       setAiGuides(r.guides);
       setAiGuideId((prev) => prev || crew.find((g) => g.id === 'diego')?.id || crew[0]?.id || '');
     }).catch(() => {});
     aiGuidesAPI.me().then((r) => {
       if (!r.guide?.id) return;
       const core = new Set(['diego', 'sofia', 'amara', 'marcus', 'kenji', 'priya']);
-      if (r.guide.desk === 'texting' || core.has(r.guide.id)) setAiGuideId(r.guide.id);
+      if (r.guide.servesAll || r.guide.desk === 'texting' || core.has(r.guide.id)) setAiGuideId(r.guide.id);
     }).catch(() => {});
   }, []);
 

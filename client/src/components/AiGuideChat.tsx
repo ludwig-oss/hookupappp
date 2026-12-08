@@ -156,12 +156,12 @@ export default function AiGuideChat({
           <em>{guide.specialty}</em>
         </div>
         <div className="ai-chat-modes">
-          {(guide.desk === 'fashion' || guide.id === 'elena') && onOpenFashion && (
+          {(guide.servesAll || guide.desk === 'fashion' || guide.id === 'elena') && onOpenFashion && (
             <button type="button" onClick={onOpenFashion}>
               Outfits
             </button>
           )}
-          {(guide.desk === 'appearance' || guide.desk === 'hair' || guide.id === 'elena') && onOpenAppearance && (
+          {(guide.servesAll || guide.desk === 'appearance' || guide.desk === 'hair' || guide.id === 'elena') && onOpenAppearance && (
             <button type="button" onClick={onOpenAppearance}>
               Face
             </button>

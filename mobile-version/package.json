@@ -36,9 +36,9 @@
     "typescript": "~6.0.3"
   },
   "scripts": {
-    "start": "expo start --port 5173",
-    "android": "expo start --android",
-    "ios": "expo start --ios",
+    "start": "expo start --go --lan --port 8082",
+    "android": "expo start --go --android",
+    "ios": "expo start --go",
     "web": "expo start --web --port 5173",
     "typecheck": "tsc --noEmit"
   },

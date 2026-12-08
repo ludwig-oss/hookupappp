@@ -40,6 +40,9 @@ export interface AiGuideCharacter {
   lens?: AiGuideLens;
   /** Specialty desk — fashion stylists power Outfit help. */
   desk?: AiGuideDesk;
+  /** Every specialist desk. The public roster is one woman and one man. */
+  servesAll?: boolean;
+  desks?: AiGuideDesk[];
   /** Character.AI-style cognitive / dialogue engine for this guide. */
   charStyle?: {
     actionCue: string;
@@ -65,183 +68,151 @@ export interface AiLesson {
   reply?: string;
 }
 
-/** Couples counselors supersede same-id entries from dating/feminine packs. */
-const MOVED_TO_RELATIONSHIP = new Set([
-  'john-gottman',
-  'esther-perel',
-  'jillian-turecki',
-  'nicole-lepera',
-]);
+const ALL_DESKS: AiGuideDesk[] = [
+  'fashion',
+  'appearance',
+  'hair',
+  'intimacy',
+  'dating',
+  'texting',
+  'relationship',
+  'finance',
+];
+
+const PACKS: AiGuideCharacter[][] = [
+  DATING_COACH_GUIDES,
+  FEMININE_DATING_COACH_GUIDES,
+  FASHION_STYLE_GUIDES,
+  FOOTWEAR_STYLE_GUIDES,
+  APPEARANCE_FACE_GUIDES,
+  HAIR_STYLE_GUIDES,
+  TEXTING_COACH_GUIDES,
+  RELATIONSHIP_COUNSELOR_GUIDES,
+  FINANCE_LITERACY_GUIDES,
+  FINANCE_REALIST_GUIDES,
+];
+
+/** Voices of the retired specialists, so an old saved id still opens the matching guide. */
+const RETIRED_VOICE: Record<string, AiVoiceHint> = {
+  sofia: 'female',
+  priya: 'female',
+  elena: 'female',
+  mei: 'female',
+  marcus: 'male',
+  diego: 'male',
+};
+
+const SHARED_CATEGORIES = (() => {
+  const ids = new Set<string>([
+    'self-worth',
+    'rejection',
+    'confidence-dating',
+    'boundaries',
+    'dating-apps',
+    'first-date',
+    'asking-out',
+    'quality-time',
+    'flirting',
+    'body-language-dating',
+    'conversation-dating',
+    'red-flags',
+    'exclusivity',
+    'expectations',
+    'moving-on',
+    'emotional-intimacy',
+    'getting-back',
+    'trust',
+    'couples-relationship',
+    'style-fashion',
+    'texting',
+    'communication',
+    'bedroom',
+    'keeping-spark',
+    'financial-literacy',
+  ]);
+  for (const pack of PACKS) {
+    for (const guide of pack) {
+      for (const id of guide.categoryIds) ids.add(id);
+    }
+  }
+  return [...ids];
+})();
+
+const SHARED_EXPERTISE = [
+  'dating',
+  'texting',
+  'flirting',
+  'boundaries',
+  'red flags',
+  'fashion',
+  'footwear',
+  'hair',
+  'face and skin',
+  'intimacy',
+  'couples',
+  'attachment',
+  'money',
+  'debt',
+  'investing',
+  'business',
+];
+
+function bareGuideId(id: string) {
+  return id.replace(/^ai-/, '').trim();
+}
+
+function retiredHint(id: string): AiVoiceHint | null {
+  if (RETIRED_VOICE[id]) return RETIRED_VOICE[id];
+  for (const pack of PACKS) {
+    const hit = pack.find((guide) => guide.id === id);
+    if (hit) return hit.voice.hint;
+  }
+  return null;
+}
 
 export const AI_GUIDES: AiGuideCharacter[] = [
   {
     id: 'amara',
     name: 'Amara Cole',
-    specialty: 'Self-worth & friendzone',
-    tagline: 'You are not a backup plan.',
-    personality: 'Warm, slow, and honest. She names the pattern without shaming you.',
-    thinking: 'Starts with how you treat yourself, then the other person.',
+    specialty: 'Dating, style, intimacy, couples & money',
+    tagline: 'Every desk. I stay with you on all of them.',
+    personality: 'Warm and direct. She covers dates, texts, clothes, hair, face, the bedroom, couples, and money without handing you off.',
+    thinking: 'Names the real problem, then one next move — whatever desk it lives on.',
     portrait: '/ai-guides/amara.png',
-    voice: { hint: 'female', pitch: 1.05, rate: 0.92 },
-    ratings: { directness: 7, warmth: 10, datingIq: 8, texting: 6, style: 5, boundaries: 9, healing: 8, attraction: 6 },
-    expertise: ['low self-esteem', 'friendzone', 'hyper-independence', 'fear of rejection'],
-    categoryIds: ['self-worth', 'rejection', 'confidence-dating', 'boundaries'],
+    voice: { hint: 'female', pitch: 1.05, rate: 0.94 },
+    ratings: { directness: 8, warmth: 9, datingIq: 9, texting: 9, style: 9, boundaries: 9, healing: 9, attraction: 8 },
+    expertise: SHARED_EXPERTISE,
+    categoryIds: SHARED_CATEGORIES,
     lens: 'feminine',
+    servesAll: true,
+    desks: ALL_DESKS,
     charStyle: {
-      actionCue: '*Softens her eyes, then names the pattern without flinching.*',
-      catchphrases: ['You are not a backup plan', 'Start with how you treat yourself'],
-      mindset: 'Warm honesty. Self-worth first, then the other person.',
+      actionCue: '*Settles in and takes the whole problem, not one slice of it.*',
+      catchphrases: ['Every desk', 'One next move', 'I stay with you'],
+      mindset: 'One woman for the whole life: dating, texting, style, hair, face, intimacy, couples, and money.',
     },
   },
   {
     id: 'kenji',
     name: 'Kenji Sato',
-    specialty: 'Apps & getting dates',
-    tagline: 'Stop swiping. Start choosing.',
-    personality: 'Calm strategist. Short plans, no hype.',
-    thinking: 'Cuts noise first: time, money, options. Then one next move.',
+    specialty: 'Dating, style, intimacy, couples & money',
+    tagline: 'Same desks. Straight answers.',
+    personality: 'Calm and blunt. He runs dates, texts, clothes, hair, face, the bedroom, couples, and money himself.',
+    thinking: 'Cuts noise first, then one concrete move on the desk that actually matters.',
     portrait: '/ai-guides/kenji.png',
     voice: { hint: 'male', pitch: 0.92, rate: 0.95 },
-    ratings: { directness: 8, warmth: 5, datingIq: 10, texting: 7, style: 6, boundaries: 7, healing: 4, attraction: 6 },
-    expertise: ['dating apps', 'choice overload', 'getting dates', 'money on dates'],
-    categoryIds: ['dating-apps', 'first-date', 'asking-out', 'quality-time'],
+    ratings: { directness: 9, warmth: 7, datingIq: 9, texting: 9, style: 8, boundaries: 9, healing: 7, attraction: 8 },
+    expertise: SHARED_EXPERTISE,
+    categoryIds: SHARED_CATEGORIES,
     lens: 'masculine',
+    servesAll: true,
+    desks: ALL_DESKS,
     charStyle: {
-      actionCue: '*Sets his phone face-down and looks at you.*',
-      catchphrases: ['One next move', 'Cut the noise', 'Dates live off the screen'],
-      mindset: 'Strategy over hype. Cap options, book a real meet.',
+      actionCue: '*Sets the phone down and looks at the whole picture.*',
+      catchphrases: ['One next move', 'Cut the noise', 'Same desks'],
+      mindset: 'One man for the whole life: dating, texting, style, hair, face, intimacy, couples, and money.',
     },
   },
-  {
-    id: 'sofia',
-    name: 'Sofia Reyes',
-    specialty: 'Flirting & spark',
-    tagline: 'Interest is a signal, not a speech.',
-    personality: 'Playful and direct. She makes flirting feel simple.',
-    thinking: 'Body, timing, one clear cue. Then stop talking.',
-    portrait: '/ai-guides/sofia.png',
-    voice: { hint: 'female', pitch: 1.12, rate: 1.04 },
-    ratings: { directness: 8, warmth: 8, datingIq: 7, texting: 8, style: 7, boundaries: 6, healing: 4, attraction: 10 },
-    expertise: ['flirting', 'attraction', 'awkward dates', 'hard to get'],
-    categoryIds: ['flirting', 'body-language-dating', 'conversation-dating', 'asking-out'],
-    lens: 'feminine',
-    charStyle: {
-      actionCue: '*Smirks, then keeps it short on purpose.*',
-      catchphrases: ['One clear cue', 'Stop talking', 'Interest is a signal'],
-      mindset: 'Playful, direct spark. Less essay, more timing.',
-    },
-  },
-  {
-    id: 'marcus',
-    name: 'Marcus Hale',
-    specialty: 'Red flags & situationships',
-    tagline: 'If it is confusing, it is a no.',
-    personality: 'No-BS. He will not let you romanticize mixed signals.',
-    thinking: 'Names mixed signals early. Still greets like a person before the hard truth.',
-    portrait: '/ai-guides/marcus.png',
-    voice: { hint: 'male', pitch: 0.85, rate: 0.97 },
-    ratings: { directness: 10, warmth: 4, datingIq: 9, texting: 5, style: 4, boundaries: 10, healing: 6, attraction: 5 },
-    expertise: ['red flags', 'wrong partner', 'situationships', 'misaligned intentions'],
-    categoryIds: ['red-flags', 'exclusivity', 'expectations', 'boundaries'],
-    lens: 'masculine',
-    charStyle: {
-      actionCue: '*Shakes his head once — no soft landing.*',
-      catchphrases: ['If it is confusing, it is a no', 'Mixed signals cost'],
-      mindset: 'No romanticizing red flags. Exit when confused. Talk like a real person first.',
-    },
-  },
-  {
-    id: 'priya',
-    name: 'Priya Nair',
-    specialty: 'Healing & attachment',
-    tagline: 'Ready beats rushing.',
-    personality: 'Gentle, precise, never fluffy. She slows you down on purpose.',
-    thinking: 'Finds the old wound, then one safe experiment with a new person.',
-    portrait: '/ai-guides/priya.png',
-    voice: { hint: 'female', pitch: 1.0, rate: 0.9 },
-    ratings: { directness: 6, warmth: 9, datingIq: 7, texting: 5, style: 4, boundaries: 8, healing: 10, attraction: 4 },
-    expertise: ['past relationships', 'attachment', 'fear of vulnerability', 'readiness'],
-    categoryIds: ['moving-on', 'emotional-intimacy', 'getting-back', 'trust', 'couples-relationship'],
-    lens: 'feminine',
-    desk: 'relationship',
-    charStyle: {
-      actionCue: '*Slows her breath, then meets your eyes.*',
-      catchphrases: ['Ready beats rushing', 'One safe experiment', 'Old wound first'],
-      mindset: 'Gentle precision. Heal the attachment pattern before the next chase.',
-    },
-  },
-  {
-    id: 'elena',
-    name: 'Elena Volkov',
-    specialty: 'Style, face & first impression',
-    tagline: 'Look like you already belong.',
-    personality: 'Crisp and visual. She reads skin and bone, then clothes and hair.',
-    thinking: 'Three photos, then fit, hair, one signature. Not a shopping list.',
-    portrait: '/ai-guides/elena.png',
-    voice: { hint: 'female', pitch: 0.98, rate: 0.96 },
-    ratings: { directness: 7, warmth: 5, datingIq: 6, texting: 4, style: 10, boundaries: 6, healing: 3, attraction: 8 },
-    expertise: ['fashion', 'appearances', 'skin', 'hair', 'first dates', 'presence'],
-    categoryIds: ['style-fashion', 'first-date', 'body-language-dating', 'confidence-dating'],
-    lens: 'feminine',
-    desk: 'fashion',
-    charStyle: {
-      actionCue: '*Studies your silhouette like a fitting room mirror.*',
-      catchphrases: ['Look like you belong', 'One signature', 'Fit first'],
-      mindset: 'Visual presence. Clothes and face as confidence, not a costume.',
-    },
-  },
-  {
-    id: 'diego',
-    name: 'Diego Alvarez',
-    specialty: 'Texting & nerves',
-    tagline: 'Send it. Then live your life.',
-    personality: 'Friendly coach. He kills overthinking with a timer.',
-    thinking: 'One message, one ask, one pause. No essays.',
-    portrait: '/ai-guides/diego.png',
-    voice: { hint: 'male', pitch: 0.95, rate: 1.02 },
-    ratings: { directness: 7, warmth: 8, datingIq: 7, texting: 10, style: 5, boundaries: 6, healing: 5, attraction: 7 },
-    expertise: ['texting anxiety', 'ghosting', 'dry replies', 'moving to a date'],
-    categoryIds: ['texting', 'communication', 'asking-out', 'first-date', 'conversation-dating'],
-    lens: 'masculine',
-    desk: 'texting',
-    charStyle: {
-      actionCue: '*Glances at an imaginary timer, then grins.*',
-      catchphrases: ['Send it', 'One ask', 'No essays', 'Then live your life'],
-      mindset: 'Kill overthinking. One clear message, then put the phone down.',
-    },
-  },
-  {
-    id: 'mei',
-    name: 'Mei Lin',
-    specialty: 'Intimacy, pace & the bedroom',
-    tagline: 'Wanting it and being ready are different.',
-    personality: 'Quietly direct. She talks about sex, pace, and no without awkwardness.',
-    thinking: 'Consent first. Then a shape you can hold, TermAct if you want a paced loop, and how not to rush the ending.',
-    portrait: '/ai-guides/mei.png',
-    voice: { hint: 'female', pitch: 1.02, rate: 0.93 },
-    ratings: { directness: 8, warmth: 7, datingIq: 6, texting: 5, style: 6, boundaries: 9, healing: 7, attraction: 7 },
-    expertise: ['sex', 'sexual incompatibility', 'pressure', 'saying no', 'lasting longer', 'positions', 'foreplay', 'termact'],
-    categoryIds: ['bedroom', 'emotional-intimacy', 'boundaries', 'keeping-spark'],
-    lens: 'feminine',
-    charStyle: {
-      actionCue: '*Settles in, voice quiet and sure — no awkward laugh.*',
-      catchphrases: ['Consent first', 'Pace matters', 'Wanting and ready are different'],
-      mindset: 'Direct about sex and pace without shame. Clear boundaries, warm delivery.',
-    },
-  },
-  ...DATING_COACH_GUIDES.filter((g) => !MOVED_TO_RELATIONSHIP.has(g.id)).map((g) => ({
-    ...g,
-    lens: g.lens || ('masculine' as const),
-  })),
-  ...FEMININE_DATING_COACH_GUIDES.filter((g) => !MOVED_TO_RELATIONSHIP.has(g.id)),
-  ...FASHION_STYLE_GUIDES,
-  ...FOOTWEAR_STYLE_GUIDES,
-  ...APPEARANCE_FACE_GUIDES,
-  ...HAIR_STYLE_GUIDES,
-  ...TEXTING_COACH_GUIDES,
-  ...RELATIONSHIP_COUNSELOR_GUIDES,
-  ...FINANCE_LITERACY_GUIDES,
-  ...FINANCE_REALIST_GUIDES,
 ];
 
 export const AI_LESSONS: AiLesson[] = [
@@ -1235,7 +1206,12 @@ export function interpretQuery(query: string): { topic: AiLesson; score: number 
 }
 
 export function getGuide(id: string) {
-  return AI_GUIDES.find((g) => g.id === id) || null;
+  const bare = bareGuideId(id);
+  const direct = AI_GUIDES.find((g) => g.id === bare);
+  if (direct) return direct;
+  const hint = retiredHint(bare);
+  if (!hint) return null;
+  return AI_GUIDES.find((g) => g.voice.hint === hint) || null;
 }
 
 export function getLesson(id: string) {
@@ -1258,86 +1234,46 @@ export function resolveLessonForGuide(lesson: AiLesson, guideId: string): AiLess
   };
 }
 
+function uniqueGuides(list: Array<AiGuideCharacter | null | undefined>) {
+  const seen = new Set<string>();
+  const out: AiGuideCharacter[] = [];
+  for (const guide of list) {
+    if (!guide || seen.has(guide.id)) continue;
+    seen.add(guide.id);
+    out.push(guide);
+  }
+  return out;
+}
+
 export function guidesForLesson(lesson: AiLesson) {
-  const preferred = lesson.bestGuideIds.map((id) => getGuide(id)).filter(Boolean) as AiGuideCharacter[];
-  const rest = AI_GUIDES.filter((g) => !lesson.bestGuideIds.includes(g.id));
-  if (lesson.id === 'feminine-lens') {
-    const fem = rest.filter((g) => g.lens === 'feminine' || g.voice.hint === 'female');
-    const other = rest.filter((g) => !(g.lens === 'feminine' || g.voice.hint === 'female'));
-    return [...preferred, ...fem, ...other];
-  }
-  if (lesson.id === 'fashion') {
-    const fashion = rest.filter((g) => g.desk === 'fashion');
-    const other = rest.filter((g) => g.desk !== 'fashion');
-    return [...preferred, ...fashion, ...other];
-  }
-  if (lesson.id === 'appearance') {
-    const face = rest.filter((g) => g.desk === 'appearance');
-    const other = rest.filter((g) => g.desk !== 'appearance');
-    return [...preferred, ...face, ...other];
-  }
-  if (lesson.id === 'hair') {
-    const hair = rest.filter((g) => g.desk === 'hair');
-    const other = rest.filter((g) => g.desk !== 'hair');
-    return [...preferred, ...hair, ...other];
-  }
-  if (
-    lesson.id === 'couples-counseling' ||
-    lesson.id === 'attachment' ||
-    lesson.categoryIds.includes('couples-relationship')
-  ) {
-    const rel = rest.filter((g) => g.desk === 'relationship');
-    const other = rest.filter((g) => g.desk !== 'relationship');
-    return [...preferred, ...rel, ...other];
-  }
-  if (
-    lesson.id === 'financial-literacy' ||
-    lesson.id === 'cash-flow-execution' ||
-    lesson.categoryIds.includes('financial-literacy')
-  ) {
-    const realistIds = new Set(FINANCE_REALIST_GUIDES.map((g) => g.id));
-    const fin = rest.filter((g) => g.desk === 'finance');
-    if (lesson.id === 'cash-flow-execution') {
-      const realists = fin.filter((g) => realistIds.has(g.id));
-      const literacy = fin.filter((g) => !realistIds.has(g.id));
-      const other = rest.filter((g) => g.desk !== 'finance');
-      return [...preferred, ...realists, ...literacy, ...other];
-    }
-    const other = rest.filter((g) => g.desk !== 'finance');
-    return [...preferred, ...fin, ...other];
-  }
-  if (
-    lesson.categoryIds.includes('texting') ||
-    ['ghosted', 'overthinking-texts', 'text-to-date', 'low-effort-openers'].includes(lesson.id)
-  ) {
-    const texting = rest.filter((g) => g.desk === 'texting');
-    const other = rest.filter((g) => g.desk !== 'texting');
-    return [...preferred, ...texting, ...other];
-  }
-  return [...preferred, ...rest];
+  const preferred = lesson.bestGuideIds.map((id) => getGuide(id));
+  const womanFirst = lesson.id === 'feminine-lens';
+  const ordered = womanFirst
+    ? [...AI_GUIDES.filter((g) => g.voice.hint === 'female'), ...AI_GUIDES.filter((g) => g.voice.hint !== 'female')]
+    : AI_GUIDES;
+  return uniqueGuides([...preferred, ...ordered]);
 }
 
 export function fashionGuides(): AiGuideCharacter[] {
-  return AI_GUIDES.filter((g) => g.desk === 'fashion' || g.id === 'elena');
+  return AI_GUIDES;
 }
 
 export function appearanceGuides(): AiGuideCharacter[] {
-  return AI_GUIDES.filter((g) => g.desk === 'appearance' || g.id === 'elena');
+  return AI_GUIDES;
 }
 
 export function hairGuides(): AiGuideCharacter[] {
-  return AI_GUIDES.filter((g) => g.desk === 'hair' || g.id === 'elena');
+  return AI_GUIDES;
 }
 
 export function relationshipGuides(): AiGuideCharacter[] {
-  return AI_GUIDES.filter((g) => g.desk === 'relationship' || g.id === 'priya');
+  return AI_GUIDES;
 }
 
 export function financeGuides(): AiGuideCharacter[] {
-  return AI_GUIDES.filter((g) => g.desk === 'finance' || g.id === 'kenji');
+  return AI_GUIDES;
 }
 
 export function textingGuides(): AiGuideCharacter[] {
-  const core = ['diego', 'sofia', 'amara', 'marcus', 'kenji', 'priya'];
-  return AI_GUIDES.filter((g) => g.desk === 'texting' || core.includes(g.id));
+  return AI_GUIDES;
 }

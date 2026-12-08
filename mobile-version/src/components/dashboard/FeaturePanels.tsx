@@ -148,7 +148,7 @@ export function CompatibilityPanel({
         accessibilityLabel="Open AI guides"
       >
         <Text style={styles.goldTitle}>AI Crew — pick your guide</Text>
-        <Text style={styles.goldBody}>Choose one to coach texting, dates, and how you show up. Tap to open the crew.</Text>
+        <Text style={styles.goldBody}>Amara or Kenji. Either one covers dating, texting, style, hair, face, intimacy, couples, and money.</Text>
       </Pressable>
       {loading ? <ActivityIndicator color={shell.cyan} /> : null}
       {error ? <Notice tone="danger">{error}</Notice> : null}

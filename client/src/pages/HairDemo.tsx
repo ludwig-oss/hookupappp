@@ -31,7 +31,7 @@ export default function HairDemo() {
         axios.defaults.headers.common.Authorization = `Bearer ${token}`;
         setWho(user.name || user.username || 'Demo user');
         const listed = await aiGuidesAPI.list();
-        const hair = (listed.guides || []).filter((g) => g.desk === 'hair' || g.id === 'elena');
+        const hair = (listed.guides || []).filter((g) => g.servesAll || g.desk === 'hair' || g.id === 'elena');
         if (!hair.length) throw new Error('catalog');
         setCrew(hair);
         setGuide(hair.find((g) => g.id === 'kayra-theodore') || hair[0]);

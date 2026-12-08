@@ -29,6 +29,7 @@ export interface AiGuideCharacter {
   categoryIds: string[];
   lens?: 'feminine' | 'masculine' | 'neutral';
   desk?: 'fashion' | 'appearance' | 'intimacy' | 'dating' | 'texting' | 'hair' | 'relationship' | 'finance';
+  servesAll?: boolean;
   charStyle?: {
     actionCue: string;
     catchphrases: string[];

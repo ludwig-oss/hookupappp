@@ -28,6 +28,7 @@ import { ScoutPanel } from '../components/dashboard/ScoutPanel';
 import { AiGuideStudio, guidePortraitUri } from '../components/dashboard/AiGuideStudio';
 import { shell } from '../components/dashboard/chrome';
 import { RELATIONSHIP_LOCKED, tabForWidget, tabHomeWidget, type MainTab, type WidgetId } from '../components/dashboard/types';
+import { isDemoMode } from '../demo/mode';
 
 const DOCK: Array<{ id: MainTab; icon: string; label: string }> = [
   { id: 'Connections', icon: '👥', label: 'Connection' },
@@ -45,7 +46,7 @@ const SIDE: Record<MainTab, SideEntry[]> = {
   Connections: [
     { kind: 'label', text: 'Meet' },
     { kind: 'item', id: 'scout', icon: '🔭', label: 'Scout' },
-    { kind: 'item', id: 'datematch', icon: '⚔️', label: 'Date Arena' },
+    { kind: 'item', id: 'datematch', icon: '📅', label: 'Weekly date' },
     { kind: 'item', id: 'events', icon: '📅', label: 'Events' },
     { kind: 'label', text: 'International' },
     { kind: 'item', id: 'activity', icon: '🌍', label: 'Search a city' },
@@ -71,7 +72,7 @@ export function DashboardScreen() {
   const insets = useSafeAreaInsets();
   const { user, logout } = useAuth();
   const [activeTab, setActiveTab] = useState<MainTab>('Connections');
-  const [openWidget, setOpenWidget] = useState<WidgetId | null>('connections');
+  const [openWidget, setOpenWidget] = useState<WidgetId | null>(isDemoMode() ? 'datematch' : 'connections');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [returnTo, setReturnTo] = useState<'help' | null>(null);
   const [inRelationship, setInRelationship] = useState(false);

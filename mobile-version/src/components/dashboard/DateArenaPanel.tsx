@@ -240,7 +240,7 @@ export function DateArenaPanel({ onOpenGuides }: { onOpenGuides: () => void }) {
 
   return (
     <StageFrame>
-      <PanelTitle icon="⚔️">Date Arena</PanelTitle>
+      <PanelTitle icon="📅">Weekly date</PanelTitle>
       <Hint>
         {`Each week the app sets one date on your free day. You meet them on an intro call first. The date stays locked only after you are both ready. It repeats the next week until you choose the one. Missing the date without emergency proof costs €${fine}.`}
       </Hint>

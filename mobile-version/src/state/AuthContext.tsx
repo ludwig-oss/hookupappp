@@ -18,6 +18,8 @@ import {
   writeAuthUser,
 } from '../session/authStorage';
 import { isDemoMode } from '../demo/mode';
+import { DEMO_TOKEN } from '../demo/seed';
+import { accountAsSession, findDemoAccount, getDemoState } from '../demo/store';
 import { isPlainObject, normalizeUserId, userForStorage } from '../session/userStorage';
 
 export type SessionUser = {
@@ -86,6 +88,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     void (async () => {
       if (isDemoMode()) {
+        const account = findDemoAccount('alex') || getDemoState().me;
+        getDemoState().me = account;
+        const session = toSessionUser(accountAsSession(account));
+        if (session) {
+          persistAuth(session, DEMO_TOKEN, false);
+          axios.defaults.headers.common.Authorization = `Bearer ${DEMO_TOKEN}`;
+          setUser(session);
+        }
         finish();
         return;
       }

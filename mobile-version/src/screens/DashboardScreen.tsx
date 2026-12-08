@@ -71,8 +71,8 @@ const SIDE: Record<MainTab, SideEntry[]> = {
 export function DashboardScreen() {
   const insets = useSafeAreaInsets();
   const { user, logout } = useAuth();
-  const [activeTab, setActiveTab] = useState<MainTab>('Connections');
-  const [openWidget, setOpenWidget] = useState<WidgetId | null>(isDemoMode() ? 'datematch' : 'connections');
+  const [activeTab, setActiveTab] = useState<MainTab>(isDemoMode() ? 'Communications' : 'Connections');
+  const [openWidget, setOpenWidget] = useState<WidgetId | null>(isDemoMode() ? 'chat' : 'connections');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [returnTo, setReturnTo] = useState<'help' | null>(null);
   const [inRelationship, setInRelationship] = useState(false);

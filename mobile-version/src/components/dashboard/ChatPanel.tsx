@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { chatAPI, type ChatIntent, type Conversation, type Message } from '../../api/chat';
 import { formatAxiosError } from '../../lib/apiError';
 import { UgcSafetyActions } from '../UgcSafetyActions';
@@ -86,8 +86,9 @@ export function ChatPanel({
     const content = draft.trim();
     setDraft('');
     try {
-      const res = await chatAPI.sendMessage(threadId, content, userId);
-      setMessages((prev) => [...prev, res.message]);
+      await chatAPI.sendMessage(threadId, content, userId);
+      const fresh = await chatAPI.getConversation(threadId, userId);
+      setMessages(fresh.messages || []);
     } catch (err) {
       setError(formatAxiosError(err, 'Could not send that message.'));
     }
@@ -216,7 +217,11 @@ export function ChatPanel({
       {visible.map((item) => (
         <Pressable key={item.userId} onPress={() => void openThread(item.userId, item.name)} style={styles.row}>
           <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{(item.name || '?').slice(0, 1)}</Text>
+            {item.profilePicture ? (
+              <Image source={{ uri: item.profilePicture }} style={styles.avatarPhoto} accessibilityLabel="" />
+            ) : (
+              <Text style={styles.avatarText}>{(item.name || '?').slice(0, 1)}</Text>
+            )}
             {item.unreadCount > 0 ? (
               <View style={styles.unread}>
                 <Text style={styles.unreadText}>{item.unreadCount}</Text>
@@ -278,6 +283,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   avatarText: { color: shell.white, fontWeight: '700' },
+  avatarPhoto: { width: 44, height: 44, borderRadius: 22 },
   unread: {
     position: 'absolute',
     top: -4,

@@ -240,7 +240,7 @@ function conversations() {
       profilePicture: person?.profilePicture || null,
       lastMessage,
       unreadCount: unread,
-      intent: 'dating' as const,
+      intent: state.chatIntents[userId] || null,
     };
   });
 }
@@ -602,11 +602,16 @@ export function respondToDemo(config: InternalAxiosRequestConfig): DemoResult {
       read: true,
     };
     const person = state.people.find((item) => item.id === toUserId);
+    const replies = [
+      'Got it. I’m free after seven if you want to make it a plan.',
+      'That works. Send the place and I’ll be there.',
+      'I saw that. Want to keep it to one drink and a walk?',
+    ];
     const reply = {
       id: demoId('msg'),
       fromUserId: toUserId,
       toUserId: state.me.id,
-      content: person ? `${person.name.split(' ')[0]} here — got it. I’m free after seven if you want to make it a plan.` : 'Got it.',
+      content: replies[state.messages.length % replies.length],
       createdAt: new Date().toISOString(),
       read: false,
     };
@@ -621,6 +626,38 @@ export function respondToDemo(config: InternalAxiosRequestConfig): DemoResult {
       });
     });
     return { status: 200, data: { message: mine } };
+  }
+
+  if (path === '/api/chat/users/search' && method === 'get') {
+    const q = (params.q || '').trim().toLowerCase();
+    const hidden = new Set([...state.blockedUserIds, ...state.unmatchedUserIds, state.me.id]);
+    const users = state.people
+      .filter((person) => !hidden.has(person.id))
+      .filter((person) => !q || `${person.name} ${person.username}`.toLowerCase().includes(q))
+      .map((person) => ({ id: person.id, name: person.name, username: person.username, profilePicture: person.profilePicture }));
+    return { status: 200, data: { users } };
+  }
+
+  if (path === '/api/chat/users' && method === 'get') {
+    const hidden = new Set([...state.blockedUserIds, ...state.unmatchedUserIds, state.me.id]);
+    const users = state.people
+      .filter((person) => !hidden.has(person.id))
+      .map((person) => ({ id: person.id, name: person.name, username: person.username, profilePicture: person.profilePicture }));
+    return { status: 200, data: { users } };
+  }
+
+  const intentPath = path.match(/^\/api\/chat\/intents\/([^/]+)$/);
+  if (intentPath && method === 'put') {
+    const otherUserId = intentPath[1];
+    const intent = body.intent;
+    if (intent !== null && intent !== 'serious' && intent !== 'casual' && intent !== 'friends') {
+      return { status: 400, data: { error: 'Pick serious, casual, or friends.' } };
+    }
+    updateDemo((draft) => {
+      if (intent === 'serious' || intent === 'casual' || intent === 'friends') draft.chatIntents[otherUserId] = intent;
+      else delete draft.chatIntents[otherUserId];
+    });
+    return { status: 200, data: { intents: getDemoState().chatIntents, intent: intent || null } };
   }
 
   if (path === '/api/events' && method === 'get') {

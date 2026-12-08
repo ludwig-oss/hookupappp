@@ -104,6 +104,7 @@ export type DemoState = {
   posts: DemoPost[];
   savedIds: string[];
   messages: DemoMessage[];
+  chatIntents: Record<string, 'serious' | 'casual' | 'friends'>;
   buzzes: DemoBuzz[];
   events: DemoEvent[];
   notifications: DemoNotification[];
@@ -349,18 +350,47 @@ export function createDemoState(): DemoState {
         fromUserId: maya.id,
         toUserId: me.id,
         content: 'The market is better before ten. I can save you a seat at the café next door.',
-        createdAt: now(),
-        read: false,
+        createdAt: new Date(Date.now() - 50 * 60000).toISOString(),
+        read: true,
       },
       {
         id: 'msg-2',
         fromUserId: me.id,
         toUserId: maya.id,
         content: 'Ten works. I will be the one looking lost with a coffee.',
-        createdAt: now(),
+        createdAt: new Date(Date.now() - 40 * 60000).toISOString(),
+        read: true,
+      },
+      {
+        id: 'msg-3',
+        fromUserId: maya.id,
+        toUserId: me.id,
+        content: 'Look for the blue awning. I already ordered you a pastel de nata.',
+        createdAt: new Date(Date.now() - 12 * 60000).toISOString(),
+        read: false,
+      },
+      {
+        id: 'msg-4',
+        fromUserId: luca.id,
+        toUserId: me.id,
+        content: 'Table for two at eight if you are still hungry. Nothing fancy.',
+        createdAt: new Date(Date.now() - 3 * 3600000).toISOString(),
+        read: false,
+      },
+      {
+        id: 'msg-5',
+        fromUserId: noah.id,
+        toUserId: me.id,
+        content: 'Board game night is Thursday. You can come even if you only know the rules halfway.',
+        createdAt: new Date(Date.now() - 26 * 3600000).toISOString(),
         read: true,
       },
     ],
+    chatIntents: {
+      [maya.id]: 'serious',
+      [luca.id]: 'casual',
+      [noah.id]: 'friends',
+    },
     buzzes: [
       {
         id: 'buzz-1',

@@ -17,6 +17,7 @@ import {
   persistAuth,
   writeAuthUser,
 } from '../session/authStorage';
+import { isDemoMode } from '../demo/mode';
 import { isPlainObject, normalizeUserId, userForStorage } from '../session/userStorage';
 
 export type SessionUser = {
@@ -84,6 +85,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
 
     void (async () => {
+      if (isDemoMode()) {
+        finish();
+        return;
+      }
       try {
         const google = await consumeGoogleRedirect();
         if (cancelled) return;

@@ -1,0 +1,866 @@
+import type { InternalAxiosRequestConfig } from 'axios';
+import { DEMO_TOKEN } from './seed';
+import { accountAsSession, demoId, findDemoAccount, getDemoState, updateDemo } from './store';
+
+export type DemoResult = { status: number; data: unknown };
+
+const GUIDES = [
+  {
+    id: 'amara',
+    name: 'Amara Cole',
+    specialty: 'Dating, style, intimacy, couples & money',
+    tagline: 'Every desk. I stay with you on all of them.',
+    personality: 'Warm and direct.',
+    thinking: 'One next move, on whatever desk this lives.',
+    portrait: '',
+    voice: { hint: 'female', pitch: 1.05, rate: 0.94 },
+    ratings: { directness: 8, warmth: 9, datingIq: 9, texting: 9, style: 9, boundaries: 9, healing: 9, attraction: 8 },
+    expertise: ['dating', 'texting', 'style', 'money'],
+    categoryIds: ['dating-apps', 'texting', 'style-fashion', 'financial-literacy', 'bedroom'],
+    lens: 'feminine',
+    servesAll: true,
+    charStyle: { actionCue: '', catchphrases: ['One next move'], mindset: 'The whole life, one desk at a time.' },
+  },
+  {
+    id: 'kenji',
+    name: 'Kenji Sato',
+    specialty: 'Dating, style, intimacy, couples & money',
+    tagline: 'Same desks. Straight answers.',
+    personality: 'Calm and blunt.',
+    thinking: 'Cut the noise, then one move.',
+    portrait: '',
+    voice: { hint: 'male', pitch: 0.92, rate: 0.95 },
+    ratings: { directness: 9, warmth: 7, datingIq: 9, texting: 9, style: 8, boundaries: 9, healing: 7, attraction: 8 },
+    expertise: ['dating', 'texting', 'style', 'money'],
+    categoryIds: ['dating-apps', 'texting', 'style-fashion', 'financial-literacy', 'bedroom'],
+    lens: 'masculine',
+    servesAll: true,
+    charStyle: { actionCue: '', catchphrases: ['Cut the noise'], mindset: 'Straight answers on every desk.' },
+  },
+];
+
+function bodyOf(config: InternalAxiosRequestConfig): Record<string, unknown> {
+  const raw = config.data;
+  if (!raw) return {};
+  if (typeof raw === 'string') {
+    try {
+      const parsed = JSON.parse(raw) as unknown;
+      return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : {};
+    } catch {
+      return {};
+    }
+  }
+  if (typeof raw === 'object') return raw as Record<string, unknown>;
+  return {};
+}
+
+function text(value: unknown): string {
+  return typeof value === 'string' ? value : '';
+}
+
+function pathOf(url: string): string {
+  const clean = url.split('?')[0];
+  const at = clean.indexOf('/api/');
+  return (at >= 0 ? clean.slice(at) : clean).replace(/\/+$/, '') || '/';
+}
+
+function paramsOf(config: InternalAxiosRequestConfig): Record<string, string> {
+  const params = config.params;
+  if (!params || typeof params !== 'object') return {};
+  const out: Record<string, string> = {};
+  for (const [key, value] of Object.entries(params as Record<string, unknown>)) {
+    if (value != null) out[key] = String(value);
+  }
+  return out;
+}
+
+function profileOf(id: string) {
+  const state = getDemoState();
+  const account = state.accounts.find((item) => item.id === id);
+  const person = account || state.people.find((item) => item.id === id);
+  if (!person) return null;
+  return {
+    ...person,
+    profileSetupComplete: account?.profileSetupComplete ?? true,
+    photoVerifiedAt: account?.photoVerifiedAt ?? new Date().toISOString(),
+    highlights: [],
+    stories: [],
+    disappearingPhotos: [],
+    closeFriendIds: [],
+    isPaused: false,
+    inRelationship: false,
+    photoLock: {
+      photoVerifiedAt: account?.photoVerifiedAt ?? new Date().toISOString(),
+      createdAt: new Date().toISOString(),
+      deadlineAt: new Date().toISOString(),
+      locked: false,
+      daysUntilDeadline: 7,
+      hasProfilePicture: false,
+      message: 'Demo photo check is already clear.',
+    },
+  };
+}
+
+function postView(post: ReturnType<typeof getDemoState>['posts'][number]) {
+  const { likedByMe: _liked, ...rest } = post;
+  return rest;
+}
+
+function schoolToday() {
+  return {
+    setupComplete: true,
+    homeTime: { hour: 20, minute: 0 },
+    today: '2026-12-08',
+    alreadyCompletedToday: false,
+    showNotification: !getDemoState().ui.empty,
+    showOnLogin: false,
+    currentTopic: {
+      id: 'clear-invite',
+      day: 3,
+      title: 'One clear invite',
+      lessonTitle: 'Send one time, then stop',
+      description: 'A plan with a time beats another paragraph.',
+      icon: '✉️',
+      guideCategoryId: 'texting',
+      dailyWorkout: 'Send one invite with a day and a time.',
+      quiz: [
+        {
+          id: 'q1',
+          question: 'What belongs in the invite?',
+          options: ['A day and a time', 'Three paragraphs', 'A quiz about their profile'],
+          correctIndex: 0,
+        },
+      ],
+    },
+    topicIndex: 2,
+    dayNumber: 3,
+    totalClasses: 12,
+    alternateSuggestion: null,
+    progressPercent: 20,
+    completedCount: 2,
+    compliance: null,
+    finance: null,
+  };
+}
+
+function battleState() {
+  const state = getDemoState();
+  const maya = state.people[0];
+  return {
+    profile: {
+      searchText: 'Someone who likes a walk and a real plan',
+      maxDistanceKm: 25,
+      bestQuality: 'Shows up',
+      futurePlans: 'A calm year in the same city',
+      workingOnSelf: true,
+    },
+    triesLeft: state.ui.empty ? 0 : state.battleTries,
+    freeRemaining: state.battleTries,
+    paidRemaining: state.checkout?.confirmed ? 3 : 0,
+    priceEur: 0,
+    packRounds: 3,
+    coachLocked: false,
+    coach: null,
+    tips: ['One specific plan beats a long opener.'],
+    coachOpener: 'Sunday market, ten o’clock?',
+    battle: state.activeBattle,
+    outcome: null,
+    preview: maya
+      ? {
+          id: maya.id,
+          name: maya.name,
+          username: maya.username,
+          age: maya.age,
+          profilePicture: null,
+          city: maya.city,
+          distanceKm: 1.2,
+          bestQuality: 'Keeps plans',
+          futurePlans: 'A studio and a long table',
+          polishedQuality: 'Keeps plans',
+          polishedFuture: 'A studio and a long table',
+          workingOnSelf: true,
+        }
+      : null,
+    allocationNote: state.checkout?.confirmed ? state.checkout.confirmation : null,
+    blocked: null,
+    emptyReason: state.ui.empty ? 'Demo empty state: nobody is in the arena.' : null,
+    searching: false,
+  };
+}
+
+function conversations() {
+  const state = getDemoState();
+  if (state.ui.empty) return [];
+  const byPartner = new Map<string, (typeof state.messages)[number]>();
+  for (const message of state.messages) {
+    const other = message.fromUserId === state.me.id ? message.toUserId : message.fromUserId;
+    if (other === state.me.id) continue;
+    const prev = byPartner.get(other);
+    if (!prev || message.createdAt >= prev.createdAt) byPartner.set(other, message);
+  }
+  return [...byPartner.entries()].map(([userId, lastMessage]) => {
+    const person = state.people.find((item) => item.id === userId);
+    const unread = state.messages.filter((item) => item.fromUserId === userId && item.toUserId === state.me.id && !item.read).length;
+    return {
+      userId,
+      name: person?.name || 'Someone',
+      profilePicture: null,
+      lastMessage,
+      unreadCount: unread,
+      intent: 'dating' as const,
+    };
+  });
+}
+
+/** Answer one app request from the in-memory demo world. No network. */
+export function respondToDemo(config: InternalAxiosRequestConfig): DemoResult {
+  const state = getDemoState();
+  const method = String(config.method || 'get').toLowerCase();
+  const path = pathOf(String(config.url || ''));
+  const params = paramsOf(config);
+  const body = bodyOf(config);
+
+  if (state.ui.failNext && method !== 'get') {
+    updateDemo((draft) => {
+      draft.ui.failNext = false;
+    });
+    return { status: 503, data: { error: 'Demo error. Nothing left this phone.' } };
+  }
+
+  if (path.startsWith('/api/auth/signup')) {
+    const name = text(body.name).trim() || 'New member';
+    const username = text(body.username).trim().toLowerCase() || `guest${Date.now().toString(36)}`;
+    if (findDemoAccount(username)) return { status: 409, data: { error: 'That username is already in the demo.' } };
+    const account = {
+      id: demoId('acct'),
+      name,
+      username,
+      email: text(body.email).trim() || `${username}@demo.local`,
+      city: 'Lisbon',
+      country: 'Portugal',
+      age: 26,
+      gender: 'female' as const,
+      bio: '',
+      profession: '',
+      isOnline: true,
+      profilePicture: null,
+      profileSetupComplete: false,
+      photoVerifiedAt: null,
+      aiGuideId: 'amara',
+      dateLookingFor: [] as string[],
+    };
+    updateDemo((draft) => {
+      draft.accounts.push(account);
+      draft.me = account;
+    });
+    return { status: 200, data: { message: 'Demo account created.', token: DEMO_TOKEN, user: accountAsSession(account) } };
+  }
+
+  if (path.startsWith('/api/auth/login') || path.startsWith('/api/auth/login-pin')) {
+    const identifier = text(body.username) || text(body.email) || text(body.identifier) || text(body.phoneNumber);
+    const account = findDemoAccount(identifier) || getDemoState().me;
+    updateDemo((draft) => {
+      draft.me = account;
+    });
+    return { status: 200, data: { message: 'Demo sign-in.', token: DEMO_TOKEN, user: accountAsSession(account) } };
+  }
+
+  if (path.includes('/username-available')) {
+    const taken = Boolean(findDemoAccount(params.u || ''));
+    return { status: 200, data: { available: !taken, reason: taken ? 'Taken in the demo.' : undefined } };
+  }
+
+  if (path === '/api/profile/me' && method === 'get') return { status: 200, data: profileOf(state.me.id) };
+  if (path === '/api/profile/me' && (method === 'put' || method === 'patch')) {
+    updateDemo((draft) => {
+      Object.assign(draft.me, body);
+      const index = draft.accounts.findIndex((item) => item.id === draft.me.id);
+      if (index >= 0) draft.accounts[index] = draft.me;
+    });
+    return { status: 200, data: { user: profileOf(getDemoState().me.id), message: 'Profile saved in the demo.' } };
+  }
+  if (path === '/api/profile/setup' && method === 'post') {
+    updateDemo((draft) => {
+      draft.me.profileSetupComplete = true;
+      draft.me.photoVerifiedAt = new Date().toISOString();
+      if (typeof body.profilePicture === 'string') draft.me.profilePicture = body.profilePicture;
+    });
+    return { status: 200, data: { user: accountAsSession(getDemoState().me) } };
+  }
+  if (path === '/api/profile/photo-lock') {
+    return { status: 200, data: profileOf(state.me.id)?.photoLock };
+  }
+  if (path.startsWith('/api/profile/')) {
+    const id = path.split('/').pop() || '';
+    const profile = profileOf(id);
+    if (!profile) return { status: 404, data: { error: 'That demo profile is not here.' } };
+    return { status: 200, data: profile };
+  }
+
+  if ((path === '/api/posts/feed' || path === '/api/posts') && method === 'get') {
+    let posts = state.ui.empty ? [] : state.posts.map(postView);
+    const mode = params.mode || 'for_you';
+    if (mode === 'saved') posts = posts.filter((post) => state.savedIds.includes(post.id));
+    if (mode === 'trending') posts = [...posts].sort((a, b) => b.likes - a.likes);
+    return { status: 200, data: { posts, feedMeta: { mode, personalized: true, trendingTags: ['lisbon', 'plans'] } } };
+  }
+  if (path === '/api/posts/saved/ids') return { status: 200, data: { savedIds: state.ui.empty ? [] : state.savedIds } };
+  if (path === '/api/posts/blowing-up-count') return { status: 200, data: { count: state.ui.empty ? 0 : 2 } };
+  if (path === '/api/posts/recommendations') {
+    return { status: 200, data: { recommendations: state.ui.empty ? [] : state.posts.map(postView), trendingTags: ['lisbon'] } };
+  }
+  if (path === '/api/posts' && method === 'post') {
+    const post = {
+      id: demoId('post'),
+      userId: state.me.id,
+      type: (text(body.type) === 'warning' ? 'warning' : 'positive') as 'warning' | 'positive',
+      contentType: 'text' as const,
+      content: text(body.content) || 'A new demo note.',
+      title: text(body.title),
+      tags: Array.isArray(body.tags) ? body.tags.map(String) : [],
+      likes: 0,
+      shares: 0,
+      views: 0,
+      likedByMe: false,
+      comments: [],
+      createdAt: new Date().toISOString(),
+      user: { id: state.me.id, name: state.me.name, username: state.me.username, profilePicture: state.me.profilePicture },
+    };
+    updateDemo((draft) => {
+      draft.posts.unshift(post);
+      draft.notifications.unshift({
+        id: demoId('note'),
+        title: 'Post published',
+        body: 'Your note is on the demo feed.',
+        read: false,
+        createdAt: new Date().toISOString(),
+      });
+    });
+    return { status: 200, data: { post: postView(post) } };
+  }
+  const postAction = path.match(/^\/api\/posts\/([^/]+)\/(like|comment|share|save|view)$/);
+  if (postAction) {
+    const [, postId, action] = postAction;
+    if (action === 'view' || action === 'share') {
+      updateDemo((draft) => {
+        const post = draft.posts.find((item) => item.id === postId);
+        if (post && action === 'share') post.shares += 1;
+        if (post && action === 'view') post.views += 1;
+      });
+      return { status: 200, data: { ok: true } };
+    }
+    if (action === 'like') {
+      updateDemo((draft) => {
+        const post = draft.posts.find((item) => item.id === postId);
+        if (!post) return;
+        post.likedByMe = !post.likedByMe;
+        post.likes += post.likedByMe ? 1 : -1;
+      });
+      return { status: 200, data: { ok: true } };
+    }
+    if (action === 'comment') {
+      updateDemo((draft) => {
+        const post = draft.posts.find((item) => item.id === postId);
+        if (!post) return;
+        post.comments.push({
+          id: demoId('comment'),
+          userId: draft.me.id,
+          userName: draft.me.name,
+          content: text(body.content) || 'Nice.',
+          createdAt: new Date().toISOString(),
+        });
+      });
+      return { status: 200, data: { ok: true } };
+    }
+    if (action === 'save' && method === 'post') {
+      updateDemo((draft) => {
+        if (!draft.savedIds.includes(postId)) draft.savedIds.push(postId);
+      });
+      return { status: 200, data: { saved: true, savedIds: getDemoState().savedIds } };
+    }
+  }
+  if (path.match(/^\/api\/posts\/([^/]+)\/save$/) && method === 'delete') {
+    const postId = path.split('/')[3];
+    updateDemo((draft) => {
+      draft.savedIds = draft.savedIds.filter((id) => id !== postId);
+    });
+    return { status: 200, data: { saved: false, savedIds: getDemoState().savedIds } };
+  }
+  if (path.match(/^\/api\/posts\/([^/]+)$/) && method === 'delete') {
+    const postId = path.split('/')[3];
+    updateDemo((draft) => {
+      draft.posts = draft.posts.filter((post) => post.id !== postId);
+      draft.savedIds = draft.savedIds.filter((id) => id !== postId);
+    });
+    return { status: 200, data: { ok: true } };
+  }
+
+  if (path === '/api/connections/buzzes') {
+    const received = state.ui.empty ? [] : state.buzzes.filter((buzz) => buzz.toUserId === state.me.id);
+    const sent = state.ui.empty ? [] : state.buzzes.filter((buzz) => buzz.fromUserId === state.me.id);
+    return { status: 200, data: { received, sent } };
+  }
+  if (path === '/api/connections/nearby') {
+    const users = state.ui.empty
+      ? []
+      : state.people.map((person) => ({
+          id: person.id,
+          name: person.name,
+          username: person.username,
+          profilePicture: null,
+          isOnline: person.isOnline,
+        }));
+    return { status: 200, data: { users } };
+  }
+  if (path === '/api/connections/venues' || path === '/api/connections/search-places') {
+    const q = (params.q || '').toLowerCase();
+    const type = params.type && params.type !== 'none' ? params.type : '';
+    let places = [
+      { venue: 'A Taberna', venueType: 'restaurant', location: { lat: 38.72, lon: -9.14 }, count: 3, preferenceHits: 2 },
+      { venue: 'Miradouro café', venueType: 'cafe', location: { lat: 38.71, lon: -9.15 }, count: 2, preferenceHits: 1 },
+      { venue: 'Riverside bar', venueType: 'bar', location: { lat: 38.7, lon: -9.16 }, count: 4, preferenceHits: 1 },
+    ];
+    if (state.ui.empty) places = [];
+    if (q) places = places.filter((place) => place.venue.toLowerCase().includes(q));
+    if (type) places = places.filter((place) => place.venueType === type);
+    return {
+      status: 200,
+      data: {
+        venues: places.map((place) => ({ ...place, users: [] })),
+        places,
+        mostConcentrated: places[0] || null,
+        locationName: 'Lisbon',
+        liveMap: false,
+        message: places.length ? undefined : 'No demo places match that filter.',
+      },
+    };
+  }
+  if (path === '/api/connections/ip-place' || path === '/api/connections/location' || path === '/api/connections/reverse-geocode') {
+    return { status: 200, data: { lat: 38.7223, lon: -9.1393, city: 'Lisbon', country: 'Portugal', displayName: 'Lisbon, Portugal' } };
+  }
+  if (path === '/api/connections/geocode') {
+    return { status: 200, data: { lat: 38.7223, lon: -9.1393, displayName: params.q || 'Lisbon' } };
+  }
+  if (path === '/api/connections/prefs') return { status: 200, data: { connectionsVisible: true } };
+  if (path === '/api/connections/buzz' && method === 'post') {
+    const toUserId = text(body.toUserId);
+    const person = state.people.find((item) => item.id === toUserId);
+    const buzz = {
+      id: demoId('buzz'),
+      fromUserId: state.me.id,
+      toUserId,
+      status: 'pending' as const,
+      createdAt: new Date().toISOString(),
+      fromUserName: state.me.name,
+      fromUsername: state.me.username,
+    };
+    updateDemo((draft) => {
+      draft.buzzes.push(buzz);
+    });
+    return { status: 200, data: { message: `Buzz sent to ${person?.name || 'them'} in the demo.`, buzz, openChat: false } };
+  }
+  if (path === '/api/connections/buzz/respond') {
+    const buzzId = text(body.buzzId);
+    const response = text(body.response) as 'accepted' | 'rejected' | 'talk_later';
+    let chatUserId = '';
+    updateDemo((draft) => {
+      const buzz = draft.buzzes.find((item) => item.id === buzzId);
+      if (!buzz) return;
+      buzz.status = response || 'accepted';
+      chatUserId = buzz.fromUserId;
+    });
+    return {
+      status: 200,
+      data: {
+        buzz: getDemoState().buzzes.find((item) => item.id === buzzId),
+        openChat: response === 'accepted',
+        chatUserId,
+        comfortingMessage: response === 'rejected' ? 'Plenty of tables left in the demo city.' : undefined,
+      },
+    };
+  }
+
+  if (path === '/api/chat/conversations') return { status: 200, data: { conversations: conversations() } };
+  const thread = path.match(/^\/api\/chat\/conversation\/([^/]+)$/);
+  if (thread && method === 'get') {
+    const otherUserId = thread[1];
+    const messages = state.ui.empty
+      ? []
+      : state.messages.filter(
+          (message) =>
+            (message.fromUserId === state.me.id && message.toUserId === otherUserId) ||
+            (message.fromUserId === otherUserId && message.toUserId === state.me.id)
+        );
+    updateDemo((draft) => {
+      for (const message of draft.messages) {
+        if (message.fromUserId === otherUserId && message.toUserId === draft.me.id) message.read = true;
+      }
+    });
+    return { status: 200, data: { messages } };
+  }
+  if (path === '/api/chat/send' && method === 'post') {
+    const toUserId = text(body.toUserId);
+    const content = text(body.content).trim();
+    const mine = {
+      id: demoId('msg'),
+      fromUserId: state.me.id,
+      toUserId,
+      content,
+      createdAt: new Date().toISOString(),
+      read: true,
+    };
+    const person = state.people.find((item) => item.id === toUserId);
+    const reply = {
+      id: demoId('msg'),
+      fromUserId: toUserId,
+      toUserId: state.me.id,
+      content: person ? `${person.name.split(' ')[0]} here — got it. I’m free after seven if you want to make it a plan.` : 'Got it.',
+      createdAt: new Date().toISOString(),
+      read: false,
+    };
+    updateDemo((draft) => {
+      draft.messages.push(mine, reply);
+      draft.notifications.unshift({
+        id: demoId('note'),
+        title: `${person?.name || 'Someone'} replied`,
+        body: reply.content,
+        read: false,
+        createdAt: reply.createdAt,
+      });
+    });
+    return { status: 200, data: { message: mine } };
+  }
+
+  if (path === '/api/events' && method === 'get') {
+    const q = (params.q || params.city || '').toLowerCase();
+    let events = state.ui.empty ? [] : state.events;
+    if (q) events = events.filter((event) => `${event.title} ${event.city} ${event.description || ''}`.toLowerCase().includes(q));
+    return { status: 200, data: { events, safetyNote: 'Demo events stay on this phone.', locationUsed: 'Lisbon' } };
+  }
+  if (path === '/api/events/my') {
+    return { status: 200, data: { events: state.events.filter((event) => event.creatorUserId === state.me.id) } };
+  }
+  if (path === '/api/events' && method === 'post') {
+    const event = {
+      id: demoId('event'),
+      creatorUserId: state.me.id,
+      type: text(body.type) || 'drinks',
+      title: text(body.title) || 'Untitled demo plan',
+      description: text(body.description),
+      city: text(body.city) || state.me.city,
+      country: text(body.country) || state.me.country,
+      startDate: text(body.startDate) || '2026-12-20',
+      startTime: text(body.startTime) || '19:00',
+      endTime: text(body.endTime) || '21:00',
+      createdAt: new Date().toISOString(),
+      ended: false,
+      creator: { id: state.me.id, name: state.me.name, username: state.me.username, profilePicture: null },
+    };
+    updateDemo((draft) => {
+      draft.events.unshift(event);
+    });
+    return { status: 200, data: { event } };
+  }
+  if (path.match(/^\/api\/events\/([^/]+)$/) && method === 'delete') {
+    const id = path.split('/')[3];
+    updateDemo((draft) => {
+      draft.events = draft.events.filter((event) => event.id !== id);
+    });
+    return { status: 200, data: { ok: true } };
+  }
+  if (path.match(/^\/api\/events\/([^/]+)$/) && method === 'get') {
+    const id = path.split('/')[3];
+    const event = state.events.find((item) => item.id === id);
+    if (!event) return { status: 404, data: { error: 'That demo event is gone.' } };
+    return { status: 200, data: { event } };
+  }
+
+  if (path === '/api/settings' && method === 'get') return { status: 200, data: { settings: state.settings } };
+  if (path.startsWith('/api/settings') && (method === 'put' || method === 'patch')) {
+    updateDemo((draft) => {
+      draft.settings = { ...draft.settings, ...body, userId: draft.me.id };
+      for (const key of ['notifications', 'privacy', 'filters', 'accessibility'] as const) {
+        if (body[key] && typeof body[key] === 'object') {
+          draft.settings[key] = { ...(draft.settings[key] as object), ...(body[key] as object) };
+        }
+      }
+    });
+    return { status: 200, data: { settings: getDemoState().settings } };
+  }
+
+  if (path === '/api/notifications' && method === 'get') {
+    return { status: 200, data: { notifications: state.ui.empty ? [] : state.notifications } };
+  }
+  if (path.match(/^\/api\/notifications\/([^/]+)$/) && method === 'delete') {
+    const id = path.split('/')[3];
+    updateDemo((draft) => {
+      draft.notifications = draft.notifications.filter((item) => item.id !== id);
+    });
+    return { status: 200, data: { ok: true } };
+  }
+
+  if (path.startsWith('/api/ai-guides')) {
+    if (path.endsWith('/me')) {
+      const guide = GUIDES.find((item) => item.id === state.me.aiGuideId) || GUIDES[0];
+      return { status: 200, data: { guide } };
+    }
+    if (path.endsWith('/assign')) {
+      const guideId = text(body.guideId) || 'amara';
+      updateDemo((draft) => {
+        draft.me.aiGuideId = guideId;
+      });
+      return { status: 200, data: { guide: GUIDES.find((item) => item.id === guideId) || GUIDES[0], status: { grade: 'A' } } };
+    }
+    if (path.endsWith('/chat') || path.endsWith('/interpret') || path.endsWith('/coach-texting')) {
+      const guide = GUIDES.find((item) => item.id === text(body.guideId)) || GUIDES.find((item) => item.id === state.me.aiGuideId) || GUIDES[0];
+      const heard = text(body.message) || text(body.query) || 'that';
+      return {
+        status: 200,
+        data: {
+          reply: `${guide.name.split(' ')[0]}: I heard “${heard.slice(0, 140)}”. One next move — say the time you can actually meet, then put the phone down.`,
+          mode: 'chat',
+          guides: GUIDES,
+          guess: { id: 'text-to-date', title: 'Turn the thread into a plan', confidence: 0.8 },
+          alternates: [],
+          openChat: true,
+          advice: { opinion: 'Send one time. Then wait.', replies: ['Thursday at 7?', 'I’m free after work tomorrow.'] },
+        },
+      };
+    }
+    return { status: 200, data: { guides: GUIDES } };
+  }
+
+  if (path === '/api/school/today' || path.startsWith('/api/school')) {
+    if (method === 'get') return { status: 200, data: schoolToday() };
+    return { status: 200, data: { ...schoolToday(), alreadyCompletedToday: true, message: 'Marked done in the demo.' } };
+  }
+
+  if (path.startsWith('/api/dating-battle')) {
+    if (path.endsWith('/checkout')) {
+      const sessionId = demoId('pay');
+      updateDemo((draft) => {
+        draft.checkout = {
+          sessionId,
+          confirmed: false,
+          confirmation: 'Demo checkout is ready. No card, email, or bank was used.',
+        };
+      });
+      return { status: 200, data: { url: '', sessionId, priceEur: 0, demo: true, confirmation: getDemoState().checkout?.confirmation } };
+    }
+    if (path.endsWith('/confirm-payment')) {
+      updateDemo((draft) => {
+        draft.battleTries = 3;
+        if (draft.checkout) {
+          draft.checkout.confirmed = true;
+          draft.checkout.confirmation = 'Demo payment confirmed. Three arena rounds were added on this phone only.';
+        }
+      });
+      return { status: 200, data: { paid: true, triesLeft: 3, alreadyCredited: false } };
+    }
+    if (path.endsWith('/start')) {
+      if (state.battleTries <= 0 && !state.checkout?.confirmed) {
+        return { status: 402, data: { error: 'Demo rounds are used up. Confirm the demo checkout to continue.' } };
+      }
+      const partner = state.people[0];
+      const battle = {
+            id: demoId('battle'),
+            status: 'live',
+            phase: 'wingman',
+            startedAt: new Date().toISOString(),
+            wingmanEndsAt: new Date(Date.now() + 60_000).toISOString(),
+            ejectEndsAt: new Date(Date.now() + 120_000).toISOString(),
+            serverNow: new Date().toISOString(),
+            prompt: { id: 'p1', text: 'What is one plan you would actually keep this week?' },
+            me: {
+              id: state.me.id,
+              name: state.me.name,
+              username: state.me.username,
+              age: state.me.age,
+              profilePicture: null,
+              city: state.me.city,
+              distanceKm: 0,
+              bestQuality: 'Shows up',
+              futurePlans: 'A calm year',
+              polishedQuality: 'Shows up',
+              polishedFuture: 'A calm year',
+              workingOnSelf: true,
+            },
+            partner: {
+              id: partner.id,
+              name: partner.name,
+              username: partner.username,
+              age: partner.age,
+              profilePicture: null,
+              city: partner.city,
+              distanceKm: 1,
+              bestQuality: 'Keeps plans',
+              futurePlans: 'A long table',
+              polishedQuality: 'Keeps plans',
+              polishedFuture: 'A long table',
+              workingOnSelf: true,
+            },
+            myConfirmed: false,
+            partnerConfirmed: true,
+            ejectedByMe: false,
+            youWereRejected: false,
+            ejectReason: null,
+            matchedUserId: null,
+      };
+      updateDemo((draft) => {
+        draft.battleTries = Math.max(0, draft.battleTries - 1);
+        draft.activeBattle = battle;
+      });
+      return { status: 200, data: { ...battleState(), battle } };
+    }
+    if (path.endsWith('/resolve') || path.endsWith('/confirm')) {
+      updateDemo((draft) => {
+        if (!draft.activeBattle) return;
+        draft.activeBattle = {
+          ...draft.activeBattle,
+          status: 'matched',
+          phase: 'matched',
+          myConfirmed: true,
+          matchedUserId: state.people[0]?.id || null,
+        };
+      });
+      return { status: 200, data: { ...battleState(), outcome: getDemoState().activeBattle, battle: null } };
+    }
+    return { status: 200, data: battleState() };
+  }
+
+  if (path.startsWith('/api/scout')) {
+    const cards = state.ui.empty
+      ? []
+      : state.people.map((person) => ({
+          userId: person.id,
+          name: person.name,
+          username: person.username,
+          professionId: person.profession.toLowerCase(),
+          professionLabel: person.profession,
+          city: person.city,
+          years: 6,
+          quality: 8,
+          experienceScore: 70,
+        }));
+    const q = (params.q || text(body.professionId) || '').toLowerCase();
+    const board = q ? cards.filter((card) => `${card.professionLabel} ${card.name} ${card.city}`.toLowerCase().includes(q)) : cards;
+    return {
+      status: 200,
+      data: {
+        onboarded: true,
+        professionId: 'design',
+        professionLabel: 'Product designer',
+        years: 6,
+        judgment: 4,
+        experienceScore: 72,
+        listSize: board.length,
+        qualityFloor: 6,
+        board,
+        incoming: [],
+        partnerships: [],
+        professions: board.map((card) => ({ id: card.professionId, label: card.professionLabel, group: 'Demo' })),
+      },
+    };
+  }
+
+  if (path === '/api/relationship' && method === 'get') return { status: 200, data: { relationship: state.relationship } };
+  if (path === '/api/relationship/confirm-dating') {
+    const partner = state.people.find((item) => item.id === text(body.partnerUserId)) || state.people[0];
+    const relationship = {
+      id: demoId('rel'),
+      status: 'active' as const,
+      partnerUserId: partner.id,
+      partnerName: partner.name,
+      partnerProfilePicture: null,
+      userConfirmedDating: true,
+      partnerConfirmedDating: true,
+    };
+    updateDemo((draft) => {
+      draft.relationship = relationship;
+    });
+    return { status: 200, data: { relationship } };
+  }
+
+  if (path.startsWith('/api/guide-help')) {
+    if (path.endsWith('/pay/stripe') || path.includes('stripe')) {
+      return {
+        status: 200,
+        data: { demo: true, paid: true, url: '', sessionId: demoId('help'), message: 'Demo help is unlocked. No charge was made.' },
+      };
+    }
+    return {
+      status: 200,
+      data: {
+        allowed: true,
+        isPremium: false,
+        freeUsed: 0,
+        freeRemaining: 5,
+        paidCredits: 0,
+        priceEur: 0,
+        code: 'OK',
+        testingFree: true,
+        stripeConfigured: false,
+      },
+    };
+  }
+
+  if (path.includes('stripe') || path.includes('checkout')) {
+    const sessionId = demoId('pay');
+    return {
+      status: 200,
+      data: {
+        demo: true,
+        paid: true,
+        url: '',
+        sessionId,
+        confirmation: 'Demo confirmation only. No payment, email, or notification was sent.',
+      },
+    };
+  }
+
+  if (path.startsWith('/api/safety')) {
+    return {
+      status: 200,
+      data: {
+        armed: false,
+        contacts: [{ id: 'safe-1', name: 'Demo contact', phone: '000' }],
+        alerts: [],
+        message: 'Safety actions stay inside the demo.',
+      },
+    };
+  }
+
+  if (path.startsWith('/api/confession')) {
+    return {
+      status: 200,
+      data: {
+        aiGuides: GUIDES,
+        guides: [],
+        sessions: [],
+        info: { available: true },
+        session: null,
+        message: 'Confession replies stay on this phone.',
+      },
+    };
+  }
+
+  if (method === 'get') {
+    return {
+      status: 200,
+      data: {
+        ok: true,
+        demo: true,
+        items: [],
+        users: state.ui.empty ? [] : state.people,
+        posts: [],
+        events: [],
+        guides: GUIDES,
+        notifications: state.ui.empty ? [] : state.notifications,
+        relationship: state.relationship,
+        settings: state.settings,
+      },
+    };
+  }
+
+  return { status: 200, data: { ok: true, demo: true, message: 'Saved in demo mode on this phone.' } };
+}

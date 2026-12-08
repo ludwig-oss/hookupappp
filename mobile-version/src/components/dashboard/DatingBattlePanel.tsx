@@ -254,6 +254,11 @@ export function DatingBattlePanel({
     setError('');
     try {
       const session = await datingBattleAPI.checkout();
+      if (!session.url) {
+        await datingBattleAPI.confirmPayment(session.sessionId);
+        apply(await datingBattleAPI.getState(), false);
+        return;
+      }
       setPendingCheckout(session.sessionId);
       await Linking.openURL(session.url);
     } catch (err) {

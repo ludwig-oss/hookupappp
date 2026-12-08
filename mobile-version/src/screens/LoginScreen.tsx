@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Image, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as WebBrowser from 'expo-web-browser';
 import {
@@ -11,6 +11,9 @@ import {
 import { useAuth } from '../state/AuthContext';
 import { setStayLoggedIn } from '../session/authStorage';
 import { PrivacyPolicyCopy } from '../components/PrivacyPolicyCopy';
+import { isDemoMode, setDemoMode, subscribeDemoMode } from '../demo/mode';
+import { DEMO_TOKEN } from '../demo/seed';
+import { accountAsSession, findDemoAccount, getDemoState } from '../demo/store';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -22,6 +25,13 @@ export function LoginScreen() {
   const [busy, setBusy] = useState(false);
   const [privacyOpen, setPrivacyOpen] = useState(false);
   const [stayLoggedIn, setStay] = useState(true);
+  const [demoOn, setDemoOn] = useState(isDemoMode());
+  const [signup, setSignup] = useState(false);
+  const [demoName, setDemoName] = useState('');
+  const [demoUser, setDemoUser] = useState('');
+  const [demoEmail, setDemoEmail] = useState('');
+
+  useEffect(() => subscribeDemoMode(() => setDemoOn(isDemoMode())), []);
 
   const isBrowser = Platform.OS === 'web' && typeof window !== 'undefined';
 
@@ -66,17 +76,86 @@ export function LoginScreen() {
           <Image source={require('../../assets/icon.png')} style={styles.heroMark} accessibilityLabel="Hook Up" />
           <Text style={styles.tagline}>Find Your Match</Text>
           <Text style={styles.sub}>Real connections. Real moments.</Text>
-          <GoogleButton
-            label={busy ? 'Opening Google…' : 'Sign up with Google'}
-            disabled={busy}
-            onPress={() => void start('signup')}
-          />
-          <GoogleButton
-            label={busy ? 'Opening Google…' : 'Sign in with Google'}
-            tone="ghost"
-            disabled={busy}
-            onPress={() => void start('login')}
-          />
+          {demoOn ? (
+            <View style={styles.demoBox}>
+              <Text style={styles.demoLabel}>Demo Mode</Text>
+              <Text style={styles.caption}>Sign in stays on this phone. Google, email, and payments are not used.</Text>
+              {signup ? (
+                <>
+                  <TextInput value={demoName} onChangeText={setDemoName} placeholder="Name" placeholderTextColor="rgba(255,255,255,0.55)" style={styles.demoInput} />
+                  <TextInput value={demoUser} onChangeText={setDemoUser} placeholder="Username" autoCapitalize="none" placeholderTextColor="rgba(255,255,255,0.55)" style={styles.demoInput} />
+                  <TextInput value={demoEmail} onChangeText={setDemoEmail} placeholder="Email" autoCapitalize="none" keyboardType="email-address" placeholderTextColor="rgba(255,255,255,0.55)" style={styles.demoInput} />
+                  <GoogleButton
+                    label="Create demo account"
+                    disabled={busy}
+                    onPress={() => {
+                      const name = demoName.trim();
+                      const username = demoUser.trim().toLowerCase();
+                      if (!name || !username) {
+                        setError('Add a name and a username.');
+                        return;
+                      }
+                      if (findDemoAccount(username)) {
+                        setError('That username is already in the demo.');
+                        return;
+                      }
+                      const created = {
+                        ...getDemoState().me,
+                        id: `acct-${Date.now().toString(36)}`,
+                        name,
+                        username,
+                        email: demoEmail.trim() || `${username}@demo.local`,
+                        profileSetupComplete: false,
+                        photoVerifiedAt: null,
+                        bio: '',
+                      };
+                      getDemoState().accounts.push(created);
+                      getDemoState().me = created;
+                      login(accountAsSession(created), DEMO_TOKEN, { stayLoggedIn: false });
+                    }}
+                  />
+                  <Pressable onPress={() => setSignup(false)}>
+                    <Text style={styles.legalLink}>Back to sign in</Text>
+                  </Pressable>
+                </>
+              ) : (
+                <>
+                  <GoogleButton
+                    label="Sign in as Alex"
+                    disabled={busy}
+                    onPress={() => {
+                      const account = findDemoAccount('alex') || getDemoState().me;
+                      getDemoState().me = account;
+                      login(accountAsSession(account), DEMO_TOKEN, { stayLoggedIn: false });
+                    }}
+                  />
+                  <GoogleButton label="Create a demo account" tone="ghost" disabled={busy} onPress={() => { setError(''); setSignup(true); }} />
+                </>
+              )}
+              <Pressable onPress={() => setDemoMode(false)}>
+                <Text style={styles.legalLink}>Exit Demo Mode</Text>
+              </Pressable>
+            </View>
+          ) : (
+            <>
+              <GoogleButton
+                label={busy ? 'Opening Google…' : 'Sign up with Google'}
+                disabled={busy}
+                onPress={() => void start('signup')}
+              />
+              <GoogleButton
+                label={busy ? 'Opening Google…' : 'Sign in with Google'}
+                tone="ghost"
+                disabled={busy}
+                onPress={() => void start('login')}
+              />
+              {typeof __DEV__ !== 'undefined' && __DEV__ ? (
+                <Pressable onPress={() => setDemoMode(true)}>
+                  <Text style={styles.legalLink}>Use Demo Mode</Text>
+                </Pressable>
+              ) : null}
+            </>
+          )}
           <Pressable style={styles.stayRow} onPress={() => setStay((on) => !on)} disabled={busy}>
             <View style={[styles.stayBox, stayLoggedIn && styles.stayBoxOn]} />
             <Text style={styles.caption}>Stay logged in on this device. Leave it off to sign out when you close the app.</Text>
@@ -239,6 +318,18 @@ const styles = StyleSheet.create({
   legal: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 8, paddingBottom: 8 },
   legalLink: { color: 'rgba(255,255,255,0.72)', fontSize: 13 },
   legalSep: { color: 'rgba(255,255,255,0.4)', fontSize: 13 },
+  demoBox: { width: '100%', maxWidth: 340, gap: 10 },
+  demoLabel: { color: '#fbbf24', fontSize: 13, fontWeight: '800', textAlign: 'center' },
+  demoInput: {
+    width: '100%',
+    minHeight: 46,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.35)',
+    color: '#fff',
+    paddingHorizontal: 14,
+    backgroundColor: 'rgba(0,0,0,0.25)',
+  },
   policyScreen: { flex: 1, backgroundColor: '#0a0514' },
   policyClose: { paddingHorizontal: 20, paddingVertical: 12 },
   policyBody: { paddingHorizontal: 20, paddingBottom: 32 },

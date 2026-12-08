@@ -58,4 +58,8 @@ axios.interceptors.response.use(
   }
 );
 
+import { installDemoTransport } from '../demo/install';
+
+installDemoTransport();
+
 export { axios };

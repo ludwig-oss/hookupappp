@@ -1,0 +1,322 @@
+/** Fresh demo world. Every reset and every reload starts from this. */
+
+export const DEMO_TOKEN = 'demo-session';
+
+export type DemoPerson = {
+  id: string;
+  name: string;
+  username: string;
+  email: string;
+  city: string;
+  country: string;
+  age: number;
+  gender: 'female' | 'male';
+  bio: string;
+  profession: string;
+  isOnline: boolean;
+  profilePicture: string | null;
+};
+
+export type DemoPost = {
+  id: string;
+  userId: string;
+  type: 'warning' | 'positive';
+  contentType: 'text' | 'image';
+  content: string;
+  title?: string;
+  tags?: string[];
+  likes: number;
+  shares: number;
+  views: number;
+  likedByMe: boolean;
+  comments: Array<{ id: string; userId: string; userName: string; content: string; createdAt: string }>;
+  createdAt: string;
+  user: { id: string; name: string; username: string; profilePicture: string | null };
+};
+
+export type DemoMessage = {
+  id: string;
+  fromUserId: string;
+  toUserId: string;
+  content: string;
+  createdAt: string;
+  read: boolean;
+};
+
+export type DemoBuzz = {
+  id: string;
+  fromUserId: string;
+  toUserId: string;
+  status: 'pending' | 'accepted' | 'rejected' | 'talk_later';
+  createdAt: string;
+  fromUserName?: string;
+  fromUsername?: string;
+  location?: { lat: number; lon: number; venue?: string; venueType?: string };
+};
+
+export type DemoEvent = {
+  id: string;
+  creatorUserId: string;
+  type: string;
+  title: string;
+  description?: string;
+  city: string;
+  country: string;
+  startDate: string;
+  startTime: string;
+  endTime: string;
+  createdAt: string;
+  ended: boolean;
+  creator: { id: string; name: string; username: string; profilePicture: string | null };
+};
+
+export type DemoNotification = {
+  id: string;
+  title: string;
+  body: string;
+  read: boolean;
+  createdAt: string;
+};
+
+export type DemoAccount = DemoPerson & {
+  profileSetupComplete: boolean;
+  photoVerifiedAt: string | null;
+  aiGuideId: string;
+  dateLookingFor: string[];
+  bio: string;
+};
+
+export type DemoState = {
+  me: DemoAccount;
+  accounts: DemoAccount[];
+  people: DemoPerson[];
+  posts: DemoPost[];
+  savedIds: string[];
+  messages: DemoMessage[];
+  buzzes: DemoBuzz[];
+  events: DemoEvent[];
+  notifications: DemoNotification[];
+  favoriteUserIds: string[];
+  settings: Record<string, unknown>;
+  relationship: null | {
+    id: string;
+    status: 'pending' | 'active' | 'ended';
+    partnerUserId: string;
+    partnerName: string;
+    partnerProfilePicture: string | null;
+    userConfirmedDating: boolean;
+    partnerConfirmedDating: boolean;
+  };
+  battleTries: number;
+  activeBattle: Record<string, unknown> | null;
+  checkout: { sessionId: string; confirmed: boolean; confirmation: string } | null;
+  ui: { empty: boolean; failNext: boolean };
+};
+
+const now = () => new Date().toISOString();
+
+function person(
+  id: string,
+  name: string,
+  username: string,
+  gender: 'female' | 'male',
+  age: number,
+  city: string,
+  profession: string,
+  bio: string,
+  online: boolean
+): DemoPerson {
+  return {
+    id,
+    name,
+    username,
+    email: `${username}@demo.local`,
+    city,
+    country: 'Portugal',
+    age,
+    gender,
+    bio,
+    profession,
+    isOnline: online,
+    profilePicture: null,
+  };
+}
+
+export function createDemoState(): DemoState {
+  const me: DemoAccount = {
+    ...person('demo-me', 'Alex Rivera', 'alex', 'male', 29, 'Lisbon', 'Product designer', 'Weeknight dinners, Saturday markets, and a walk if the weather holds.', true),
+    profileSetupComplete: true,
+    photoVerifiedAt: now(),
+    aiGuideId: 'amara',
+    dateLookingFor: ['relationship', 'dating'],
+  };
+  const maya = person('demo-maya', 'Maya Chen', 'maya', 'female', 28, 'Lisbon', 'Architect', 'I sketch buildings and bake more bread than I can eat.', true);
+  const luca = person('demo-luca', 'Luca Ferreira', 'luca', 'male', 31, 'Lisbon', 'Chef', 'If the table is full, the night was a success.', true);
+  const sofia = person('demo-sofia', 'Sofia Alves', 'sofia', 'female', 27, 'Porto', 'Photographer', 'Golden hour or nothing. I will walk for the shot.', false);
+  const noah = person('demo-noah', 'Noah Berg', 'noah', 'male', 30, 'Lisbon', 'Teacher', 'Board games, bad puns, and a reliable coffee order.', true);
+  const priya = person('demo-priya', 'Priya Shah', 'priya', 'female', 32, 'Lisbon', 'Nurse', 'Night shifts, morning swims, and friends who text back.', false);
+  const people = [maya, luca, sofia, noah, priya];
+
+  const asUser = (p: DemoPerson) => ({ id: p.id, name: p.name, username: p.username, profilePicture: null as string | null });
+
+  const posts: DemoPost[] = [
+    {
+      id: 'post-1',
+      userId: maya.id,
+      type: 'positive',
+      contentType: 'text',
+      title: 'Sunday market',
+      content: 'The flower stall on Rua da Rosa still has peonies. I bought too many. Who is walking that way?',
+      tags: ['lisbon', 'plans'],
+      likes: 12,
+      shares: 1,
+      views: 80,
+      likedByMe: false,
+      comments: [{ id: 'c1', userId: luca.id, userName: luca.name, content: 'Save me a stem.', createdAt: now() }],
+      createdAt: now(),
+      user: asUser(maya),
+    },
+    {
+      id: 'post-2',
+      userId: luca.id,
+      type: 'positive',
+      contentType: 'text',
+      title: 'Late table',
+      content: 'Kitchen closes at 11, but the corner table is free after 9. Come hungry.',
+      tags: ['food'],
+      likes: 7,
+      shares: 0,
+      views: 40,
+      likedByMe: true,
+      comments: [],
+      createdAt: now(),
+      user: asUser(luca),
+    },
+    {
+      id: 'post-3',
+      userId: me.id,
+      type: 'positive',
+      contentType: 'text',
+      title: 'First note',
+      content: 'New in the demo city. Looking for a gallery and a place that does a proper pastel de nata.',
+      tags: ['hello'],
+      likes: 3,
+      shares: 0,
+      views: 18,
+      likedByMe: false,
+      comments: [],
+      createdAt: now(),
+      user: asUser(me),
+    },
+  ];
+
+  return {
+    me,
+    accounts: [me],
+    people,
+    posts,
+    savedIds: ['post-2'],
+    messages: [
+      {
+        id: 'msg-1',
+        fromUserId: maya.id,
+        toUserId: me.id,
+        content: 'The market is better before ten. I can save you a seat at the café next door.',
+        createdAt: now(),
+        read: false,
+      },
+      {
+        id: 'msg-2',
+        fromUserId: me.id,
+        toUserId: maya.id,
+        content: 'Ten works. I will be the one looking lost with a coffee.',
+        createdAt: now(),
+        read: true,
+      },
+    ],
+    buzzes: [
+      {
+        id: 'buzz-1',
+        fromUserId: luca.id,
+        toUserId: me.id,
+        status: 'pending',
+        createdAt: now(),
+        fromUserName: luca.name,
+        fromUsername: luca.username,
+        location: { lat: 38.72, lon: -9.14, venue: 'A Taberna', venueType: 'restaurant' },
+      },
+    ],
+    events: [
+      {
+        id: 'event-1',
+        creatorUserId: noah.id,
+        type: 'drinks',
+        title: 'Rooftop after work',
+        description: 'One round, then we decide if the view is worth a second.',
+        city: 'Lisbon',
+        country: 'Portugal',
+        startDate: '2026-12-12',
+        startTime: '19:00',
+        endTime: '22:00',
+        createdAt: now(),
+        ended: false,
+        creator: { id: noah.id, name: noah.name, username: noah.username, profilePicture: null },
+      },
+      {
+        id: 'event-2',
+        creatorUserId: sofia.id,
+        type: 'picnic',
+        title: 'River picnic',
+        description: 'Blanket, fruit, and no speakers. Bring something you baked or bought.',
+        city: 'Lisbon',
+        country: 'Portugal',
+        startDate: '2026-12-14',
+        startTime: '13:00',
+        endTime: '16:00',
+        createdAt: now(),
+        ended: false,
+        creator: { id: sofia.id, name: sofia.name, username: sofia.username, profilePicture: null },
+      },
+    ],
+    notifications: [
+      { id: 'note-1', title: 'Maya sent a message', body: 'The market is better before ten.', read: false, createdAt: now() },
+      { id: 'note-2', title: 'Luca buzzed you', body: 'He is at A Taberna and wants to say hello.', read: false, createdAt: now() },
+      { id: 'note-3', title: 'Class tonight', body: 'Today’s lesson is about sending one clear invite.', read: true, createdAt: now() },
+    ],
+    favoriteUserIds: [maya.id],
+    settings: {
+      userId: me.id,
+      notifications: {
+        push: true,
+        email: false,
+        messages: true,
+        matches: true,
+        likes: true,
+        interestAlerts: true,
+        interestVibrate: false,
+        sound: true,
+        quietHours: { enabled: false, start: '22:00', end: '08:00' },
+      },
+      privacy: {
+        showProfilePicture: true,
+        showLocation: true,
+        locationAccuracy: 'city',
+        showOnlineStatus: true,
+        readReceipts: true,
+        profileVisibility: 'public',
+        realTimeLocation: false,
+      },
+      filters: { minAge: 25, maxAge: 38, genders: [], maxDistance: 25, verifiedOnly: false, activeOnly: true },
+      accessibility: { theme: 'dark', fontSize: 'medium', screenReader: false, highContrast: false },
+      localization: { language: 'en', dateFormat: 'DD/MM/YYYY', timeFormat: '24h' },
+      video: { autoPlay: false, muteByDefault: true, quality: 'medium' },
+      matching: { dailyMatchLimit: 20, swipeReset: 'daily' },
+      findFriends: { enabled: true, activities: ['markets', 'walks'] },
+    },
+    relationship: null,
+    battleTries: 0,
+    activeBattle: null,
+    checkout: null,
+    ui: { empty: false, failNext: false },
+  };
+}

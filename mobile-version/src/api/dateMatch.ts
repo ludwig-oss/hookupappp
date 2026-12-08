@@ -87,6 +87,12 @@ export interface DateMatch {
   ageGap?: number;
   sharedDay?: string;
   lifeStage?: string;
+  week?: number;
+  introPhase?: 'none' | 'live' | 'done';
+  partnerJoined?: boolean;
+  userReady?: boolean;
+  partnerReady?: boolean;
+  foundTheOne?: boolean;
   distanceKm?: number | null;
   sameCity?: boolean;
   travelFar?: boolean;
@@ -236,6 +242,22 @@ export const dateMatchAPI = {
   selectIdea: async (matchId: string, ideaId: string) => {
     const { data } = await axios.post(`${API_URL}/select-idea`, { matchId, ideaId });
     return data as { match: DateMatch };
+  },
+  startIntro: async (matchId: string) => {
+    const { data } = await axios.post(`${API_URL}/intro`, { matchId, action: 'start' });
+    return data as { match: DateMatch; message: string };
+  },
+  partnerJoinsIntro: async (matchId: string) => {
+    const { data } = await axios.post(`${API_URL}/intro`, { matchId, action: 'join' });
+    return data as { match: DateMatch; message: string };
+  },
+  markReady: async (matchId: string) => {
+    const { data } = await axios.post(`${API_URL}/ready`, { matchId });
+    return data as { match: DateMatch; message: string };
+  },
+  weeklyDecision: async (matchId: string, decision: 'the_one' | 'next_week') => {
+    const { data } = await axios.post(`${API_URL}/weekly`, { matchId, decision });
+    return data as { match: DateMatch | null; other: PublicUserCard | null; message: string };
   },
   reportNoShow: async (matchId: string) => {
     const { data } = await axios.post(`${API_URL}/no-show`, { matchId });

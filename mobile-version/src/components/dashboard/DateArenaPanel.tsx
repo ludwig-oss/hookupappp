@@ -180,6 +180,42 @@ export function DateArenaPanel({ onOpenGuides }: { onOpenGuides: () => void }) {
     }
   };
 
+  const intro = async (step: 'start' | 'join' | 'ready') => {
+    if (!match) return;
+    setLoading(true);
+    setError('');
+    try {
+      const result =
+        step === 'start'
+          ? await dateMatchAPI.startIntro(match.id)
+          : step === 'join'
+            ? await dateMatchAPI.partnerJoinsIntro(match.id)
+            : await dateMatchAPI.markReady(match.id);
+      setMatch(result.match);
+      setMessage(result.message);
+    } catch (err) {
+      setError(formatAxiosError(err, 'The intro call did not start.'));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const decide = async (decision: 'the_one' | 'next_week') => {
+    if (!match) return;
+    setLoading(true);
+    setError('');
+    try {
+      const result = await dateMatchAPI.weeklyDecision(match.id, decision);
+      setMatch(result.match);
+      setOther(result.other);
+      setMessage(result.message);
+    } catch (err) {
+      setError(formatAxiosError(err, 'Could not update the weekly date.'));
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const noShow = async () => {
     if (!match) return;
     setLoading(true);
@@ -206,7 +242,7 @@ export function DateArenaPanel({ onOpenGuides }: { onOpenGuides: () => void }) {
     <StageFrame>
       <PanelTitle icon="⚔️">Date Arena</PanelTitle>
       <Hint>
-        {`Pick how many years apart you will go, the life stage, and the day you are free. The search uses those three. The app then chooses what you do together. If someone does not show, they owe the other person €${fine}, unless they submit emergency proof.`}
+        {`Each week the app sets one date on your free day. You meet them on an intro call first. The date stays locked only after you are both ready. It repeats the next week until you choose the one. Missing the date without emergency proof costs €${fine}.`}
       </Hint>
       {isDemoMode() ? <Notice>{`Demo wallet €${wallet}. Nothing is charged to a card.`}</Notice> : null}
       <NeonButton label="Get a guide" tone="gold" onPress={onOpenGuides} />
@@ -282,6 +318,33 @@ export function DateArenaPanel({ onOpenGuides }: { onOpenGuides: () => void }) {
 
       {canPlan ? <NeonButton label="Set this date" onPress={() => void setTheDate()} disabled={loading} /> : null}
 
+      {scheduled && match?.introPhase !== 'done' ? (
+        <View style={styles.call}>
+          <Text style={styles.plan}>{`Week ${match?.week || 1} intro call`}</Text>
+          <Text style={styles.meta}>On this phone only. Their real phone does not ring.</Text>
+          {match?.introPhase === 'live' && other?.profilePicture ? (
+            <Image source={{ uri: other.profilePicture }} style={styles.photo} accessibilityLabel={`${other.name} on the intro call`} />
+          ) : null}
+          {match?.introPhase !== 'live' ? (
+            <NeonButton label="Start the intro call" onPress={() => void intro('start')} disabled={loading} />
+          ) : null}
+          {match?.introPhase === 'live' && !match.partnerJoined ? (
+            <NeonButton label="They pick up" tone="gold" onPress={() => void intro('join')} disabled={loading} />
+          ) : null}
+          {match?.introPhase === 'live' && match.partnerJoined ? (
+            <NeonButton label="I'm ready for the date" onPress={() => void intro('ready')} disabled={loading} />
+          ) : null}
+        </View>
+      ) : null}
+
+      {scheduled && match?.userReady ? (
+        <>
+          <Hint>The call is done and you are both ready. Go on this date, or set up someone else next week.</Hint>
+          <NeonButton label="This is the one" tone="gold" onPress={() => void decide('the_one')} disabled={loading} />
+          <NeonButton label="Not yet — set up next week" tone="magenta" onPress={() => void decide('next_week')} disabled={loading} />
+        </>
+      ) : null}
+
       {scheduled ? (
         <>
           <Hint>{`Show up. If you cancel with no emergency proof, you owe them €${fine}. If they do not show, they owe you €${fine}.`}</Hint>
@@ -320,4 +383,5 @@ const styles = StyleSheet.create({
   name: { color: shell.white, fontSize: 20, fontWeight: '800' },
   meta: { color: shell.faint, fontSize: 13, marginTop: 4 },
   plan: { color: shell.goldText, fontSize: 16, fontWeight: '700', marginTop: 8 },
+  call: { marginTop: 8, marginBottom: 8, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: 'rgba(0,212,255,0.35)' },
 });

@@ -174,6 +174,18 @@ export function handleDateMatch(method: string, path: string, body: Record<strin
     let emptyReason: string | null = null;
     let created: DemoDateMatch | null = null;
 
+    const chosen = state.dateMatches.find((item) => item.foundTheOne);
+    if (chosen) {
+      return {
+        status: 200,
+        data: {
+          ...pair(state, chosen),
+          emptyReason: null,
+          note: 'Weekly dates are off. You already chose this person.',
+        },
+      };
+    }
+
     updateDemo((draft) => {
       draft.datePrefs = { maxAgeGap: gap, lifeStages, freeDay, lookingFor };
       draft.me.dateLookingFor = lookingFor;
@@ -231,6 +243,12 @@ export function handleDateMatch(method: string, path: string, body: Record<strin
         lifeStage: partner.lifeStage,
         meetingCity: partner.city,
         sameCity: true,
+        week: 1,
+        introPhase: 'none',
+        partnerJoined: false,
+        userReady: false,
+        partnerReady: false,
+        foundTheOne: false,
         createdAt: now,
         updatedAt: now,
       };
@@ -262,7 +280,7 @@ export function handleDateMatch(method: string, path: string, body: Record<strin
       data: {
         active: rows.filter((row) => ['picking_idea', 'scheduled', 'awaiting_accept', 'cancel_pending_proof'].includes(row.match.status)),
         pending: [],
-        past: rows.filter((row) => ['cancelled', 'completed', 'declined'].includes(row.match.status)),
+        past: rows.filter((row) => ['cancelled', 'completed', 'declined', 'passed'].includes(row.match.status)),
         walletEur: state.dateWalletEur,
       },
     };
@@ -338,6 +356,133 @@ export function handleDateMatch(method: string, path: string, body: Record<strin
       });
     });
     return { status: 200, data: { match: getDemoState().dateMatches.find((item) => item.id === matchId) } };
+  }
+
+  if (path === '/api/date-match/intro' && method === 'post') {
+    const action = String(body.action || '');
+    let message = '';
+    const ok = mutate((match) => {
+      if (match.status !== 'scheduled') return;
+      if (action === 'join') {
+        match.partnerJoined = true;
+        match.partnerReady = true;
+        message = 'They joined the intro call on this phone. No carrier call was placed.';
+        return;
+      }
+      match.introPhase = 'live';
+      match.partnerJoined = false;
+      message = 'Intro call is open on this phone. They have not picked up yet.';
+    });
+    if (!ok) return { status: 404, data: { error: 'Set the date before the intro call.' } };
+    return { status: 200, data: { match: getDemoState().dateMatches.find((item) => item.id === matchId), message } };
+  }
+
+  if (path === '/api/date-match/ready' && method === 'post') {
+    let message = '';
+    const ok = mutate((match) => {
+      if (match.introPhase !== 'live' || !match.partnerJoined) {
+        message = 'Wait until they are on the intro call.';
+        return;
+      }
+      match.userReady = true;
+      match.introPhase = 'done';
+      message = `You are both ready. The date stays on ${DAY_LABEL[match.sharedDay]}. You can go, or set up another person next week.`;
+    });
+    if (!ok) return { status: 404, data: { error: 'That date is not in this demo.' } };
+    if (!getDemoState().dateMatches.find((item) => item.id === matchId)?.userReady) {
+      return { status: 400, data: { error: message || 'They are not on the call yet.' } };
+    }
+    return { status: 200, data: { match: getDemoState().dateMatches.find((item) => item.id === matchId), message } };
+  }
+
+  if (path === '/api/date-match/weekly' && method === 'post') {
+    const decision = body.decision === 'the_one' ? 'the_one' : 'next_week';
+    let message = '';
+    const current = state.dateMatches.find((item) => item.id === matchId);
+    if (!current) return { status: 404, data: { error: 'That date is not in this demo.' } };
+    if (!current.userReady) return { status: 400, data: { error: 'Finish the intro call and mark ready before you decide.' } };
+    if (decision === 'the_one') {
+      mutate((match) => {
+        match.foundTheOne = true;
+        match.status = 'completed';
+        message = 'Weekly setup stops. You chose this person.';
+      });
+      const saved = getDemoState().dateMatches.find((item) => item.id === matchId) || null;
+      return { status: 200, data: { match: saved, other: card(findPerson(getDemoState(), saved?.userId2 || '')), message } };
+    }
+    const passedIds = new Set(state.dateMatches.map((item) => item.userId2));
+    updateDemo((draft) => {
+      const row = draft.dateMatches.find((item) => item.id === matchId);
+      if (row) row.status = 'passed';
+      const prefs = draft.datePrefs;
+      const candidates = draft.people
+        .filter((person) => person.gender !== draft.me.gender)
+        .filter((person) => person.city.toLowerCase() === draft.me.city.toLowerCase())
+        .filter((person) => Math.abs(person.age - draft.me.age) <= prefs.maxAgeGap)
+        .filter((person) => prefs.lifeStages.includes(person.lifeStage))
+        .filter((person) => person.freeDays.includes(prefs.freeDay))
+        .filter((person) => !passedIds.has(person.id));
+      const partner = candidates[0];
+      if (!partner) {
+        message = 'No one else fits that weekday, age gap, and life stage. Widen the gap or pick another day.';
+        return;
+      }
+      const when = nextEvening(prefs.freeDay);
+      const now = new Date().toISOString();
+      const week = (row?.week || 1) + 1;
+      const created: DemoDateMatch = {
+        id: demoId('date'),
+        userId1: draft.me.id,
+        userId2: partner.id,
+        lookingFor: prefs.lookingFor,
+        status: 'scheduled',
+        interest1: 70,
+        interest2: 74,
+        user1Accepted: true,
+        user2Accepted: true,
+        user1FreeSlots: [when],
+        user2FreeSlots: [when],
+        agreedSlot: when,
+        ideaId: 's1',
+        ideaTitle: 'River picnic at seven',
+        ideaDetail: 'Same kind of plan, new person, next week.',
+        ideaCategory: 'date',
+        scheduledAt: when,
+        chatUnlocked: false,
+        identityRevealed: true,
+        cancelledBy: null,
+        cancelReason: null,
+        cancelProofUrl: null,
+        cancelProofStatus: 'none',
+        finePaidTo: null,
+        fineEur: 0,
+        ageGap: Math.abs(partner.age - draft.me.age),
+        sharedDay: prefs.freeDay,
+        lifeStage: partner.lifeStage,
+        meetingCity: partner.city,
+        sameCity: true,
+        week,
+        introPhase: 'none',
+        partnerJoined: false,
+        userReady: false,
+        partnerReady: false,
+        foundTheOne: false,
+        createdAt: now,
+        updatedAt: now,
+      };
+      draft.dateMatches.unshift(created);
+      message = `Week ${week}. ${partner.name} is the next intro. Same free day. The call comes before the date.`;
+    });
+    const live = getDemoState();
+    const saved = live.dateMatches.find((item) => item.status === 'scheduled') || null;
+    return {
+      status: 200,
+      data: {
+        match: saved,
+        other: card(findPerson(live, saved ? saved.userId2 : '')),
+        message,
+      },
+    };
   }
 
   if (path === '/api/date-match/cancel' && method === 'post') {

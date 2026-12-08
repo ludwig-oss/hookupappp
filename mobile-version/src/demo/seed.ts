@@ -189,6 +189,12 @@ export type DemoDateMatch = {
   lifeStage: LifeStage;
   meetingCity: string | null;
   sameCity: boolean;
+  week: number;
+  introPhase: 'none' | 'live' | 'done';
+  partnerJoined: boolean;
+  userReady: boolean;
+  partnerReady: boolean;
+  foundTheOne: boolean;
   createdAt: string;
   updatedAt: string;
 };

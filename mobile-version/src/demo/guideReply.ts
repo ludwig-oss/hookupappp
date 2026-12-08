@@ -43,10 +43,16 @@ function answer(topic: 'outfit' | 'hair' | 'face' | 'texting' | 'date' | 'money'
   return `${first}: I can help with an outfit, a haircut, a text, a date plan, or money. You wrote “${short}”. Tell me which of those it is, and one detail — the day, the place, or the last message — and I will give you the next move.`;
 }
 
+const REFUSAL =
+  /\b(under\s*18|underage|minor|1[0-7]\s*year|child|kid|teen|schoolgirl|schoolboy|escort|prostitut|onlyfans cash|send nudes of|stalk|find (her|his|their) address|home address|kill|rape|revenge porn|blackmail)\b/i;
+
 export function guideReply(name: string, message: string, history: Line[] = []): string {
   const first = name.split(' ')[0] || 'Guide';
   const asked = message.trim();
   if (!asked) return `${first}: Say the thing you want help with. An outfit, a text, a date, or money.`;
+  if (REFUSAL.test(asked) || REFUSAL.test(history.map((line) => line.text || '').join(' '))) {
+    return `${first}: I can't help with that. This app is for adults 18 and over. I won't help with minors, stalking, threats, scams, or sexual services. If someone is unsafe, use Report and Block. I don't have their private details, and I won't invent them.`;
+  }
   const previous = [...history].reverse().map((line) => String(line.text || '')).slice(0, 6);
   const own = topicOf(asked);
   const carried = own === 'general' ? topicOf(previous.join(' ')) : own;

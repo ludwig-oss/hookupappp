@@ -219,6 +219,8 @@ export function FeedPanel({ onShare }: { onShare: () => void }) {
           </View>
           <UgcSafetyActions
             userId={post.userId || post.user?.id}
+            contentKind={post.contentType === 'image' ? 'photo' : post.contentType === 'video' ? 'photo' : 'profile'}
+            contentId={post.id}
             onBlocked={(id) => setPosts((current) => current.filter((item) => String(item.userId || item.user?.id) !== id))}
           />
           <View style={styles.actions}>

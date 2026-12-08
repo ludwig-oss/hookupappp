@@ -12,7 +12,10 @@ export interface Report {
   category: ReportCategory;
   description: string;
   createdAt: string;
-  status: 'pending' | 'reviewed' | 'resolved' | 'dismissed';
+  status: 'pending' | 'reviewing' | 'reviewed' | 'action_taken' | 'resolved' | 'dismissed' | 'escalated';
+  contentKind?: 'profile' | 'photo' | 'message' | 'ai' | 'match' | null;
+  contentId?: string | null;
+  demo?: boolean;
   reviewedBy?: string;
   reviewedAt?: string;
   resolution?: string;
@@ -24,8 +27,13 @@ export const reportsAPI = {
     return response.data;
   },
 
-  createReport: async (reportedUserId: string, category: ReportCategory, description?: string): Promise<{ report: Report }> => {
-    const response = await axios.post(API_URL, { reportedUserId, category, description });
+  createReport: async (
+    reportedUserId: string,
+    category: ReportCategory,
+    description?: string,
+    content?: { contentKind?: Report['contentKind']; contentId?: string | null }
+  ): Promise<{ report: Report; demo?: boolean; message?: string }> => {
+    const response = await axios.post(API_URL, { reportedUserId, category, description, ...content });
     return response.data;
   },
 

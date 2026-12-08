@@ -8,6 +8,7 @@ import { discoverAPI, type User } from '../../api/discover';
 import { personalSafetyAPI, type ShieldSettings } from '../../api/personalSafety';
 import { settingsAPI, type UserSettings } from '../../api/settings';
 import { formatAxiosError } from '../../lib/apiError';
+import { CommunityGuidelines } from '../CommunityGuidelines';
 import { PrivacyPolicyCopy } from '../PrivacyPolicyCopy';
 import { Field, Hint, NeonButton, Notice, PanelTitle, PersonRow, StageFrame, shell } from './chrome';
 import { AccountControls } from '../AccountControls';
@@ -561,6 +562,7 @@ export function SettingsPanel() {
             ))}
           </View>
           <PrivacyPolicyCopy />
+          <CommunityGuidelines />
         </>
       ) : null}
       {settings && tab === 'filters' ? (

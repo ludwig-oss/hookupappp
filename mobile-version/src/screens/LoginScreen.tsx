@@ -10,6 +10,7 @@ import {
 } from '../lib/googleAuth';
 import { useAuth } from '../state/AuthContext';
 import { setStayLoggedIn } from '../session/authStorage';
+import { CommunityGuidelines } from '../components/CommunityGuidelines';
 import { PrivacyPolicyCopy } from '../components/PrivacyPolicyCopy';
 import { isDemoMode, setDemoMode, subscribeDemoMode } from '../demo/mode';
 import { DEMO_TOKEN } from '../demo/seed';
@@ -160,6 +161,7 @@ export function LoginScreen() {
             <View style={[styles.stayBox, stayLoggedIn && styles.stayBoxOn]} />
             <Text style={styles.caption}>Stay logged in on this device. Leave it off to sign out when you close the app.</Text>
           </Pressable>
+          <Text style={styles.caption}>Adults 18 and older only. Hook Up does not verify age by itself, and it does not claim that it has.</Text>
           <Text style={styles.caption}>Pick the Google email already on this phone. Hook Up never asks for a password.</Text>
           {error ? <Text style={styles.error}>{error}</Text> : null}
         </View>
@@ -169,7 +171,7 @@ export function LoginScreen() {
           </Text>
           <Text style={styles.legalSep}>·</Text>
           <Text style={styles.legalLink} onPress={() => setPrivacyOpen(true)}>
-            Privacy Policy
+            Privacy and guidelines
           </Text>
         </View>
       </SafeAreaView>
@@ -180,6 +182,7 @@ export function LoginScreen() {
           </Pressable>
           <ScrollView contentContainerStyle={styles.policyBody}>
             <PrivacyPolicyCopy />
+            <CommunityGuidelines />
           </ScrollView>
         </SafeAreaView>
       </Modal>

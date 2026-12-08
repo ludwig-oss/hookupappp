@@ -131,6 +131,18 @@ export type DemoState = {
   dateMatches: DemoDateMatch[];
   dateWalletEur: number;
   scoutDeals: DemoScoutDeal[];
+  blockedUserIds: string[];
+  mutedUserIds: string[];
+  unmatchedUserIds: string[];
+  safetyReports: Array<{
+    id: string;
+    reportedUserId: string;
+    category: string;
+    contentKind: string | null;
+    contentId: string | null;
+    createdAt: string;
+    status: 'pending';
+  }>;
   ui: { empty: boolean; failNext: boolean };
 };
 
@@ -436,6 +448,10 @@ export function createDemoState(): DemoState {
     dateMatches: [],
     dateWalletEur: 0,
     scoutDeals: [],
+    blockedUserIds: [],
+    mutedUserIds: [],
+    unmatchedUserIds: [],
+    safetyReports: [],
     ui: { empty: false, failNext: false },
   };
 }

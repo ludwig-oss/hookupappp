@@ -11,7 +11,7 @@ const SECTIONS = [
   },
   {
     title: '3. Subscriptions & Payments',
-    body: "All app subscriptions and payments are securely handled directly through Apple's App Store billing system. We do not store or process your credit card or financial details on our servers.",
+    body: 'Paid features in the current product can use Stripe on the server. Before App Store submission, digital features that Apple requires to use In-App Purchase must be switched, and this sentence must be rewritten. Do not treat this draft as the billing terms.',
   },
   {
     title: '4. Contact Us',
@@ -22,6 +22,7 @@ const SECTIONS = [
 export function PrivacyPolicyCopy() {
   return (
     <View style={styles.wrap}>
+      <Text style={styles.draft}>Draft for a lawyer to replace before App Store submission. This is not legal advice or a finished privacy policy.</Text>
       <Text style={styles.title}>Privacy Policy for Hookup Mobile</Text>
       {SECTIONS.map((section) => (
         <View key={section.title} style={styles.section}>
@@ -35,6 +36,7 @@ export function PrivacyPolicyCopy() {
 
 const styles = StyleSheet.create({
   wrap: { gap: 14 },
+  draft: { color: '#fde68a', fontSize: 13, lineHeight: 18 },
   title: { color: '#f4efe8', fontSize: 18, fontWeight: '700' },
   section: { gap: 4 },
   heading: { color: '#d8b4fe', fontSize: 15, fontWeight: '700' },

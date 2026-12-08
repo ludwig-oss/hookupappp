@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActivityIndicator, Linking, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { chatAPI } from '../api/chat';
 import { reportsAPI, type ReportCategory } from '../api/reports';
 import { formatAxiosError } from '../lib/apiError';
@@ -7,23 +7,33 @@ import { useAuth } from '../state/AuthContext';
 import { shell } from './dashboard/chrome';
 
 const REASONS: Array<{ id: ReportCategory; label: string }> = [
-  { id: 'inappropriate', label: 'Inappropriate content' },
-  { id: 'spam', label: 'Spam' },
   { id: 'harassment', label: 'Harassment' },
+  { id: 'scam', label: 'Scam or money request' },
+  { id: 'fake', label: 'Impersonation' },
+  { id: 'underage', label: 'Suspected under 18' },
+  { id: 'inappropriate', label: 'Explicit content' },
+  { id: 'violence', label: 'Threats' },
+  { id: 'spam', label: 'Spam or hate' },
+  { id: 'other', label: 'Something else' },
 ];
 
-export const PRIVACY_POLICY_URL = 'https://deinewebsite.com';
+export const PRIVACY_POLICY_URL = '';
 
 export function UgcSafetyActions({
   userId,
   onBlocked,
+  contentKind = 'profile',
+  contentId,
 }: {
   userId?: string | null;
   onBlocked?: (userId: string) => void;
+  contentKind?: 'profile' | 'photo' | 'message' | 'ai' | 'match';
+  contentId?: string | null;
 }) {
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
   const [sent, setSent] = useState(false);
+  const [note, setNote] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const target = String(userId || '');
@@ -33,7 +43,8 @@ export function UgcSafetyActions({
     setBusy(true);
     setError('');
     try {
-      await reportsAPI.createReport(target, category, 'Reported from a post, photo, or video.');
+      const result = await reportsAPI.createReport(target, category, 'Reported from the phone app.', { contentKind, contentId });
+      setNote(result.message || 'Report received. The other person is not told who sent it.');
       setSent(true);
     } catch (err) {
       setError(formatAxiosError(err, 'Could not send the report.'));
@@ -69,7 +80,7 @@ export function UgcSafetyActions({
           <View style={styles.card}>
             <Text style={styles.title}>Report (Melden)</Text>
             {sent ? (
-              <Text style={styles.body}>Our moderation team will review it within 24 hours.</Text>
+              <Text style={styles.body}>{note}</Text>
             ) : (
               REASONS.map((reason) => (
                 <Pressable key={reason.id} disabled={busy} onPress={() => void report(reason.id)} style={styles.reason}>
@@ -89,9 +100,7 @@ export function UgcSafetyActions({
 
 export function PrivacyPolicyLink() {
   return (
-    <Pressable onPress={() => void Linking.openURL(PRIVACY_POLICY_URL)} style={styles.policy}>
-      <Text style={styles.policyText}>Privacy Policy (Datenschutzerklärung)</Text>
-    </Pressable>
+    <Text style={styles.policyText}>Privacy Policy, Terms, and Community Guidelines are drafts inside the app. A lawyer has to replace them before submission.</Text>
   );
 }
 

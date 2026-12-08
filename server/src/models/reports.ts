@@ -9,8 +9,10 @@ export interface Report {
   reportedUserId: string;
   category: ReportCategory;
   description: string;
+  contentKind?: 'profile' | 'photo' | 'message' | 'ai' | 'match' | null;
+  contentId?: string | null;
   createdAt: Date | string;
-  status: 'pending' | 'reviewed' | 'resolved' | 'dismissed';
+  status: 'pending' | 'reviewing' | 'reviewed' | 'action_taken' | 'resolved' | 'dismissed' | 'escalated';
   reviewedBy?: string;
   reviewedAt?: Date | string;
   resolution?: string;

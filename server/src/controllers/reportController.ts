@@ -30,7 +30,7 @@ export const lookupUserForReport = async (req: Request, res: Response) => {
 export const createUserReport = async (req: Request, res: Response) => {
   try {
     const userId = (req as any).userId;
-    const { reportedUserId, reportedUsername, category, description } = req.body;
+    const { reportedUserId, reportedUsername, category, description, contentKind, contentId } = req.body;
 
     if (!category) {
       return res.status(400).json({ error: 'Category is required' });
@@ -66,6 +66,10 @@ export const createUserReport = async (req: Request, res: Response) => {
       reportedUserId: targetUserId,
       category: safeCategory,
       description: sanitizeForStorage(description, LIMITS.REPORT_DESCRIPTION),
+      contentKind: ['profile', 'photo', 'message', 'ai', 'match'].includes(String(contentKind))
+        ? contentKind
+        : null,
+      contentId: contentId ? sanitizeForStorage(contentId, 80) : null,
     });
 
     // Auto-block for serious categories so reporter is protected immediately

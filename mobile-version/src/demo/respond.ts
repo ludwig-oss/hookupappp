@@ -223,10 +223,11 @@ function battleState() {
 function conversations() {
   const state = getDemoState();
   if (state.ui.empty) return [];
+  const hidden = new Set([...state.blockedUserIds, ...state.unmatchedUserIds]);
   const byPartner = new Map<string, (typeof state.messages)[number]>();
   for (const message of state.messages) {
     const other = message.fromUserId === state.me.id ? message.toUserId : message.fromUserId;
-    if (other === state.me.id) continue;
+    if (other === state.me.id || hidden.has(other)) continue;
     const prev = byPartner.get(other);
     if (!prev || message.createdAt >= prev.createdAt) byPartner.set(other, message);
   }
@@ -537,8 +538,60 @@ export function respondToDemo(config: InternalAxiosRequestConfig): DemoResult {
     });
     return { status: 200, data: { messages } };
   }
+  if ((path === '/api/chat/block' || path === '/api/chat/mute' || path === '/api/chat/unmatch') && method === 'post') {
+    const otherId = text(body.blockedUserId) || text(body.mutedUserId) || text(body.unmatchedUserId);
+    if (!otherId) return { status: 400, data: { error: 'Choose a person first.' } };
+    updateDemo((draft) => {
+      if (path.endsWith('/block') && !draft.blockedUserIds.includes(otherId)) draft.blockedUserIds.push(otherId);
+      if (path.endsWith('/mute') && !draft.mutedUserIds.includes(otherId)) draft.mutedUserIds.push(otherId);
+      if (path.endsWith('/unmatch')) {
+        if (!draft.unmatchedUserIds.includes(otherId)) draft.unmatchedUserIds.push(otherId);
+        draft.messages = draft.messages.filter(
+          (message) =>
+            !(
+              (message.fromUserId === draft.me.id && message.toUserId === otherId) ||
+              (message.fromUserId === otherId && message.toUserId === draft.me.id)
+            )
+        );
+      }
+    });
+    return { status: 200, data: { ok: true, demo: true, message: 'Saved in demo mode on this phone. No live account was changed.' } };
+  }
+
+  if (path === '/api/reports' && method === 'post') {
+    const reportedUserId = text(body.reportedUserId);
+    const category = text(body.category) || 'other';
+    if (!reportedUserId) return { status: 400, data: { error: 'Choose who to report.' } };
+    const report = {
+      id: demoId('report'),
+      reportedUserId,
+      category,
+      contentKind: text(body.contentKind) || null,
+      contentId: text(body.contentId) || null,
+      createdAt: new Date().toISOString(),
+      status: 'pending' as const,
+    };
+    updateDemo((draft) => {
+      draft.safetyReports.unshift(report);
+      if (['harassment', 'violence', 'underage'].includes(category) && !draft.blockedUserIds.includes(reportedUserId)) {
+        draft.blockedUserIds.push(reportedUserId);
+      }
+    });
+    return {
+      status: 200,
+      data: {
+        demo: true,
+        message: 'Demo Mode only. This report stayed on this phone and was not sent to a moderation team.',
+        report: { ...report, reporterId: state.me.id, description: '' },
+      },
+    };
+  }
+
   if (path === '/api/chat/send' && method === 'post') {
     const toUserId = text(body.toUserId);
+    if (state.blockedUserIds.includes(toUserId) || state.unmatchedUserIds.includes(toUserId)) {
+      return { status: 403, data: { error: 'Messaging is off. You blocked or unmatched this person in the demo.' } };
+    }
     const content = text(body.content).trim();
     const mine = {
       id: demoId('msg'),

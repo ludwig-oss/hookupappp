@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { chatAPI, type ChatIntent, type Conversation, type Message } from '../../api/chat';
 import { formatAxiosError } from '../../lib/apiError';
+import { UgcSafetyActions } from '../UgcSafetyActions';
 import { Field, Hint, NeonButton, Notice, PanelTitle, StageFrame, shell } from './chrome';
 
 const LANES: Array<{ id: 'all' | ChatIntent; label: string }> = [
@@ -145,6 +146,29 @@ export function ChatPanel({
             </View>
           );
         })}
+        <UgcSafetyActions
+          userId={threadId}
+          contentKind="message"
+          contentId={messages[messages.length - 1]?.id}
+          onBlocked={() => { setThreadId(null); void loadList(); }}
+        />
+        <NeonButton
+          label="Unmatch"
+          tone="danger"
+          onPress={() => {
+            void chatAPI.unmatchUser(threadId).then(() => {
+              setThreadId(null);
+              void loadList();
+            }).catch((err) => setError(formatAxiosError(err, 'Could not unmatch.')));
+          }}
+        />
+        <NeonButton
+          label="Mute"
+          tone="ghost"
+          onPress={() => {
+            void chatAPI.muteUser(threadId).catch((err) => setError(formatAxiosError(err, 'Could not mute.')));
+          }}
+        />
         <Field placeholder="Message" value={draft} onChangeText={setDraft} />
         <NeonButton label="Send" onPress={() => void send()} disabled={!draft.trim()} />
       </StageFrame>

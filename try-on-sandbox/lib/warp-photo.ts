@@ -28,7 +28,7 @@ function scratch(name: string, width: number, height: number) {
   return canvas;
 }
 
-function drawCover(
+function drawContain(
   ctx: CanvasRenderingContext2D,
   image: HTMLImageElement,
   width: number,
@@ -36,10 +36,9 @@ function drawCover(
 ) {
   const sourceWidth = image.naturalWidth || image.width;
   const sourceHeight = image.naturalHeight || image.height;
-  ctx.fillStyle = "#B5CAD1";
-  ctx.fillRect(0, 0, width, height);
+  ctx.clearRect(0, 0, width, height);
   if (!sourceWidth || !sourceHeight) return;
-  const scale = Math.max(width / sourceWidth, height / sourceHeight);
+  const scale = Math.min(width / sourceWidth, height / sourceHeight);
   const drawWidth = sourceWidth * scale;
   const drawHeight = sourceHeight * scale;
   ctx.drawImage(image, (width - drawWidth) / 2, (height - drawHeight) / 2, drawWidth, drawHeight);
@@ -99,7 +98,7 @@ export function paintPortrait(canvas: HTMLCanvasElement, image: HTMLImageElement
 
   baseCtx.setTransform(1, 0, 0, 1, 0, 0);
   baseCtx.clearRect(0, 0, width, height);
-  drawCover(baseCtx, image, width, height);
+  drawContain(baseCtx, image, width, height);
 
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, width, height);
@@ -108,27 +107,27 @@ export function paintPortrait(canvas: HTMLCanvasElement, image: HTMLImageElement
   const bands: Band[] = [];
   if (features.eyebrows !== 0) {
     bands.push({
-      x: width * 0.14,
-      y: height * 0.08,
-      w: width * 0.72,
-      h: height * 0.13,
+      x: width * 0.22,
+      y: height * 0.02,
+      w: width * 0.56,
+      h: height * 0.06,
       ox: width * 0.5,
-      oy: height * 0.18,
+      oy: height * 0.07,
       sx: 1,
       sy: 1 + features.eyebrows / 190,
       tx: 0,
-      ty: (-features.eyebrows / 620) * height,
+      ty: (-features.eyebrows / 1400) * height,
     });
   }
   if (features.nose !== 0) {
     bands.push({
-      x: width * 0.34,
-      y: height * 0.22,
-      w: width * 0.32,
-      h: height * 0.16,
+      x: width * 0.36,
+      y: height * 0.08,
+      w: width * 0.28,
+      h: height * 0.05,
       ox: width * 0.5,
-      oy: height * 0.3,
-      sx: 1 + features.nose / 130,
+      oy: height * 0.105,
+      sx: 1 + features.nose / 140,
       sy: 1,
       tx: 0,
       ty: 0,
@@ -136,30 +135,30 @@ export function paintPortrait(canvas: HTMLCanvasElement, image: HTMLImageElement
   }
   if (features.chin !== 0) {
     bands.push({
-      x: width * 0.24,
-      y: height * 0.36,
-      w: width * 0.52,
-      h: height * 0.14,
+      x: width * 0.3,
+      y: height * 0.13,
+      w: width * 0.4,
+      h: height * 0.05,
       ox: width * 0.5,
-      oy: height * 0.38,
-      sx: 1 + features.chin / 420,
-      sy: 1 + features.chin / 170,
+      oy: height * 0.14,
+      sx: 1,
+      sy: 1 + features.chin / 180,
       tx: 0,
-      ty: (features.chin / 780) * height,
+      ty: (features.chin / 1600) * height,
     });
   }
   if (features.neck !== 0) {
     bands.push({
-      x: width * 0.3,
-      y: height * 0.48,
-      w: width * 0.4,
-      h: height * 0.2,
+      x: width * 0.36,
+      y: height * 0.18,
+      w: width * 0.28,
+      h: height * 0.07,
       ox: width * 0.5,
-      oy: height * 0.48,
+      oy: height * 0.18,
       sx: 1,
-      sy: 1 + features.neck / 110,
+      sy: 1 + features.neck / 120,
       tx: 0,
-      ty: (features.neck / 900) * height,
+      ty: (features.neck / 1800) * height,
     });
   }
 
@@ -167,8 +166,8 @@ export function paintPortrait(canvas: HTMLCanvasElement, image: HTMLImageElement
 }
 
 export const GUIDE_BANDS = [
-  { id: "eyebrows", label: "Brows", className: "left-[14%] top-[8%] h-[13%] w-[72%]" },
-  { id: "nose", label: "Nose", className: "left-[34%] top-[22%] h-[16%] w-[32%]" },
-  { id: "chin", label: "Chin", className: "left-[24%] top-[36%] h-[14%] w-[52%]" },
-  { id: "neck", label: "Neck", className: "left-[30%] top-[48%] h-[20%] w-[40%]" },
+  { id: "eyebrows", label: "Brows", className: "left-[22%] top-[2%] h-[6%] w-[56%]" },
+  { id: "nose", label: "Nose", className: "left-[36%] top-[8%] h-[5%] w-[28%]" },
+  { id: "chin", label: "Chin", className: "left-[30%] top-[13%] h-[5%] w-[40%]" },
+  { id: "neck", label: "Neck", className: "left-[36%] top-[18%] h-[7%] w-[28%]" },
 ] as const;

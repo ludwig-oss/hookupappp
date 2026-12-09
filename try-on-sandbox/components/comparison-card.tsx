@@ -3,7 +3,7 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronUp } from "lucide-react";
 import { useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
-import { ClothingPhoto } from "@/components/photo-layers";
+import { ClothingLayer } from "@/components/photo-layers";
 import { clamp, type OutfitId, type Placement } from "@/lib/features";
 
 const slide = {
@@ -15,6 +15,7 @@ const slide = {
 export function ComparisonCard({
   badge,
   outfitId,
+  garmentSrc,
   placement,
   onPlacement,
   onNext,
@@ -24,6 +25,7 @@ export function ComparisonCard({
 }: {
   badge: string;
   outfitId: OutfitId;
+  garmentSrc: string | null;
   placement: Placement;
   onPlacement: (placement: Placement) => void;
   onNext: () => void;
@@ -49,7 +51,7 @@ export function ComparisonCard({
       onPlacement({
         ...origin,
         left: clamp(origin.left + ((ev.clientX - startX) / rect.width) * 100, 0, 70),
-        top: clamp(origin.top + ((ev.clientY - startY) / rect.height) * 100, 8, 70),
+        top: clamp(origin.top + ((ev.clientY - startY) / rect.height) * 100, 28, 80),
       });
     };
     const end = () => {
@@ -65,7 +67,7 @@ export function ComparisonCard({
   return (
     <article
       ref={cardRef}
-      className="relative aspect-[3/4] w-full min-w-0 overflow-hidden rounded-2xl bg-[#B5CAD1] shadow-[0_18px_40px_rgba(23,49,56,0.18)]"
+      className="relative aspect-[3/5] w-full min-w-0 overflow-hidden rounded-2xl bg-[#B5CAD1] shadow-[0_18px_40px_rgba(23,49,56,0.18)]"
       style={{ touchAction: "none" }}
       onPointerDown={(event) => {
         const target = event.target as HTMLElement;
@@ -91,11 +93,12 @@ export function ComparisonCard({
         <motion.div
           key={outfitId}
           data-garment
-          className="absolute z-20 cursor-grab touch-none active:cursor-grabbing"
+          className="absolute z-20 cursor-grab touch-none overflow-hidden active:cursor-grabbing"
           style={{
-            top: `${placement.top}%`,
+            top: `${clamp(placement.top, 28, 80)}%`,
             left: `${placement.left}%`,
             width: `${placement.width}%`,
+            height: `${Math.max(12, 90 - clamp(placement.top, 28, 80))}%`,
           }}
           initial={slide.initial}
           animate={slide.animate}
@@ -103,7 +106,7 @@ export function ComparisonCard({
           transition={{ type: "spring", stiffness: 260, damping: 24 }}
           onPointerDown={onGarmentPointerDown}
         >
-          <ClothingPhoto id={outfitId} />
+          <ClothingLayer id={outfitId} uploadedSrc={garmentSrc} />
         </motion.div>
       </AnimatePresence>
       {extra}

@@ -5,7 +5,7 @@ import { useRef, useState, type DragEvent } from "react";
 import { ComparisonCard } from "@/components/comparison-card";
 import { StudioPhoto } from "@/components/photo-layers";
 import { RegionGuides } from "@/components/warped-photo";
-import { MODEL_FALLBACK, MODEL_SRC } from "@/lib/photo-sources";
+import { MODEL_SRC } from "@/lib/photo-sources";
 import {
   DEFAULT_FIT,
   ZERO_FEATURES,
@@ -100,6 +100,7 @@ export function TryOnSandbox() {
   const [fits, setFits] = useState<Record<OutfitId, Placement>>(DEFAULT_FIT);
   const [features, setFeatures] = useState<FaceFeatures>(ZERO_FEATURES);
   const [uploadUrl, setUploadUrl] = useState<string | null>(null);
+  const [garments, setGarments] = useState<Partial<Record<OutfitId, string>>>({});
   const [studioUrl, setStudioUrl] = useState<string | null>(null);
   const [guides, setGuides] = useState(false);
   const [activeBand, setActiveBand] = useState<keyof FaceFeatures | null>(null);
@@ -141,7 +142,24 @@ export function TryOnSandbox() {
     setStudioUrl(null);
     setPrompt(null);
     setError(null);
-    setNote("Photo loaded. Fit the garment with drag or the Top, Left, and Scale sliders. Face sliders warp this preview locally.");
+    setNote("Photo loaded. Face sliders stay in the top 25%. Clothes stay on the torso from 28% to 90%.");
+  }
+
+  function useGarment(file: File) {
+    const isPng = file.type === "image/png" || file.name.toLowerCase().endsWith(".png");
+    if (!isPng) {
+      setError("Upload a transparent PNG for the garment.");
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    const slot = outfit.id;
+    setGarments((current) => {
+      const previous = current[slot];
+      if (previous?.startsWith("blob:")) URL.revokeObjectURL(previous);
+      return { ...current, [slot]: url };
+    });
+    setError(null);
+    setNote(`${outfit.name} is using your transparent PNG. It stays on the torso, below the face.`);
   }
 
   function onDrop(event: DragEvent<HTMLElement>) {
@@ -187,14 +205,8 @@ export function TryOnSandbox() {
     }
   }
 
-  const yourBase = (
-    <StudioPhoto
-      src={displaySrc ?? MODEL_SRC}
-      fallback={MODEL_FALLBACK}
-      alt="Your look"
-      features={features}
-    />
-  );
+  const yourBase = <StudioPhoto src={displaySrc} alt="Your look" features={features} />;
+  const garmentSrc = garments[outfit.id] ?? null;
 
   return (
     <main className="min-h-screen bg-[#9BB2BA] text-[#173138]">
@@ -208,8 +220,7 @@ export function TryOnSandbox() {
         </header>
 
         <section className="mx-auto grid w-full max-w-4xl grid-cols-2 gap-4">
-          <div />
-          <div className="flex items-center justify-end">
+          <div className="col-span-2 flex flex-wrap items-center justify-end gap-2">
             <label className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-white px-4 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#173138] shadow-sm">
               <Upload size={14} />
               Upload Your Photo
@@ -224,15 +235,30 @@ export function TryOnSandbox() {
                 }}
               />
             </label>
+            <label className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-white px-4 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#173138] shadow-sm">
+              <Upload size={14} />
+              Upload Transparent Garment (.png)
+              <input
+                type="file"
+                accept="image/png,.png"
+                className="sr-only"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  event.target.value = "";
+                  if (file) useGarment(file);
+                }}
+              />
+            </label>
           </div>
           <ComparisonCard
             badge="Average"
             outfitId={outfit.id}
+            garmentSrc={garmentSrc}
             placement={placement}
             onPlacement={setPlacement}
             onNext={() => cycle(1)}
             onPrev={() => cycle(-1)}
-            base={<StudioPhoto src={MODEL_SRC} fallback={MODEL_FALLBACK} alt="Average model" />}
+            base={<StudioPhoto src={MODEL_SRC} alt="Average model" />}
           />
           <div
             className={`min-w-0 rounded-2xl ${dropOver ? "ring-2 ring-white" : ""}`}
@@ -246,6 +272,7 @@ export function TryOnSandbox() {
             <ComparisonCard
               badge="Your Look"
               outfitId={outfit.id}
+              garmentSrc={garmentSrc}
               placement={placement}
               onPlacement={setPlacement}
               onNext={() => cycle(1)}
@@ -304,7 +331,7 @@ export function TryOnSandbox() {
                   value={features.eyebrows}
                   min={-40}
                   max={40}
-                  hint="Lower and softer, or higher and fuller"
+                  hint="Head only, top 25% of the frame"
                   onActive={(active) => setActiveBand(active ? "eyebrows" : null)}
                   onChange={(value) => setFeature("eyebrows", value)}
                 />
@@ -357,9 +384,9 @@ export function TryOnSandbox() {
                 <Slider
                   label="Top %"
                   value={Math.round(placement.top)}
-                  min={8}
-                  max={70}
-                  hint="From the shoulders down"
+                  min={28}
+                  max={80}
+                  hint="Torso only, from 28% to 90%"
                   onChange={(value) => setPlacement({ ...placement, top: value })}
                 />
                 <Slider

@@ -53,7 +53,7 @@ export function WarpedPhoto({ src, features }: { src: string; features: FaceFeat
   return (
     <canvas
       ref={canvasRef}
-      className="pointer-events-none absolute inset-0 z-10 h-full w-full"
+      className="pointer-events-none absolute inset-0 z-10 h-full w-full [clip-path:inset(0_0_75%_0)]"
       aria-hidden
     />
   );

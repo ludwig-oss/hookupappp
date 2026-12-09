@@ -117,9 +117,9 @@ export function FaceStudio({
           );
         })}
       </div>
-      {tab === "eyebrows" && reel && reel.length > 0 ? (
+      {tab === "eyebrows" && reel && reel.some((frame) => frame.src) ? (
         <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
-          {reel.map((frame) => (
+          {reel.filter((frame) => frame.src).map((frame) => (
             <button
               key={frame.id}
               type="button"

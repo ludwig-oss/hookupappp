@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronUp, Eye, LoaderCircle, Minus, Plus } from "lucide-react";
+import { ChevronUp, Eye, LoaderCircle, Minus, Plus, Upload } from "lucide-react";
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { LayerRail } from "@/components/layer-rail";
 import { ClothingLayer } from "@/components/photo-layers";
@@ -112,6 +112,7 @@ export function LookCard({
   extra,
   onRemovePhoto,
   showRemovePhoto,
+  onRequestPhoto,
   faceEditing,
   onHoldOriginal,
 }: {
@@ -128,6 +129,7 @@ export function LookCard({
   extra?: ReactNode;
   onRemovePhoto: () => void;
   showRemovePhoto: boolean;
+  onRequestPhoto: () => void;
   faceEditing?: boolean;
   onHoldOriginal?: (holding: boolean) => void;
 }) {
@@ -391,6 +393,18 @@ export function LookCard({
           Editing face
         </div>
       ) : null}
+      {showRemovePhoto ? null : (
+        <button
+          type="button"
+          data-no-swipe
+          data-no-zoom
+          onClick={onRequestPhoto}
+          className="absolute left-1/2 top-1/2 z-20 flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-full bg-[#F43F5E] px-5 py-3 text-xs font-semibold uppercase tracking-[0.12em] text-white shadow-[0_8px_20px_rgba(244,63,94,0.25)] hover:bg-[#FB7185]"
+        >
+          <Upload size={15} />
+          Upload Your Photo
+        </button>
+      )}
       {showRemovePhoto ? (
         <button
           type="button"

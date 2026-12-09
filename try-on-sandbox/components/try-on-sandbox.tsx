@@ -413,6 +413,11 @@ export function TryOnSandbox() {
   }
 
   function chooseFace(feature: FaceFeature, id: string) {
+    if (!fileRef.current && !uploadUrl && !studioUrl) {
+      setError("Upload a photo first.");
+      setNote("Upload a photo, then pick a look. Nothing is drawn until that photo is here.");
+      return;
+    }
     const next = { ...selectionRef.current, [feature]: id } as FaceSelection;
     selectionRef.current = next;
     setFaceSelection(next);
@@ -603,6 +608,7 @@ export function TryOnSandbox() {
               base={yourBase}
               onRemovePhoto={clearPhoto}
               showRemovePhoto={Boolean(displaySrc)}
+              onRequestPhoto={() => photoInputRef.current?.click()}
               faceEditing={facePending.length > 0}
               onHoldOriginal={setHoldOriginal}
               extra={

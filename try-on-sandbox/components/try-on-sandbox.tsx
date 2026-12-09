@@ -5,6 +5,7 @@ import { useRef, useState, type DragEvent } from "react";
 import { LookCard, OutfitPieceCard, type LookPiece } from "@/components/comparison-card";
 import { FaceBase } from "@/components/face-base";
 import { FaceStudio } from "@/components/face-studio";
+import { LookSuggestion, type LookSuggestionResult } from "@/components/look-suggestion";
 import {
   ORIGINAL_FACE,
   buildFacePrompt,
@@ -15,6 +16,7 @@ import {
   type FaceSelection,
 } from "@/lib/face-styles";
 import type { Placement } from "@/lib/features";
+import { LOOK_VARIANTS, type LookAnalysis, type LookVariant } from "@/lib/look-suggestions";
 import { removeLightBackground } from "@/lib/remove-background";
 import {
   LAYER_IDS,
@@ -130,6 +132,11 @@ export function TryOnSandbox() {
   const [activeFaceUrl, setActiveFaceUrl] = useState<string | null>(null);
   const [facePending, setFacePending] = useState<string[]>([]);
   const [holdOriginal, setHoldOriginal] = useState(false);
+  const [studioMode, setStudioMode] = useState<"studio" | "suggest">("studio");
+  const [suggesting, setSuggesting] = useState(false);
+  const [suggestion, setSuggestion] = useState<LookSuggestionResult | null>(null);
+  const [lookAnalysis, setLookAnalysis] = useState<LookAnalysis | null>(null);
+  const lookStep = useRef(0);
   const generatedRef = useRef<Record<string, string>>({});
   const pendingRef = useRef(new Set<string>());
   const selectionRef = useRef(faceSelection);
@@ -217,6 +224,9 @@ export function TryOnSandbox() {
       setGeneratedFaces({});
       setActiveFaceUrl(null);
       setFaceSelection(ORIGINAL_FACE);
+      setSuggestion(null);
+      setLookAnalysis(null);
+      lookStep.current = 0;
       setNote("Photo background removed. Drag a piece, pull a corner, or scroll to zoom.");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not remove that background.");
@@ -328,6 +338,9 @@ export function TryOnSandbox() {
     setGeneratedFaces({});
     setActiveFaceUrl(null);
     setFaceSelection(ORIGINAL_FACE);
+    setSuggestion(null);
+    setLookAnalysis(null);
+    lookStep.current = 0;
     setNote("Photo cleared. Upload another one whenever you want.");
   }
 
@@ -488,6 +501,9 @@ export function TryOnSandbox() {
         generatedRef.current = {};
         setActiveFaceUrl(null);
         setFaceSelection(ORIGINAL_FACE);
+        setSuggestion(null);
+        setLookAnalysis(null);
+        lookStep.current = 0;
         setNote("Studio base generated. Worn clothes were left in place.");
       } else {
         setNote(payload.message ?? "Mock mode kept your uploaded photo on the card.");
@@ -497,6 +513,75 @@ export function TryOnSandbox() {
     } finally {
       setBusy(false);
     }
+  }
+
+  async function requestSuggestion(variant: LookVariant) {
+    if (!fileRef.current && !uploadUrl && !studioUrl) {
+      setError("Upload a photo first.");
+      setNote("Upload a photo, then pick a look. Nothing is drawn until that photo is here.");
+      return;
+    }
+    setSuggesting(true);
+    setError(null);
+    try {
+      const imageDataUrl = await currentBaseDataUrl();
+      const response = await fetch("/api/sandbox-suggest-look", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          imageDataUrl,
+          variant,
+          analysis: variant === "best" ? null : lookAnalysis,
+        }),
+      });
+      const payload = (await response.json()) as LookSuggestionResult & {
+        error?: string;
+        analysis?: LookAnalysis;
+        message?: string;
+      };
+      if (!response.ok) {
+        setError(payload.error ?? "Suggestion failed.");
+        return;
+      }
+      if (payload.analysis) setLookAnalysis(payload.analysis);
+      setSuggestion({
+        imageUrl: payload.imageUrl ?? null,
+        title: payload.title,
+        tag: payload.tag,
+        reasons: payload.reasons ?? [],
+        selection: payload.selection,
+        message: payload.message,
+      });
+      setPrompt(null);
+      setNote(payload.message ?? `${payload.title} is ready. Clothes stay where you left them.`);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Suggestion failed.");
+    } finally {
+      setSuggesting(false);
+    }
+  }
+
+  function scanBestLook() {
+    lookStep.current = 0;
+    void requestSuggestion("best");
+  }
+
+  function nextSuggestion() {
+    lookStep.current = (lookStep.current + 1) % LOOK_VARIANTS.length;
+    if (lookStep.current === 0) lookStep.current = 1;
+    void requestSuggestion(LOOK_VARIANTS[lookStep.current]);
+  }
+
+  function applySuggestion() {
+    if (!suggestion?.imageUrl || !suggestion.selection) return;
+    const key = faceKey(suggestion.selection);
+    generatedRef.current = { ...generatedRef.current, [key]: suggestion.imageUrl };
+    setGeneratedFaces((current) => ({ ...current, [key]: suggestion.imageUrl as string }));
+    selectionRef.current = suggestion.selection;
+    setFaceSelection(suggestion.selection);
+    setActiveFaceUrl(suggestion.imageUrl);
+    setStudioMode("studio");
+    setNote(`${suggestion.title} is on your photo. Every worn piece stays locked.`);
   }
 
   const pieces: LookPiece[] = LAYER_IDS.flatMap((layer) => {
@@ -537,7 +622,44 @@ export function TryOnSandbox() {
           <p className="max-w-md text-sm leading-5 text-[#1F1A1D]/80">{note}</p>
         </header>
 
-        <section className="mx-auto grid w-full max-w-4xl grid-cols-2 gap-4">
+        <div className="mx-auto mb-4 grid w-full max-w-md grid-cols-2 rounded-full bg-[#F3ECEA] p-1">
+          <button
+            type="button"
+            data-mode="studio"
+            aria-pressed={studioMode === "studio"}
+            onClick={() => setStudioMode("studio")}
+            className={`rounded-full px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.08em] ${
+              studioMode === "studio" ? "bg-white text-[#F43F5E] shadow-sm" : "text-[#1F1A1D]/70"
+            }`}
+          >
+            Outfit & Face Studio
+          </button>
+          <button
+            type="button"
+            data-mode="suggest"
+            aria-pressed={studioMode === "suggest"}
+            onClick={() => setStudioMode("suggest")}
+            className={`rounded-full px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.08em] ${
+              studioMode === "suggest" ? "bg-white text-[#F43F5E] shadow-sm" : "text-[#1F1A1D]/70"
+            }`}
+          >
+            AI Look Suggestions
+          </button>
+        </div>
+
+        {studioMode === "suggest" ? (
+          <LookSuggestion
+            photoSrc={uploadUrl ?? displaySrc}
+            suggestion={suggestion}
+            busy={suggesting}
+            onScan={scanBestLook}
+            onNext={nextSuggestion}
+            onApply={applySuggestion}
+            onUpload={() => photoInputRef.current?.click()}
+          />
+        ) : null}
+
+        <section className={`mx-auto grid w-full max-w-4xl grid-cols-2 gap-4 ${studioMode === "studio" ? "" : "hidden"}`}>
           <div className="col-span-2 flex flex-wrap items-center justify-end gap-2">
             <label className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#F43F5E] px-4 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-white shadow-[0_8px_20px_rgba(244,63,94,0.25)] hover:bg-[#FB7185]">
               <Upload size={14} />
@@ -641,7 +763,7 @@ export function TryOnSandbox() {
           </div>
         </section>
 
-        <section className="mt-4 rounded-3xl border border-white bg-white/80 p-4 shadow-[0_12px_40px_rgba(244,63,94,0.08)] backdrop-blur-md sm:p-5">
+        <section className={`mt-4 rounded-3xl border border-white bg-white/80 p-4 shadow-[0_12px_40px_rgba(244,63,94,0.08)] backdrop-blur-md sm:p-5 ${studioMode === "studio" ? "" : "hidden"}`}>
           <div className="grid gap-6 md:grid-cols-2">
             <FaceStudio
               tab={faceTab}

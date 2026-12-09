@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronUp, Eye, LoaderCircle, Minus, Plus, Upload } from "lucide-react";
+import { ChevronLeft, ChevronRight, ChevronUp, Eye, LoaderCircle, Minus, Plus, Upload } from "lucide-react";
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { LayerRail } from "@/components/layer-rail";
 import { ClothingLayer } from "@/components/photo-layers";
@@ -115,6 +115,7 @@ export function LookCard({
   onRequestPhoto,
   faceEditing,
   onHoldOriginal,
+  onReelStep,
 }: {
   pieces: LookPiece[];
   active: LayerId;
@@ -132,6 +133,7 @@ export function LookCard({
   onRequestPhoto: () => void;
   faceEditing?: boolean;
   onHoldOriginal?: (holding: boolean) => void;
+  onReelStep?: (direction: 1 | -1) => void;
 }) {
   const cardRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -415,6 +417,16 @@ export function LookCard({
         >
           Remove
         </button>
+      ) : null}
+      {onReelStep ? (
+        <div data-no-swipe data-no-zoom className="absolute bottom-14 left-3 z-[60] flex items-center gap-1 rounded-full border border-white/80 bg-white/80 p-1 shadow-[0_8px_20px_rgba(244,63,94,0.12)] backdrop-blur-md">
+          <button type="button" data-reel="prev" aria-label="Previous look" onClick={() => onReelStep(-1)} className="flex h-7 w-7 items-center justify-center rounded-full text-[#F43F5E]">
+            <ChevronLeft size={16} />
+          </button>
+          <button type="button" data-reel="next" aria-label="Next look" onClick={() => onReelStep(1)} className="flex h-7 w-7 items-center justify-center rounded-full text-[#F43F5E]">
+            <ChevronRight size={16} />
+          </button>
+        </div>
       ) : null}
       <div data-no-swipe data-no-zoom className="absolute bottom-4 left-3 z-[60] flex items-center gap-1 rounded-full border border-white/80 bg-white/80 p-1 shadow-[0_8px_20px_rgba(244,63,94,0.12)] backdrop-blur-md">
         <button type="button" data-zoom="out" aria-label="Zoom out" onClick={() => nudgePhoto(-0.15)} className="flex h-7 w-7 items-center justify-center rounded-full text-[#1F1A1D]">

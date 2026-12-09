@@ -1,28 +1,33 @@
 "use client";
 
 import { LoaderCircle } from "lucide-react";
-import {
-  BROW_STYLES,
-  CHIN_STYLES,
-  FACE_TABS,
-  NECK_STYLES,
-  NOSE_STYLES,
-  type FaceFeature,
-  type FaceSelection,
-  type StyleOption,
-} from "@/lib/face-styles";
+import { FACE_TABS, stylesFor, type FaceFeature, type FaceSelection } from "@/lib/face-styles";
 
 function Mark({ feature, id }: { feature: FaceFeature; id: string }) {
-  const common = { fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round" as const };
+  const common = { fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
   return (
     <svg viewBox="0 0 48 18" className="h-4 w-10" aria-hidden>
+      {feature === "hair" && id === "original" ? <path d="M8 14 C12 4 36 4 40 14" {...common} /> : null}
+      {feature === "hair" && id === "buzz-cut" ? <path d="M10 12 H38" {...common} /> : null}
+      {feature === "hair" && id === "textured-fringe" ? <path d="M8 8 C16 14 24 6 32 14 C36 10 40 8 42 10" {...common} /> : null}
+      {feature === "hair" && id === "slicked-back" ? <path d="M8 14 C18 6 30 6 42 4" {...common} /> : null}
+      {feature === "hair" && id === "curly-medium" ? <path d="M8 12 C10 6 14 14 18 8 C22 14 26 6 30 12 C34 6 38 14 42 8" {...common} /> : null}
+      {feature === "hair" && id === "long-layers" ? <path d="M12 3 C8 10 10 16 14 16 M24 2 V16 M36 3 C40 10 38 16 34 16" {...common} /> : null}
+      {feature === "hair" && id === "bob-cut" ? <path d="M10 6 C10 16 38 16 38 6" {...common} /> : null}
+      {feature === "hair" && id === "high-ponytail" ? <path d="M8 14 C16 8 32 8 40 4 M40 4 C36 8 34 12 36 16" {...common} /> : null}
+      {feature === "beard" && id === "original" ? <path d="M10 4 C16 14 32 14 38 4" {...common} /> : null}
+      {feature === "beard" && id === "clean-shaven" ? <path d="M12 6 C18 12 30 12 36 6" {...common} opacity={0.45} /> : null}
+      {feature === "beard" && id === "heavy-stubble" ? <path d="M12 6 C18 14 30 14 36 6" {...common} strokeDasharray="1.2 2" /> : null}
+      {feature === "beard" && id === "full-beard" ? <path d="M8 4 C14 16 34 16 40 4 V8 C32 16 16 16 8 8 Z" {...common} /> : null}
+      {feature === "beard" && id === "goatee" ? <path d="M20 6 C20 14 28 14 28 6" {...common} /> : null}
+      {feature === "beard" && id === "mustache" ? <path d="M8 10 C14 6 20 12 24 10 C28 12 34 6 40 10" {...common} /> : null}
+      {feature === "beard" && id === "boxed-beard" ? <path d="M16 5 H32 V14 H16 Z" {...common} /> : null}
       {feature === "eyebrows" && id === "original" ? <path d="M6 12 C12 8 18 8 22 11 M26 11 C30 8 36 8 42 12" {...common} /> : null}
       {feature === "eyebrows" && id === "thick-straight" ? <path d="M6 10 H22 M26 10 H42" {...common} strokeWidth={3} /> : null}
       {feature === "eyebrows" && id === "high-arched" ? <path d="M6 14 C12 4 18 4 22 12 M26 12 C30 4 36 4 42 14" {...common} /> : null}
       {feature === "eyebrows" && id === "thin-90s" ? <path d="M10 11 C14 9 18 9 22 11 M26 11 C30 9 34 9 38 11" {...common} /> : null}
       {feature === "eyebrows" && id === "soft-feathered" ? <path d="M6 12 C14 7 20 9 24 12 M24 12 C28 9 34 7 42 12" {...common} strokeWidth={1.2} /> : null}
       {feature === "eyebrows" && id === "bleached" ? <path d="M6 11 H22 M26 11 H42" {...common} strokeWidth={2} opacity={0.45} /> : null}
-      {feature === "eyebrows" && id === "no-brows" ? <path d="M8 12 H40" {...common} strokeDasharray="2 3" opacity={0.4} /> : null}
       {feature === "nose" && id === "original" ? <path d="M24 2 V12 M18 16 H30" {...common} /> : null}
       {feature === "nose" && id === "slimmer-bridge" ? <path d="M24 2 V13 M20 16 H28" {...common} /> : null}
       {feature === "nose" && id === "lifted-tip" ? <path d="M24 2 V10 C24 13 29 14 30 12" {...common} /> : null}
@@ -38,13 +43,6 @@ function Mark({ feature, id }: { feature: FaceFeature; id: string }) {
   );
 }
 
-function stylesFor(feature: FaceFeature): StyleOption[] {
-  if (feature === "eyebrows") return BROW_STYLES;
-  if (feature === "nose") return NOSE_STYLES;
-  if (feature === "chin") return CHIN_STYLES;
-  return NECK_STYLES;
-}
-
 export function FaceStudio({
   tab,
   selection,
@@ -52,7 +50,7 @@ export function FaceStudio({
   canGenerate,
   onTab,
   onChoose,
-  onGenerateBrows,
+  onGenerateReel,
   reel,
 }: {
   tab: FaceFeature;
@@ -61,36 +59,35 @@ export function FaceStudio({
   canGenerate: boolean;
   onTab: (tab: FaceFeature) => void;
   onChoose: (feature: FaceFeature, id: string) => void;
-  onGenerateBrows: () => void;
+  onGenerateReel: () => void;
   reel?: { id: string; label: string; src: string | null }[];
 }) {
   const styles = stylesFor(tab);
   const selected = selection[tab];
+  const ready = reel?.filter((frame) => frame.src) ?? [];
 
   return (
     <div>
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 className="text-xs font-semibold uppercase tracking-[0.16em]">Face studio</h2>
-        {tab === "eyebrows" ? (
-          <button
-            type="button"
-            onClick={onGenerateBrows}
-            disabled={!canGenerate || pending}
-            className="inline-flex items-center gap-1 rounded-full bg-[#F43F5E] px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-white hover:bg-[#FB7185] disabled:opacity-40"
-          >
-            {pending ? <LoaderCircle className="animate-spin" size={12} /> : null}
-            Generate all brow looks
-          </button>
-        ) : null}
+        <button
+          type="button"
+          onClick={onGenerateReel}
+          disabled={!canGenerate || pending}
+          className="inline-flex items-center gap-1 rounded-full bg-[#F43F5E] px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-white hover:bg-[#FB7185] disabled:opacity-40"
+        >
+          {pending ? <LoaderCircle className="animate-spin" size={12} /> : null}
+          Generate Reel Looks
+        </button>
       </div>
-      <div className="mb-3 grid grid-cols-4 gap-1 rounded-full bg-[#F3ECEA] p-1">
+      <div className="mb-3 grid grid-cols-3 gap-1 rounded-2xl bg-[#F3ECEA] p-1 sm:grid-cols-6">
         {FACE_TABS.map((item) => (
           <button
             key={item.id}
             type="button"
             aria-pressed={tab === item.id}
             onClick={() => onTab(item.id)}
-            className={`rounded-full px-2 py-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] ${
+            className={`rounded-full px-1.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.06em] ${
               tab === item.id ? "bg-white text-[#F43F5E] shadow-sm" : "text-[#1F1A1D]/70"
             }`}
           >
@@ -117,22 +114,18 @@ export function FaceStudio({
           );
         })}
       </div>
-      {tab === "eyebrows" && reel && reel.some((frame) => frame.src) ? (
+      {ready.length > 0 ? (
         <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
-          {reel.filter((frame) => frame.src).map((frame) => (
+          {ready.map((frame) => (
             <button
               key={frame.id}
               type="button"
-              onClick={() => onChoose("eyebrows", frame.id)}
+              onClick={() => onChoose(tab, frame.id)}
               className={`h-16 w-12 shrink-0 overflow-hidden rounded-xl border ${
                 selected === frame.id ? "border-[#F43F5E]" : "border-[#F3ECEA]"
               }`}
             >
-              {frame.src ? (
-                <img src={frame.src} alt={frame.label} className="h-full w-full object-cover" />
-              ) : (
-                <span className="flex h-full items-center px-1 text-center text-[9px] font-semibold uppercase text-[#1F1A1D]/50">{frame.label}</span>
-              )}
+              <img src={frame.src ?? ""} alt={frame.label} className="h-full w-full object-cover" />
             </button>
           ))}
         </div>

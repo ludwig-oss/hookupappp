@@ -6,11 +6,11 @@ import { LookCard, OutfitPieceCard, type LookPiece } from "@/components/comparis
 import { FaceBase } from "@/components/face-base";
 import { FaceStudio } from "@/components/face-studio";
 import {
-  BROW_STYLES,
   ORIGINAL_FACE,
   buildFacePrompt,
   faceKey,
   isOriginalFace,
+  topReelStyles,
   type FaceFeature,
   type FaceSelection,
 } from "@/lib/face-styles";
@@ -124,7 +124,7 @@ export function TryOnSandbox() {
   const [lastUpload, setLastUpload] = useState<{ layer: LayerId; id: string } | null>(null);
   const [uploadUrl, setUploadUrl] = useState<string | null>(null);
   const [studioUrl, setStudioUrl] = useState<string | null>(null);
-  const [faceTab, setFaceTab] = useState<FaceFeature>("eyebrows");
+  const [faceTab, setFaceTab] = useState<FaceFeature>("hair");
   const [faceSelection, setFaceSelection] = useState<FaceSelection>(ORIGINAL_FACE);
   const [generatedFaces, setGeneratedFaces] = useState<Record<string, string>>({});
   const [activeFaceUrl, setActiveFaceUrl] = useState<string | null>(null);
@@ -437,10 +437,27 @@ export function TryOnSandbox() {
     void generateFace(next);
   }
 
-  function generateAllBrows() {
+  function stepReel(direction: 1 | -1) {
+    const styles = topReelStyles(faceTab);
+    if (!styles.length) return;
+    const current = selectionRef.current[faceTab];
+    const found = styles.findIndex((style) => style.id === current);
+    const index = found < 0 ? (direction > 0 ? -1 : 0) : found;
+    const next = styles[(index + direction + styles.length) % styles.length];
+    chooseFace(faceTab, next.id);
+  }
+
+  function generateReel() {
+    if (!fileRef.current && !uploadUrl && !studioUrl) {
+      setError("Upload a photo first.");
+      setNote("Upload a photo, then pick a look. Nothing is drawn until that photo is here.");
+      return;
+    }
+    const styles = topReelStyles(faceTab);
     const base = selectionRef.current;
-    setNote("Generating every brow look. Keep styling the outfit while they finish.");
-    void Promise.all(BROW_STYLES.filter((style) => style.id !== "original").map((style) => generateFace({ ...base, eyebrows: style.id })));
+    setNote("Generating reel looks. Keep styling the outfit while they finish.");
+    chooseFace(faceTab, styles[0].id);
+    void Promise.all(styles.slice(1).map((style) => generateFace({ ...base, [faceTab]: style.id })));
   }
 
   async function regenerate() {
@@ -503,10 +520,10 @@ export function TryOnSandbox() {
   });
 
   const yourBase = <FaceBase originalSrc={displaySrc} variationSrc={activeFaceUrl} holdOriginal={holdOriginal} />;
-  const browReel = BROW_STYLES.filter((style) => style.id !== "original").map((style) => ({
+  const reelFrames = topReelStyles(faceTab).map((style) => ({
     id: style.id,
     label: style.label,
-    src: generatedFaces[faceKey({ ...faceSelection, eyebrows: style.id })] || null,
+    src: generatedFaces[faceKey({ ...faceSelection, [faceTab]: style.id })] || null,
   }));
 
   return (
@@ -611,6 +628,7 @@ export function TryOnSandbox() {
               onRequestPhoto={() => photoInputRef.current?.click()}
               faceEditing={facePending.length > 0}
               onHoldOriginal={setHoldOriginal}
+              onReelStep={displaySrc ? stepReel : undefined}
               extra={
                 preparing ? (
                   <div className="pointer-events-none absolute left-3 top-12 z-[60] inline-flex items-center gap-1 rounded-full bg-white/85 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#1F1A1D] shadow-sm">
@@ -632,8 +650,8 @@ export function TryOnSandbox() {
               canGenerate={Boolean(uploadUrl || studioUrl)}
               onTab={setFaceTab}
               onChoose={chooseFace}
-              onGenerateBrows={generateAllBrows}
-              reel={browReel.some((frame) => frame.src) ? browReel : undefined}
+              onGenerateReel={generateReel}
+              reel={reelFrames}
             />
 
             <div>

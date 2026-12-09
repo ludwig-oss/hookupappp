@@ -1,18 +1,20 @@
 export type HairId = "original" | "buzz-cut" | "textured-fringe" | "slicked-back" | "curly-medium" | "long-layers" | "bob-cut" | "high-ponytail";
-export type BeardId = "original" | "clean-shaven" | "heavy-stubble" | "full-beard" | "goatee" | "mustache" | "boxed-beard";
+export type BeardId = "original" | "clean-shaven" | "heavy-stubble" | "full-beard" | "goatee" | "boxed-beard";
 export type BrowId = "original" | "thick-straight" | "high-arched" | "thin-90s" | "soft-feathered" | "bleached";
+export type EyeId = "original" | "almond-lift" | "brighter" | "softer-hooded";
 export type NoseId = "original" | "slimmer-bridge" | "lifted-tip" | "softer-contour";
-export type ChinId = "original" | "sharper-vline" | "stronger-jaw" | "softer-rounded";
-export type NeckId = "original" | "elongated" | "slimmer";
-export type FaceFeature = "hair" | "beard" | "eyebrows" | "nose" | "chin" | "neck";
+export type ChinId = "original" | "sharper-vline" | "stronger-jaw" | "lifted-chin";
+export type RetouchId = "original" | "smooth-wrinkles" | "clear-blemishes" | "studio-glow";
+export type FaceFeature = "hair" | "beard" | "eyebrows" | "eyes" | "nose" | "chin" | "retouch";
 
 export type FaceSelection = {
   hair: HairId;
   beard: BeardId;
   eyebrows: BrowId;
+  eyes: EyeId;
   nose: NoseId;
   chin: ChinId;
-  neck: NeckId;
+  retouch: RetouchId;
 };
 
 export type StyleOption<T extends string = string> = {
@@ -25,9 +27,10 @@ export const ORIGINAL_FACE: FaceSelection = {
   hair: "original",
   beard: "original",
   eyebrows: "original",
+  eyes: "original",
   nose: "original",
   chin: "original",
-  neck: "original",
+  retouch: "original",
 };
 
 export const HAIR_STYLES: StyleOption<HairId>[] = [
@@ -47,7 +50,6 @@ export const BEARD_STYLES: StyleOption<BeardId>[] = [
   { id: "heavy-stubble", label: "Heavy Stubble", change: "heavy stubble" },
   { id: "full-beard", label: "Full Groomed Beard", change: "a full groomed beard" },
   { id: "goatee", label: "Goatee", change: "a goatee" },
-  { id: "mustache", label: "Mustache", change: "a mustache" },
   { id: "boxed-beard", label: "Sharp Boxed Beard", change: "a sharp boxed beard" },
 ];
 
@@ -58,6 +60,13 @@ export const BROW_STYLES: StyleOption<BrowId>[] = [
   { id: "thin-90s", label: "Thin 90s", change: "thin 1990s eyebrows" },
   { id: "soft-feathered", label: "Soft Feathered", change: "soft feathered eyebrows" },
   { id: "bleached", label: "Bleached", change: "bleached eyebrows" },
+];
+
+export const EYE_STYLES: StyleOption<EyeId>[] = [
+  { id: "original", label: "Original", change: null },
+  { id: "almond-lift", label: "Almond Lift", change: "almond-shaped eyes with a subtle lift" },
+  { id: "brighter", label: "Larger Brighter Eyes", change: "slightly larger, brighter eyes" },
+  { id: "softer-hooded", label: "Softer Hooded", change: "softer hooded eyes" },
 ];
 
 export const NOSE_STYLES: StyleOption<NoseId>[] = [
@@ -71,35 +80,52 @@ export const CHIN_STYLES: StyleOption<ChinId>[] = [
   { id: "original", label: "Original", change: null },
   { id: "sharper-vline", label: "Sharper V-Line", change: "a sharper V-line chin and jaw" },
   { id: "stronger-jaw", label: "Stronger Jawline", change: "a stronger jawline" },
-  { id: "softer-rounded", label: "Softer Rounded", change: "a softer rounded chin and jaw" },
+  { id: "lifted-chin", label: "Lifted Double-Chin", change: "a lifted chin with the double chin reduced" },
 ];
 
-export const NECK_STYLES: StyleOption<NeckId>[] = [
+export const RETOUCH_STYLES: StyleOption<RetouchId>[] = [
   { id: "original", label: "Original", change: null },
-  { id: "elongated", label: "Elongated Posture", change: "an elongated neck posture" },
-  { id: "slimmer", label: "Slimmer Neckline", change: "a slimmer neckline" },
+  { id: "smooth-wrinkles", label: "Smooth Wrinkles & Fine Lines", change: "smoother skin with wrinkles and fine lines softened while pores stay natural" },
+  { id: "clear-blemishes", label: "Clear Blemishes & Even Tone", change: "clearer skin with blemishes reduced and tone evened while texture stays real" },
+  { id: "studio-glow", label: "Natural Studio Glow", change: "a natural studio glow with healthy skin, not plastic or airbrushed" },
 ];
 
 export const FACE_TABS: { id: FaceFeature; label: string }[] = [
   { id: "hair", label: "Hairstyles" },
   { id: "beard", label: "Beard" },
   { id: "eyebrows", label: "Eyebrows" },
+  { id: "eyes", label: "Eyes" },
   { id: "nose", label: "Nose" },
-  { id: "chin", label: "Chin" },
-  { id: "neck", label: "Neck" },
+  { id: "chin", label: "Chin & Jaw" },
+  { id: "retouch", label: "Retouch" },
 ];
 
 const CATALOG: Record<FaceFeature, StyleOption[]> = {
   hair: HAIR_STYLES,
   beard: BEARD_STYLES,
   eyebrows: BROW_STYLES,
+  eyes: EYE_STYLES,
   nose: NOSE_STYLES,
   chin: CHIN_STYLES,
-  neck: NECK_STYLES,
+  retouch: RETOUCH_STYLES,
+};
+
+const CATEGORY_NAME: Record<FaceFeature, string> = {
+  hair: "hairstyle",
+  beard: "beard",
+  eyebrows: "eyebrows",
+  eyes: "eyes",
+  nose: "nose",
+  chin: "chin and jaw",
+  retouch: "skin",
 };
 
 export function stylesFor(feature: FaceFeature) {
   return CATALOG[feature];
+}
+
+export function variantKey(feature: FaceFeature, style: string) {
+  return `${feature}|${style}`;
 }
 
 export function topReelStyles(feature: FaceFeature) {
@@ -107,33 +133,26 @@ export function topReelStyles(feature: FaceFeature) {
 }
 
 export function faceKey(selection: FaceSelection) {
-  return `${selection.hair}|${selection.beard}|${selection.eyebrows}|${selection.nose}|${selection.chin}|${selection.neck}`;
+  return `${selection.hair}|${selection.beard}|${selection.eyebrows}|${selection.eyes}|${selection.nose}|${selection.chin}|${selection.retouch}`;
 }
 
 export function isOriginalFace(selection: FaceSelection) {
-  return (
-    selection.hair === "original" &&
-    selection.beard === "original" &&
-    selection.eyebrows === "original" &&
-    selection.nose === "original" &&
-    selection.chin === "original" &&
-    selection.neck === "original"
-  );
+  return FACE_TABS.every((tab) => selection[tab.id] === "original");
+}
+
+export function buildCategoryPrompt(category: FaceFeature, style: string) {
+  const option = stylesFor(category).find((item) => item.id === style);
+  if (!option) return null;
+  if (!option.change) return null;
+  return `Keep the exact same person, facial identity, camera angle, lighting, pose, and background 100% identical. Only change the ${CATEGORY_NAME[category]} to ${option.change}. Do not change clothing, body, or framing.`;
 }
 
 export function buildFacePrompt(selection: FaceSelection) {
-  const parts = [
-    phrase("hairstyle", HAIR_STYLES.find((style) => style.id === selection.hair)?.change),
-    phrase("beard", BEARD_STYLES.find((style) => style.id === selection.beard)?.change),
-    phrase("eyebrows", BROW_STYLES.find((style) => style.id === selection.eyebrows)?.change),
-    phrase("nose", NOSE_STYLES.find((style) => style.id === selection.nose)?.change),
-    phrase("chin and jaw", CHIN_STYLES.find((style) => style.id === selection.chin)?.change),
-    phrase("neck", NECK_STYLES.find((style) => style.id === selection.neck)?.change),
-  ].filter((part): part is string => Boolean(part));
-
-  const only = parts.length === 0 ? "Do not change the hairstyle, beard, or any facial feature." : `Only change ${parts.join(" and ")}.`;
-
-  return `Keep the exact same person, facial identity, eyes, skin texture, camera angle, lighting, pose, and background 100% identical. ${only} Leave clothing, accessories, body, and framing unchanged.`;
+  const parts = FACE_TABS.map((tab) => phrase(CATEGORY_NAME[tab.id], stylesFor(tab.id).find((style) => style.id === selection[tab.id])?.change)).filter(
+    (part): part is string => Boolean(part),
+  );
+  const only = parts.length === 0 ? "Do not change the hairstyle, beard, eyes, or skin." : `Only change ${parts.join(" and ")}.`;
+  return `Keep the exact same person, facial identity, camera angle, lighting, pose, and background 100% identical. ${only} Leave clothing, accessories, body, and framing unchanged.`;
 }
 
 function phrase(feature: string, change: string | null | undefined) {

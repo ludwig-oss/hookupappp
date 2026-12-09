@@ -4,8 +4,10 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ChevronLeft, ChevronRight, ChevronUp, Eye, LoaderCircle, Minus, Plus, Upload } from "lucide-react";
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { LayerRail } from "@/components/layer-rail";
+import { PiercingLayers } from "@/components/piercing-layers";
 import { ClothingLayer } from "@/components/photo-layers";
 import { clamp, type Placement } from "@/lib/features";
+import type { PiercingItem } from "@/lib/piercings";
 import { LAYER_IDS, type LayerId } from "@/lib/wardrobe";
 
 const slide = {
@@ -117,6 +119,8 @@ export function LookCard({
   faceEditing,
   onHoldOriginal,
   onReelStep,
+  piercings,
+  onPiercingPlacement,
 }: {
   pieces: LookPiece[];
   active: LayerId;
@@ -135,6 +139,8 @@ export function LookCard({
   faceEditing?: boolean;
   onHoldOriginal?: (holding: boolean) => void;
   onReelStep?: (direction: 1 | -1) => void;
+  piercings?: PiercingItem[];
+  onPiercingPlacement?: (id: string, placement: Placement) => void;
 }) {
   const cardRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -194,7 +200,7 @@ export function LookCard({
   }
 
   function onPhotoPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
-    if ((event.target as HTMLElement).closest("[data-garment],[data-handle],[data-no-swipe]")) return;
+    if ((event.target as HTMLElement).closest("[data-garment],[data-handle],[data-no-swipe],[data-piercing]")) return;
     event.stopPropagation();
     const box = metrics();
     if (!box) return;
@@ -355,7 +361,7 @@ export function LookCard({
       style={{ touchAction: "none" }}
       onPointerDown={(event) => {
         const target = event.target as HTMLElement;
-        if (target.closest("[data-garment],[data-no-swipe],[data-photo]")) return;
+        if (target.closest("[data-garment],[data-no-swipe],[data-photo],[data-piercing]")) return;
         swipeStart.current = event.clientY;
       }}
       onPointerUp={(event) => {
@@ -446,6 +452,7 @@ export function LookCard({
             </AnimatePresence>
           );
         })}
+        {piercings && onPiercingPlacement ? <PiercingLayers items={piercings} onChange={onPiercingPlacement} /> : null}
         {extra}
       </div>
       <Badge>Your Look</Badge>

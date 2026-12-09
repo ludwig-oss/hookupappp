@@ -8,7 +8,6 @@ import {
   type ChinId,
   type FaceSelection,
   type HairId,
-  type NeckId,
   type NoseId,
 } from "@/lib/face-styles";
 
@@ -22,7 +21,6 @@ export type LookAnalysis = {
   eyebrows: BrowId;
   nose: NoseId;
   chin: ChinId;
-  neck: NeckId;
   reasons: string[];
 };
 
@@ -39,8 +37,7 @@ const HAIR = new Set<string>(HAIR_STYLES.map((style) => style.id));
 const BEARDS = new Set<string>(BEARD_STYLES.map((style) => style.id));
 const BROWS = new Set<string>(BROW_STYLES.map((style) => style.id));
 const NOSES = new Set<string>(["original", "slimmer-bridge", "lifted-tip", "softer-contour"]);
-const CHINS = new Set<string>(["original", "sharper-vline", "stronger-jaw", "softer-rounded"]);
-const NECKS = new Set<string>(["original", "elongated", "slimmer"]);
+const CHINS = new Set<string>(["original", "sharper-vline", "stronger-jaw", "lifted-chin"]);
 
 const HAIR_TAG: Record<HairId, string | null> = {
   original: null,
@@ -59,7 +56,6 @@ const BEARD_TAG: Record<BeardId, string | null> = {
   "heavy-stubble": "Groomed Stubble",
   "full-beard": "Full Groomed Beard",
   goatee: "Goatee",
-  mustache: "Mustache",
   "boxed-beard": "Sharp Boxed Beard",
 };
 
@@ -80,7 +76,6 @@ export function fallbackAnalysis(): LookAnalysis {
     eyebrows: "thick-straight",
     nose: "original",
     chin: "original",
-    neck: "original",
     reasons: [
       "Medium layers soften the forehead without covering the eyes.",
       "Groomed stubble marks the jaw and stays light.",
@@ -102,7 +97,6 @@ export function normalizeAnalysis(value: unknown): LookAnalysis {
     eyebrows: pick(raw.eyebrows, BROWS, fallback.eyebrows) as BrowId,
     nose: pick(raw.nose, NOSES, "original") as NoseId,
     chin: pick(raw.chin, CHINS, "original") as ChinId,
-    neck: pick(raw.neck, NECKS, "original") as NeckId,
     reasons: reasons.length ? reasons : fallback.reasons,
   };
 }
@@ -117,7 +111,8 @@ export function selectionFor(variant: LookVariant, analysis: LookAnalysis): Face
       eyebrows: analysis.eyebrows,
       nose: analysis.nose,
       chin: analysis.chin,
-      neck: analysis.neck,
+      eyes: "original",
+      retouch: "original",
     };
   }
   if (variant === "casual-dating") {
@@ -175,14 +170,13 @@ export const VISION_PROMPT = [
   "Study face shape, forehead-to-chin ratio, current hair volume, jawline definition, eyebrow thickness, and gender presentation.",
   "Reply with JSON only. Use these exact ids.",
   "hair: buzz-cut | textured-fringe | slicked-back | curly-medium | long-layers | bob-cut | high-ponytail",
-  "beard: original | clean-shaven | heavy-stubble | full-beard | goatee | mustache | boxed-beard",
+  "beard: original | clean-shaven | heavy-stubble | full-beard | goatee | boxed-beard",
   "eyebrows: original | thick-straight | high-arched | thin-90s | soft-feathered | bleached",
   "nose: original | slimmer-bridge | lifted-tip | softer-contour",
-  "chin: original | sharper-vline | stronger-jaw | softer-rounded",
-  "neck: original | elongated | slimmer",
+  "chin: original | sharper-vline | stronger-jaw | lifted-chin",
   "presentation: masculine | feminine | androgynous",
-  "Prefer original for nose, chin, and neck. If presentation is feminine, beard must be original or clean-shaven.",
-  '{"presentation":"androgynous","hair":"curly-medium","beard":"heavy-stubble","eyebrows":"thick-straight","nose":"original","chin":"original","neck":"original","reasons":["reason one","reason two","reason three"]}',
+  "Prefer original for nose and chin. If presentation is feminine, beard must be original or clean-shaven.",
+  '{"presentation":"androgynous","hair":"curly-medium","beard":"heavy-stubble","eyebrows":"thick-straight","nose":"original","chin":"original","reasons":["reason one","reason two","reason three"]}',
 ].join(" ");
 
 function beardFor(presentation: Presentation, beard: BeardId): BeardId {

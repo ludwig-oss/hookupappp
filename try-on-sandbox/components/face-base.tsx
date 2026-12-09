@@ -8,12 +8,17 @@ export function FaceBase({
   originalSrc,
   variationSrc,
   holdOriginal,
+  retouchSrc,
+  retouchOpacity = 0,
 }: {
   originalSrc: string | null;
   variationSrc: string | null;
   holdOriginal: boolean;
+  retouchSrc?: string | null;
+  retouchOpacity?: number;
 }) {
   if (!originalSrc) return null;
+  const blend = holdOriginal ? 0 : retouchOpacity;
 
   return (
     <div className="pointer-events-none absolute inset-0 z-10">
@@ -33,6 +38,15 @@ export function FaceBase({
           />
         ) : null}
       </AnimatePresence>
+      {retouchSrc ? (
+        <img
+          src={retouchSrc}
+          alt=""
+          draggable={false}
+          className="absolute inset-0 h-full w-full object-contain object-center transition-opacity duration-300 ease-in-out"
+          style={{ opacity: blend }}
+        />
+      ) : null}
     </div>
   );
 }

@@ -6,17 +6,20 @@ import { LookCard, OutfitPieceCard, type LookPiece } from "@/components/comparis
 import { FaceBase } from "@/components/face-base";
 import { FaceStudio } from "@/components/face-studio";
 import { LookSuggestion, type LookSuggestionResult } from "@/components/look-suggestion";
+import { PiercingLayers } from "@/components/piercing-layers";
 import {
   ORIGINAL_FACE,
   buildFacePrompt,
   faceKey,
-  isOriginalFace,
+  stylesFor,
   topReelStyles,
+  variantKey,
   type FaceFeature,
   type FaceSelection,
 } from "@/lib/face-styles";
 import { clamp, type Placement } from "@/lib/features";
 import { LOOK_VARIANTS, type LookAnalysis, type LookVariant } from "@/lib/look-suggestions";
+import { piercingPlacement, type PiercingItem, type PiercingKind, PIERCING_OPTIONS } from "@/lib/piercings";
 import { removeLightBackground } from "@/lib/remove-background";
 import {
   LAYER_IDS,
@@ -128,20 +131,30 @@ export function TryOnSandbox() {
   const [studioUrl, setStudioUrl] = useState<string | null>(null);
   const [faceTab, setFaceTab] = useState<FaceFeature>("hair");
   const [faceSelection, setFaceSelection] = useState<FaceSelection>(ORIGINAL_FACE);
-  const [generatedFaces, setGeneratedFaces] = useState<Record<string, string>>({});
+  const [faceVariants, setFaceVariants] = useState<Record<string, string>>({});
   const [activeFaceUrl, setActiveFaceUrl] = useState<string | null>(null);
+  const [retouchUrl, setRetouchUrl] = useState<string | null>(null);
+  const [retouchOpacity, setRetouchOpacity] = useState(100);
+  const [morphLabel, setMorphLabel] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
   const [facePending, setFacePending] = useState<string[]>([]);
   const [holdOriginal, setHoldOriginal] = useState(false);
-  const [studioMode, setStudioMode] = useState<"studio" | "suggest">("studio");
+  const [studioMode, setStudioMode] = useState<"outfit" | "face" | "suggest">("outfit");
+  const [piercings, setPiercings] = useState<PiercingItem[]>([]);
+  const [piercingKind, setPiercingKind] = useState<PiercingKind>("earrings");
+  const piercingInputRef = useRef<HTMLInputElement>(null);
   const [suggesting, setSuggesting] = useState(false);
   const [suggestion, setSuggestion] = useState<LookSuggestionResult | null>(null);
   const [lookAnalysis, setLookAnalysis] = useState<LookAnalysis | null>(null);
   const lookStep = useRef(0);
-  const generatedRef = useRef<Record<string, string>>({});
+  const faceVariantsRef = useRef<Record<string, string>>({});
+  const activeFaceRef = useRef<string | null>(null);
+  const lastFeatureRef = useRef<FaceFeature | null>(null);
   const pendingRef = useRef(new Set<string>());
   const selectionRef = useRef(faceSelection);
   selectionRef.current = faceSelection;
-  generatedRef.current = generatedFaces;
+  faceVariantsRef.current = faceVariants;
+  activeFaceRef.current = activeFaceUrl;
   const [dropOver, setDropOver] = useState(false);
   const [busy, setBusy] = useState(false);
   const [preparing, setPreparing] = useState<"photo" | "garment" | null>(null);
@@ -224,7 +237,9 @@ export function TryOnSandbox() {
       setUploadUrl((previous) => replaceUrl(previous, url));
       setStudioUrl(null);
       setPrompt(null);
-      setGeneratedFaces({});
+      setFaceVariants({});
+      faceVariantsRef.current = {};
+      setRetouchUrl(null);
       setActiveFaceUrl(null);
       setFaceSelection(ORIGINAL_FACE);
       setSuggestion(null);
@@ -338,7 +353,10 @@ export function TryOnSandbox() {
     setStudioUrl(null);
     fileRef.current = null;
     setPrompt(null);
-    setGeneratedFaces({});
+    setFaceVariants({});
+    faceVariantsRef.current = {};
+    setRetouchUrl(null);
+    setRetouchOpacity(0);
     setActiveFaceUrl(null);
     setFaceSelection(ORIGINAL_FACE);
     setSuggestion(null);
@@ -389,68 +407,109 @@ export function TryOnSandbox() {
     return fileToDataUrl(new File([blob], "base.png", { type: blob.type || "image/png" }));
   }
 
-  async function generateFace(selection: FaceSelection) {
-    const key = faceKey(selection);
-    if (isOriginalFace(selection)) return null;
-    const cached = generatedRef.current[key];
-    if (cached !== undefined || pendingRef.current.has(key)) return cached || null;
-    if (!fileRef.current && !uploadUrl && !studioUrl) {
+  function hasPhoto() {
+    return Boolean(fileRef.current || uploadUrl || studioUrl);
+  }
+
+  function showVariant(feature: FaceFeature, url: string) {
+    lastFeatureRef.current = feature;
+    if (feature === "retouch") {
+      setRetouchUrl(url);
+      setRetouchOpacity((value) => (value > 0 ? value : 100));
+      return;
+    }
+    setActiveFaceUrl(url);
+  }
+
+  async function sourceImage() {
+    const current = activeFaceRef.current;
+    if (current && /^https?:/i.test(current)) return current;
+    return currentBaseDataUrl();
+  }
+
+  async function generateCategory(feature: FaceFeature, id: string) {
+    const key = variantKey(feature, id);
+    if (id === "original") return null;
+    const cached = faceVariantsRef.current[key];
+    if (cached) return cached;
+    if (pendingRef.current.has(key)) return null;
+    if (!hasPhoto()) {
+      setToast("Upload a photo first.");
       setError("Upload a photo first.");
+      setNote("Upload a photo first.");
       return null;
     }
+    const label = stylesFor(feature).find((style) => style.id === id)?.label ?? "style";
     pendingRef.current.add(key);
     setFacePending((current) => [...current, key]);
+    setMorphLabel(label);
     try {
-      const imageDataUrl = await currentBaseDataUrl();
+      const imageUrl = await sourceImage();
       const response = await fetch("/api/sandbox-face-morph", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ imageDataUrl, selection }),
+        body: JSON.stringify({ imageUrl, category: feature, style: id }),
       });
       const payload = (await response.json()) as GenerateResponse;
-      setPrompt(payload.prompt ?? buildFacePrompt(selection));
-      if (!response.ok) {
-        setError(payload.error ?? "Face edit failed.");
+      setPrompt(payload.prompt ?? buildFacePrompt(selectionRef.current));
+      if (!response.ok || payload.error || !payload.imageUrl) {
+        const message = payload.error || payload.message || "Face edit failed.";
+        setToast(message);
+        setError(message);
+        setNote(message);
         return null;
       }
-      const stored = payload.imageUrl ?? "";
-      generatedRef.current = { ...generatedRef.current, [key]: stored };
-      setGeneratedFaces((current) => ({ ...current, [key]: stored }));
-      if (faceKey(selectionRef.current) === key) setActiveFaceUrl(stored || null);
-      if (!stored) setNote(payload.message ?? "Add FAL_KEY in try-on-sandbox/.env.local to morph this face.");
-      return stored || null;
+      faceVariantsRef.current = { ...faceVariantsRef.current, [key]: payload.imageUrl };
+      setFaceVariants(faceVariantsRef.current);
+      setToast(null);
+      setError(null);
+      return payload.imageUrl;
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Face edit failed.");
+      const message = reason instanceof Error ? reason.message : "Face edit failed.";
+      setToast(message);
+      setError(message);
+      setNote(message);
       return null;
     } finally {
       pendingRef.current.delete(key);
       setFacePending((current) => current.filter((item) => item !== key));
+      if (pendingRef.current.size === 0) setMorphLabel(null);
     }
   }
 
   function chooseFace(feature: FaceFeature, id: string) {
-    if (!fileRef.current && !uploadUrl && !studioUrl) {
+    if (!hasPhoto()) {
+      setToast("Upload a photo first.");
       setError("Upload a photo first.");
-      setNote("Upload a photo, then pick a look. Nothing is drawn until that photo is here.");
       return;
     }
     const next = { ...selectionRef.current, [feature]: id } as FaceSelection;
     selectionRef.current = next;
     setFaceSelection(next);
-    if (isOriginalFace(next)) {
-      setActiveFaceUrl(null);
-      setNote("Original face. Every worn piece stays locked.");
+    if (id === "original") {
+      if (feature === "retouch") {
+        setRetouchUrl(null);
+        setRetouchOpacity(0);
+      } else if (lastFeatureRef.current === feature) {
+        setActiveFaceUrl(null);
+      }
+      setNote("Original photo. Clothes and piercings stay put.");
       return;
     }
-    const key = faceKey(next);
-    const cached = generatedRef.current[key];
-    if (cached !== undefined) {
-      setActiveFaceUrl(cached || null);
-      setNote(cached ? "Saved face restored without a new generation." : "That look is already saved for this photo.");
+    const key = variantKey(feature, id);
+    const cached = faceVariantsRef.current[key];
+    const label = stylesFor(feature).find((style) => style.id === id)?.label ?? "style";
+    if (cached) {
+      showVariant(feature, cached);
+      setNote(`${label} restored.`);
       return;
     }
-    setNote("Editing the face under the outfit. Clothes stay put.");
-    void generateFace(next);
+    setNote(`Morphing ${label}...`);
+    void generateCategory(feature, id).then((url) => {
+      if (!url || selectionRef.current[feature] !== id) return;
+      showVariant(feature, url);
+      setNote(`${label} is on the portrait. Clothes and piercings stay put.`);
+    });
   }
 
   function stepReel(direction: 1 | -1) {
@@ -464,16 +523,41 @@ export function TryOnSandbox() {
   }
 
   function generateReel() {
-    if (!fileRef.current && !uploadUrl && !studioUrl) {
+    if (!hasPhoto()) {
+      setToast("Upload a photo first.");
       setError("Upload a photo first.");
-      setNote("Upload a photo, then pick a look. Nothing is drawn until that photo is here.");
       return;
     }
     const styles = topReelStyles(faceTab);
-    const base = selectionRef.current;
-    setNote("Generating reel looks. Keep styling the outfit while they finish.");
+    setNote("Morphing reel looks. Clothes and piercings stay put.");
     chooseFace(faceTab, styles[0].id);
-    void Promise.all(styles.slice(1).map((style) => generateFace({ ...base, [faceTab]: style.id })));
+    for (const style of styles.slice(1)) void generateCategory(faceTab, style.id);
+  }
+
+  async function addPiercing(file: File) {
+    if (!file.type.startsWith("image/")) {
+      setToast("Choose an image file.");
+      return;
+    }
+    try {
+      const url = await removeLightBackground(file);
+      const item: PiercingItem = {
+        id: `${piercingKind}-${Date.now()}`,
+        kind: piercingKind,
+        src: url,
+        placement: piercingPlacement(piercingKind),
+      };
+      setPiercings((current) => [...current, item]);
+      setNote("Piercing added. Drag it onto the face. It stays in Outfit Studio.");
+    } catch (reason) {
+      const message = reason instanceof Error ? reason.message : "Could not remove that background.";
+      setToast(message);
+      setError(message);
+    }
+  }
+
+  function movePiercing(id: string, placement: Placement) {
+    setPiercings((current) => current.map((item) => (item.id === id ? { ...item, placement } : item)));
   }
 
   async function regenerate() {
@@ -500,8 +584,10 @@ export function TryOnSandbox() {
       setPrompt(payload.prompt ?? null);
       if (payload.mode === "live" && payload.imageUrl) {
         setStudioUrl(payload.imageUrl);
-        setGeneratedFaces({});
-        generatedRef.current = {};
+        setFaceVariants({});
+        faceVariantsRef.current = {};
+        setRetouchUrl(null);
+        setRetouchOpacity(0);
         setActiveFaceUrl(null);
         setFaceSelection(ORIGINAL_FACE);
         setSuggestion(null);
@@ -578,12 +664,12 @@ export function TryOnSandbox() {
   function applySuggestion() {
     if (!suggestion?.imageUrl || !suggestion.selection) return;
     const key = faceKey(suggestion.selection);
-    generatedRef.current = { ...generatedRef.current, [key]: suggestion.imageUrl };
-    setGeneratedFaces((current) => ({ ...current, [key]: suggestion.imageUrl as string }));
+    faceVariantsRef.current = { ...faceVariantsRef.current, [key]: suggestion.imageUrl };
+    setFaceVariants(faceVariantsRef.current);
     selectionRef.current = suggestion.selection;
     setFaceSelection(suggestion.selection);
     setActiveFaceUrl(suggestion.imageUrl);
-    setStudioMode("studio");
+    setStudioMode("outfit");
     setNote(`${suggestion.title} is on your photo. Every worn piece stays locked.`);
   }
 
@@ -608,11 +694,19 @@ export function TryOnSandbox() {
     ];
   });
 
-  const yourBase = <FaceBase originalSrc={displaySrc} variationSrc={activeFaceUrl} holdOriginal={holdOriginal} />;
+  const yourBase = (
+    <FaceBase
+      originalSrc={displaySrc}
+      variationSrc={activeFaceUrl}
+      holdOriginal={holdOriginal}
+      retouchSrc={retouchUrl}
+      retouchOpacity={retouchOpacity / 100}
+    />
+  );
   const reelFrames = topReelStyles(faceTab).map((style) => ({
     id: style.id,
     label: style.label,
-    src: generatedFaces[faceKey({ ...faceSelection, [faceTab]: style.id })] || null,
+    src: faceVariants[variantKey(faceTab, style.id)] || null,
   }));
 
   return (
@@ -626,31 +720,59 @@ export function TryOnSandbox() {
           <p className="max-w-md text-sm leading-5 text-[#1F1A1D]/80">{note}</p>
         </header>
 
+        {toast ? (
+          <div role="status" data-toast className="fixed inset-x-4 top-4 z-[80] mx-auto flex max-w-lg items-start justify-between gap-3 rounded-2xl bg-[#9F1239] px-4 py-3 text-sm text-white shadow-lg">
+            <p>{toast}</p>
+            <button type="button" aria-label="Dismiss error" onClick={() => setToast(null)} className="font-semibold">
+              Close
+            </button>
+          </div>
+        ) : null}
+
+        <input
+          ref={photoInputRef}
+          type="file"
+          accept="image/*"
+          aria-label="Upload Your Photo"
+          className="sr-only"
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            event.target.value = "";
+            if (file) void usePhoto(file);
+          }}
+        />
         <div className="mx-auto mb-4 grid w-full max-w-md grid-cols-2 rounded-full bg-[#F3ECEA] p-1">
           <button
             type="button"
-            data-mode="studio"
-            aria-pressed={studioMode === "studio"}
-            onClick={() => setStudioMode("studio")}
+            data-mode="outfit"
+            aria-pressed={studioMode === "outfit"}
+            onClick={() => setStudioMode("outfit")}
             className={`rounded-full px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.08em] ${
-              studioMode === "studio" ? "bg-white text-[#F43F5E] shadow-sm" : "text-[#1F1A1D]/70"
+              studioMode === "outfit" ? "bg-white text-[#F43F5E] shadow-sm" : "text-[#1F1A1D]/70"
             }`}
           >
-            Outfit & Face Studio
+            Outfit Studio
           </button>
           <button
             type="button"
-            data-mode="suggest"
-            aria-pressed={studioMode === "suggest"}
-            onClick={() => setStudioMode("suggest")}
+            data-mode="face"
+            aria-pressed={studioMode === "face"}
+            onClick={() => setStudioMode("face")}
             className={`rounded-full px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.08em] ${
-              studioMode === "suggest" ? "bg-white text-[#F43F5E] shadow-sm" : "text-[#1F1A1D]/70"
+              studioMode === "face" ? "bg-white text-[#F43F5E] shadow-sm" : "text-[#1F1A1D]/70"
             }`}
           >
-            AI Look Suggestions
+            Face Studio
           </button>
         </div>
 
+        {studioMode === "suggest" ? (
+          <div className="mx-auto mb-3 flex w-full max-w-4xl justify-center">
+            <button type="button" onClick={() => setStudioMode("face")} className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#F43F5E]">
+              Back to Face Studio
+            </button>
+          </div>
+        ) : null}
         {studioMode === "suggest" ? (
           <LookSuggestion
             photoSrc={uploadUrl ?? displaySrc}
@@ -663,23 +785,16 @@ export function TryOnSandbox() {
           />
         ) : null}
 
-        <section className={`mx-auto grid w-full max-w-4xl grid-cols-2 gap-4 ${studioMode === "studio" ? "" : "hidden"}`}>
+        <section className={`mx-auto grid w-full max-w-4xl grid-cols-2 gap-4 ${studioMode === "outfit" ? "" : "hidden"}`}>
           <div className="col-span-2 flex flex-wrap items-center justify-end gap-2">
-            <label className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#F43F5E] px-4 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-white shadow-[0_8px_20px_rgba(244,63,94,0.25)] hover:bg-[#FB7185]">
+            <button
+              type="button"
+              onClick={() => photoInputRef.current?.click()}
+              className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#F43F5E] px-4 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-white shadow-[0_8px_20px_rgba(244,63,94,0.25)] hover:bg-[#FB7185]"
+            >
               <Upload size={14} />
               Upload Your Photo
-              <input
-                ref={photoInputRef}
-                type="file"
-                accept="image/*"
-                className="sr-only"
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  event.target.value = "";
-                  if (file) void usePhoto(file);
-                }}
-              />
-            </label>
+            </button>
             <label className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#FB7185] px-4 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-white shadow-[0_8px_20px_rgba(244,63,94,0.2)] hover:bg-[#F43F5E]">
               <Upload size={14} />
               Upload Garment
@@ -755,6 +870,8 @@ export function TryOnSandbox() {
               faceEditing={facePending.length > 0}
               onHoldOriginal={setHoldOriginal}
               onReelStep={displaySrc ? stepReel : undefined}
+              piercings={piercings}
+              onPiercingPlacement={movePiercing}
               extra={
                 preparing ? (
                   <div className="pointer-events-none absolute left-3 top-12 z-[60] inline-flex items-center gap-1 rounded-full bg-white/85 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#1F1A1D] shadow-sm">
@@ -767,8 +884,60 @@ export function TryOnSandbox() {
           </div>
         </section>
 
-        <section className={`mt-4 rounded-3xl border border-white bg-white/80 p-4 shadow-[0_12px_40px_rgba(244,63,94,0.08)] backdrop-blur-md sm:p-5 ${studioMode === "studio" ? "" : "hidden"}`}>
-          <div className="grid gap-6 md:grid-cols-2">
+        <section className={`mx-auto mt-2 w-full max-w-md ${studioMode === "face" ? "" : "hidden"}`}>
+          <article className="relative mx-auto aspect-[3/4] w-full overflow-hidden rounded-2xl border border-white bg-white shadow-[0_18px_40px_rgba(244,63,94,0.14)]">
+            {yourBase}
+            <PiercingLayers items={piercings} onChange={movePiercing} />
+            <span className="absolute left-3 top-3 z-[60] rounded-full bg-white/85 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] shadow-sm">Portrait</span>
+            {morphLabel ? (
+              <div className="pointer-events-none absolute left-3 top-12 z-[60] inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] shadow-sm">
+                <LoaderCircle className="animate-spin" size={12} />
+                Morphing {morphLabel}...
+              </div>
+            ) : null}
+            {displaySrc ? null : (
+              <button
+                type="button"
+                onClick={() => photoInputRef.current?.click()}
+                className="absolute left-1/2 top-1/2 z-20 flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 rounded-full bg-[#F43F5E] px-5 py-3 text-xs font-semibold uppercase tracking-[0.12em] text-white"
+              >
+                <Upload size={15} />
+                Upload Your Photo
+              </button>
+            )}
+          </article>
+          <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+            <label className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#F43F5E] px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-white">
+              Add Earrings / Piercing
+              <input
+                ref={piercingInputRef}
+                type="file"
+                accept="image/*"
+                className="sr-only"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  event.target.value = "";
+                  if (file) void addPiercing(file);
+                }}
+              />
+            </label>
+            <select
+              aria-label="Piercing category"
+              value={piercingKind}
+              onChange={(event) => setPiercingKind(event.target.value as PiercingKind)}
+              className="rounded-full border border-white bg-white px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.08em]"
+            >
+              {PIERCING_OPTIONS.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+            <button type="button" onClick={() => setStudioMode("suggest")} className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#F43F5E]">
+              Suggest best look
+            </button>
+          </div>
+          <div className="mt-4 rounded-3xl border border-white bg-white/80 p-4 shadow-[0_12px_40px_rgba(244,63,94,0.08)]">
             <FaceStudio
               tab={faceTab}
               selection={faceSelection}
@@ -778,8 +947,14 @@ export function TryOnSandbox() {
               onChoose={chooseFace}
               onGenerateReel={generateReel}
               reel={reelFrames}
+              retouchOpacity={retouchOpacity}
+              onRetouchOpacity={setRetouchOpacity}
             />
+          </div>
+        </section>
 
+        <section className={`mt-4 rounded-3xl border border-white bg-white/80 p-4 shadow-[0_12px_40px_rgba(244,63,94,0.08)] backdrop-blur-md sm:p-5 ${studioMode === "outfit" ? "" : "hidden"}`}>
+          <div>
             <div>
               <div className="mb-3 flex items-center justify-between gap-3">
                 <h2 className="text-xs font-semibold uppercase tracking-[0.16em]">

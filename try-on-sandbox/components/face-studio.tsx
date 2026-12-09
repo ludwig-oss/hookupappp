@@ -20,8 +20,11 @@ function Mark({ feature, id }: { feature: FaceFeature; id: string }) {
       {feature === "beard" && id === "heavy-stubble" ? <path d="M12 6 C18 14 30 14 36 6" {...common} strokeDasharray="1.2 2" /> : null}
       {feature === "beard" && id === "full-beard" ? <path d="M8 4 C14 16 34 16 40 4 V8 C32 16 16 16 8 8 Z" {...common} /> : null}
       {feature === "beard" && id === "goatee" ? <path d="M20 6 C20 14 28 14 28 6" {...common} /> : null}
-      {feature === "beard" && id === "mustache" ? <path d="M8 10 C14 6 20 12 24 10 C28 12 34 6 40 10" {...common} /> : null}
       {feature === "beard" && id === "boxed-beard" ? <path d="M16 5 H32 V14 H16 Z" {...common} /> : null}
+      {feature === "eyes" && id === "original" ? <path d="M8 10 C14 6 20 6 24 10 C20 14 14 14 8 10 M32 10 C36 6 42 6 46 10" {...common} /> : null}
+      {feature === "eyes" && id === "almond-lift" ? <path d="M6 12 C14 6 22 6 26 9 M30 9 C34 6 42 6 46 12" {...common} /> : null}
+      {feature === "eyes" && id === "brighter" ? <path d="M6 10 C14 4 22 4 26 10 C22 16 14 16 6 10 M30 10 C36 4 44 4 48 10 C44 16 36 16 30 10" {...common} /> : null}
+      {feature === "eyes" && id === "softer-hooded" ? <path d="M8 8 H24 M8 12 C14 15 20 15 24 12 M32 8 H46 M32 12 C38 15 44 15 46 12" {...common} /> : null}
       {feature === "eyebrows" && id === "original" ? <path d="M6 12 C12 8 18 8 22 11 M26 11 C30 8 36 8 42 12" {...common} /> : null}
       {feature === "eyebrows" && id === "thick-straight" ? <path d="M6 10 H22 M26 10 H42" {...common} strokeWidth={3} /> : null}
       {feature === "eyebrows" && id === "high-arched" ? <path d="M6 14 C12 4 18 4 22 12 M26 12 C30 4 36 4 42 14" {...common} /> : null}
@@ -35,10 +38,11 @@ function Mark({ feature, id }: { feature: FaceFeature; id: string }) {
       {feature === "chin" && id === "original" ? <path d="M8 4 C16 16 32 16 40 4" {...common} /> : null}
       {feature === "chin" && id === "sharper-vline" ? <path d="M8 3 L24 16 L40 3" {...common} /> : null}
       {feature === "chin" && id === "stronger-jaw" ? <path d="M6 4 H16 L24 15 L32 4 H42" {...common} /> : null}
-      {feature === "chin" && id === "softer-rounded" ? <path d="M8 6 C16 16 32 16 40 6" {...common} /> : null}
-      {feature === "neck" && id === "original" ? <path d="M16 2 V16 M32 2 V16" {...common} /> : null}
-      {feature === "neck" && id === "elongated" ? <path d="M18 1 V17 M30 1 V17" {...common} /> : null}
-      {feature === "neck" && id === "slimmer" ? <path d="M20 2 V16 M28 2 V16" {...common} /> : null}
+      {feature === "chin" && id === "lifted-chin" ? <path d="M10 8 C16 14 32 14 38 8" {...common} /> : null}
+      {feature === "retouch" && id === "original" ? <path d="M8 12 H40" {...common} /> : null}
+      {feature === "retouch" && id === "smooth-wrinkles" ? <path d="M8 8 C16 12 32 12 40 8 M8 14 C16 11 32 11 40 14" {...common} /> : null}
+      {feature === "retouch" && id === "clear-blemishes" ? <path d="M24 4 V14 M18 9 H30" {...common} /> : null}
+      {feature === "retouch" && id === "studio-glow" ? <path d="M24 3 L26 8 L32 9 L27 13 L29 18 L24 15 L19 18 L21 13 L16 9 L22 8 Z" {...common} /> : null}
     </svg>
   );
 }
@@ -52,6 +56,8 @@ export function FaceStudio({
   onChoose,
   onGenerateReel,
   reel,
+  retouchOpacity,
+  onRetouchOpacity,
 }: {
   tab: FaceFeature;
   selection: FaceSelection;
@@ -61,6 +67,8 @@ export function FaceStudio({
   onChoose: (feature: FaceFeature, id: string) => void;
   onGenerateReel: () => void;
   reel?: { id: string; label: string; src: string | null }[];
+  retouchOpacity: number;
+  onRetouchOpacity: (value: number) => void;
 }) {
   const styles = stylesFor(tab);
   const selected = selection[tab];
@@ -80,7 +88,7 @@ export function FaceStudio({
           Generate Reel Looks
         </button>
       </div>
-      <div className="mb-3 grid grid-cols-3 gap-1 rounded-2xl bg-[#F3ECEA] p-1 sm:grid-cols-6">
+      <div className="mb-3 grid grid-cols-2 gap-1 rounded-2xl bg-[#F3ECEA] p-1 sm:grid-cols-4 lg:grid-cols-7">
         {FACE_TABS.map((item) => (
           <button
             key={item.id}
@@ -114,6 +122,24 @@ export function FaceStudio({
           );
         })}
       </div>
+      {tab === "retouch" ? (
+        <label className="mt-4 block">
+          <span className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.14em]">
+            Retouch opacity
+            <span className="tabular-nums font-medium tracking-normal text-[#1F1A1D]/70">{retouchOpacity}%</span>
+          </span>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            value={retouchOpacity}
+            aria-label="Retouch opacity"
+            onChange={(event) => onRetouchOpacity(Number(event.target.value))}
+            className="mt-1 h-6 w-full"
+          />
+          <span className="text-[11px] text-[#1F1A1D]/65">Blends the retouched skin over the photo</span>
+        </label>
+      ) : null}
       {ready.length > 0 ? (
         <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
           {ready.map((frame) => (

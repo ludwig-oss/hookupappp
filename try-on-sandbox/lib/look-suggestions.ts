@@ -73,15 +73,15 @@ const BROW_TAG: Record<BrowId, string | null> = {
 export function fallbackAnalysis(): LookAnalysis {
   return {
     presentation: "androgynous",
-    hair: "curly-medium",
-    beard: "heavy-stubble",
-    eyebrows: "thick-straight",
+    hair: "original",
+    beard: "original",
+    eyebrows: "soft-feathered",
     nose: "original",
     chin: "original",
     reasons: [
-      "Medium layers soften the forehead without covering the eyes.",
-      "Groomed stubble marks the jaw and stays light.",
-      "Balanced brows keep the eyes the focus.",
+      "Brows are softened so the eyes stay the focus.",
+      "Hair and facial hair stay exactly as they are in the photo.",
+      "Next Suggestion steps through a fringe, an evening style, and an everyday shape.",
     ],
   };
 }
@@ -136,7 +136,7 @@ export function selectionFor(variant: LookVariant, analysis: LookAnalysis): Face
   }
   return {
     ...ORIGINAL_FACE,
-    hair: feminine ? "bob-cut" : "curly-medium",
+    hair: feminine ? "bob-cut" : "original",
     beard: masculine ? "clean-shaven" : "original",
     eyebrows: "soft-feathered",
   };

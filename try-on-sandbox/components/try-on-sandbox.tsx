@@ -25,7 +25,7 @@ import {
 import { loadGroomingImage, sampleHairColor, type GroomingDraw } from "@/lib/grooming";
 import { prepareFaceMesh, renderLocalFace, type TrackedFace } from "@/lib/face-warp";
 import { clamp, type Placement } from "@/lib/features";
-import { LOOK_VARIANTS, type LookAnalysis, type LookVariant } from "@/lib/look-suggestions";
+import { LOOK_TITLES, LOOK_VARIANTS, fallbackAnalysis, lookTag, reasonsFor, selectionFor, type LookAnalysis, type LookVariant } from "@/lib/look-suggestions";
 import { piercingPlacement, type PiercingItem, type PiercingKind, PIERCING_OPTIONS } from "@/lib/piercings";
 import { removeLightBackground } from "@/lib/remove-background";
 import {
@@ -817,6 +817,19 @@ export function TryOnSandbox({
     }
   }
 
+  async function previewSelection(selection: FaceSelection) {
+    let tracked = trackedRef.current;
+    if (!tracked) {
+      const src = uploadUrl ?? studioUrl;
+      if (!src) return null;
+      const canvas = await canvasFromUrl(src);
+      const points = await detectFacePoints(canvas);
+      tracked = prepareFaceMesh(canvas, points);
+      trackedRef.current = tracked;
+    }
+    return canvasToBlobUrl(renderLocalFace(tracked, selection, groomingDraw()).canvas);
+  }
+
   async function requestSuggestion(variant: LookVariant) {
     if (!fileRef.current && !uploadUrl && !studioUrl) {
       setError("Upload a photo first.");
@@ -826,36 +839,60 @@ export function TryOnSandbox({
     setSuggesting(true);
     setError(null);
     try {
-      const imageDataUrl = await currentBaseDataUrl();
-      const response = await fetch("/api/sandbox-suggest-look", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          imageDataUrl,
-          variant,
-          analysis: variant === "best" ? null : lookAnalysis,
-        }),
-      });
-      const payload = (await response.json()) as LookSuggestionResult & {
-        error?: string;
-        analysis?: LookAnalysis;
-        message?: string;
-      };
-      if (!response.ok) {
-        setError(payload.error ?? "Suggestion failed.");
-        return;
+      let analysis = variant === "best" ? null : lookAnalysis;
+      let selection = analysis ? selectionFor(variant, analysis) : null;
+      let title = LOOK_TITLES[variant];
+      let tag = selection ? lookTag(selection) : "";
+      let reasons = selection && analysis ? reasonsFor(variant, selection, analysis) : [];
+      let message = "Drawn on your photo on this device.";
+      try {
+        const imageDataUrl = await currentBaseDataUrl();
+        const response = await fetch("/api/sandbox-suggest-look", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ imageDataUrl, variant, analysis: variant === "best" ? null : lookAnalysis }),
+        });
+        const payload = (await response.json()) as LookSuggestionResult & {
+          error?: string;
+          analysis?: LookAnalysis;
+          message?: string;
+        };
+        if (response.ok && payload.selection) {
+          analysis = payload.analysis ?? analysis;
+          selection = payload.selection;
+          title = payload.title || title;
+          tag = payload.tag || tag;
+          reasons = payload.reasons ?? reasons;
+          if (payload.imageUrl) {
+            if (analysis) setLookAnalysis(analysis);
+            setSuggestion({
+              imageUrl: payload.imageUrl,
+              title,
+              tag,
+              reasons,
+              selection,
+              message: payload.message,
+            });
+            setNote(payload.message ?? `${title} is ready. Clothes stay where you left them.`);
+            return;
+          }
+        }
+      } catch {
+        /* draw the look here if the suggestion service is unavailable */
       }
-      if (payload.analysis) setLookAnalysis(payload.analysis);
-      setSuggestion({
-        imageUrl: payload.imageUrl ?? null,
-        title: payload.title,
-        tag: payload.tag,
-        reasons: payload.reasons ?? [],
-        selection: payload.selection,
-        message: payload.message,
-      });
+      if (!selection) {
+        const planned = analysis ?? fallbackAnalysis();
+        analysis = planned;
+        selection = selectionFor(variant, planned);
+        tag = lookTag(selection);
+        reasons = reasonsFor(variant, selection, planned);
+      }
+      const imageUrl = await previewSelection(selection);
+      if (!imageUrl) throw new Error("Could not draw that look on the photo.");
+      if (analysis) setLookAnalysis(analysis);
+      setSuggestion({ imageUrl, title, tag, reasons, selection, message });
       setPrompt(null);
-      setNote(payload.message ?? `${payload.title} is ready. Clothes stay where you left them.`);
+      setNote(`${title} is on the photo. Clothes stay where you left them.`);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Suggestion failed.");
     } finally {
@@ -991,6 +1028,11 @@ export function TryOnSandbox({
             photoSrc={uploadUrl ?? displaySrc}
             suggestion={suggestion}
             busy={suggesting}
+            piercings={piercings}
+            piercingKind={piercingKind}
+            onPiercingKind={setPiercingKind}
+            onAddPiercing={(file) => void addPiercing(file)}
+            onPiercingPlacement={movePiercing}
             onScan={scanBestLook}
             onNext={nextSuggestion}
             onApply={applySuggestion}
@@ -1121,7 +1163,7 @@ export function TryOnSandbox({
           </article>
           <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
             <label className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#F43F5E] px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-white">
-              Add Earrings / Piercing
+              Upload your earrings / piercing
               <input
                 ref={piercingInputRef}
                 type="file"

@@ -53,9 +53,11 @@ const HAIR_TAG: Record<HairId, string | null> = {
 const BEARD_TAG: Record<BeardId, string | null> = {
   original: null,
   "clean-shaven": "Clean Shaven",
+  "light-stubble": "Light Stubble",
   "heavy-stubble": "Groomed Stubble",
   "full-beard": "Full Groomed Beard",
   goatee: "Goatee",
+  mustache: "Mustache",
   "boxed-beard": "Sharp Boxed Beard",
 };
 
@@ -170,7 +172,7 @@ export const VISION_PROMPT = [
   "Study face shape, forehead-to-chin ratio, current hair volume, jawline definition, eyebrow thickness, and gender presentation.",
   "Reply with JSON only. Use these exact ids.",
   "hair: buzz-cut | textured-fringe | slicked-back | curly-medium | long-layers | bob-cut | high-ponytail",
-  "beard: original | clean-shaven | heavy-stubble | full-beard | goatee | boxed-beard",
+  "beard: original | clean-shaven | light-stubble | heavy-stubble | goatee | mustache | full-beard | boxed-beard",
   "eyebrows: original | thick-straight | high-arched | thin-90s | soft-feathered | bleached",
   "nose: original | slimmer-bridge | lifted-tip | softer-contour",
   "chin: original | sharper-vline | stronger-jaw | lifted-chin",

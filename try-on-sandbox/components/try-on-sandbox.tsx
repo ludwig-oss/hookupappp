@@ -16,7 +16,9 @@ import {
   variantKey,
   type FaceFeature,
   type FaceSelection,
+  type HairColorId,
 } from "@/lib/face-styles";
+import { loadGroomingImage, sampleHairColor, type GroomingDraw } from "@/lib/grooming";
 import { prepareFaceMesh, renderLocalFace, type TrackedFace } from "@/lib/face-warp";
 import { clamp, type Placement } from "@/lib/features";
 import { LOOK_VARIANTS, type LookAnalysis, type LookVariant } from "@/lib/look-suggestions";
@@ -156,7 +158,16 @@ export function TryOnSandbox() {
   const paintToken = useRef(0);
   const shaping = useRef(0);
   const queuedFace = useRef<FaceSelection | null>(null);
+  const [hairColor, setHairColor] = useState<HairColorId>("auto");
+  const [sampledSwatch, setSampledSwatch] = useState("#3A2A22");
+  const [customHair, setCustomHair] = useState(false);
+  const [customBeard, setCustomBeard] = useState(false);
+  const hairColorRef = useRef<HairColorId>("auto");
+  const customHairRef = useRef<CanvasImageSource | null>(null);
+  const customBeardRef = useRef<CanvasImageSource | null>(null);
+  const customToken = useRef(0);
   const selectionRef = useRef(faceSelection);
+  hairColorRef.current = hairColor;
   selectionRef.current = faceSelection;
   faceVariantsRef.current = faceVariants;
   activeFaceRef.current = activeFaceUrl;
@@ -250,6 +261,7 @@ export function TryOnSandbox() {
       selectionRef.current = ORIGINAL_FACE;
       trackedRef.current = null;
       paintCache.current = null;
+      resetGrooming();
       setSuggestion(null);
       setLookAnalysis(null);
       lookStep.current = 0;
@@ -371,6 +383,7 @@ export function TryOnSandbox() {
     selectionRef.current = ORIGINAL_FACE;
     trackedRef.current = null;
     paintCache.current = null;
+    resetGrooming();
     mapToken.current += 1;
     setSuggestion(null);
     setLookAnalysis(null);
@@ -440,9 +453,11 @@ export function TryOnSandbox() {
       if (token !== mapToken.current) return;
       trackedRef.current = prepareFaceMesh(canvas, points);
       paintCache.current = null;
+      const sampled = sampleHairColor(canvas, points);
+      setSampledSwatch(`rgb(${Math.round(sampled[0])}, ${Math.round(sampled[1])}, ${Math.round(sampled[2])})`);
       setToast(null);
       setError(null);
-      setNote("Face mapped on this device. Brows, eyes, nose, jaw, and skin update locally.");
+      setNote("Face mapped on this device. Hair, beard, brows, eyes, nose, jaw, and skin update locally.");
       const queued = queuedFace.current;
       queuedFace.current = null;
       if (queued) await paintSelection(queued);
@@ -460,6 +475,70 @@ export function TryOnSandbox() {
     }
   }
 
+  function resetGrooming() {
+    customHairRef.current = null;
+    customBeardRef.current = null;
+    customToken.current += 1;
+    hairColorRef.current = "auto";
+    setHairColor("auto");
+    setCustomHair(false);
+    setCustomBeard(false);
+  }
+
+  function groomingDraw(): GroomingDraw {
+    return { color: hairColorRef.current, hairImage: customHairRef.current, beardImage: customBeardRef.current };
+  }
+
+  function chooseHairColor(id: HairColorId) {
+    hairColorRef.current = id;
+    setHairColor(id);
+    customToken.current += 1;
+    if (!trackedRef.current) return;
+    void paintSelection(selectionRef.current);
+  }
+
+  function clearCustomGrooming() {
+    if (faceTab === "hair") {
+      customHairRef.current = null;
+      setCustomHair(false);
+    } else {
+      customBeardRef.current = null;
+      setCustomBeard(false);
+    }
+    customToken.current += 1;
+    if (trackedRef.current) void paintSelection(selectionRef.current);
+  }
+
+  async function addGroomingFile(file: File) {
+    if (!file.type.startsWith("image/")) {
+      setToast("Choose an image file.");
+      return;
+    }
+    if (faceTab !== "hair" && faceTab !== "beard") return;
+    try {
+      const image = await loadGroomingImage(file);
+      if (faceTab === "hair") {
+        customHairRef.current = image;
+        setCustomHair(true);
+      } else {
+        customBeardRef.current = image;
+        setCustomBeard(true);
+      }
+      customToken.current += 1;
+      if (!trackedRef.current) {
+        queuedFace.current = selectionRef.current;
+        setNote("Reading the face, then this snaps on.");
+        return;
+      }
+      await paintSelection(selectionRef.current);
+      setNote(faceTab === "hair" ? "Hairstyle snapped to the hairline." : "Beard snapped to the jaw and upper lip.");
+    } catch (reason) {
+      const message = reason instanceof Error ? reason.message : "Could not read that PNG.";
+      setToast(message);
+      setError(message);
+    }
+  }
+
   async function paintSelection(selection: FaceSelection) {
     const tracked = trackedRef.current;
     if (!tracked) return;
@@ -467,7 +546,8 @@ export function TryOnSandbox() {
     shaping.current += 1;
     const geometry = selection.eyebrows !== "original" || selection.eyes !== "original" || selection.nose !== "original" || selection.chin !== "original";
     const retouch = selection.retouch !== "original";
-    if (!geometry && !retouch) {
+    const groomingOn = selection.hair !== "original" || selection.beard !== "original" || Boolean(customHairRef.current || customBeardRef.current);
+    if (!geometry && !retouch && !groomingOn) {
       shaping.current = Math.max(0, shaping.current - 1);
       setActiveFaceUrl((previous) => replaceUrl(previous, null));
       setRetouchUrl((previous) => replaceUrl(previous, null));
@@ -481,22 +561,23 @@ export function TryOnSandbox() {
     setFacePending(["shape"]);
     await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
     try {
-      const key = `${selection.eyebrows}|${selection.eyes}|${selection.nose}|${selection.chin}`;
+      const draw = groomingDraw();
+      const key = `${selection.hair}|${selection.beard}|${draw.color}|${customToken.current}|${selection.eyebrows}|${selection.eyes}|${selection.nose}|${selection.chin}`;
       let cache = paintCache.current;
       if (!cache || cache.key !== key) {
-        const rendered = renderLocalFace(tracked, { ...selection, retouch: "original" });
+        const rendered = renderLocalFace(tracked, { ...selection, retouch: "original" }, draw);
         cache = { key, warped: rendered.canvas, smoothKey: "", smooth: null };
         paintCache.current = cache;
       }
       if (retouch) {
         const smoothKey = `${key}|${selection.retouch}`;
         if (cache.smoothKey !== smoothKey || !cache.smooth) {
-          cache.smooth = renderLocalFace(tracked, selection).smoothed;
+          cache.smooth = renderLocalFace(tracked, selection, draw).smoothed;
           cache.smoothKey = smoothKey;
         }
       }
       if (token !== paintToken.current) return;
-      if (geometry) {
+      if (geometry || groomingOn) {
         const url = await canvasToBlobUrl(cache.warped);
         if (token !== paintToken.current) {
           URL.revokeObjectURL(url);
@@ -545,10 +626,15 @@ export function TryOnSandbox() {
     const next = { ...selectionRef.current, [feature]: id } as FaceSelection;
     selectionRef.current = next;
     setFaceSelection(next);
-    if (feature === "hair" || feature === "beard") {
-      setToast(null);
-      setNote("Hair and beard stay in the photo. Brows, eyes, nose, jaw, and skin edit on this device.");
-      return;
+    if (feature === "hair") {
+      customHairRef.current = null;
+      setCustomHair(false);
+      customToken.current += 1;
+    }
+    if (feature === "beard") {
+      customBeardRef.current = null;
+      setCustomBeard(false);
+      customToken.current += 1;
     }
     if (!trackedRef.current) {
       queuedFace.current = next;
@@ -584,10 +670,6 @@ export function TryOnSandbox() {
       setError("Upload a photo first.");
       return;
     }
-    if (faceTab === "hair" || faceTab === "beard") {
-      setNote("Hair and beard stay in the photo. Brows, eyes, nose, jaw, and skin edit on this device.");
-      return;
-    }
     const tracked = trackedRef.current;
     if (!tracked) {
       setNote("Reading the face, then the reel applies.");
@@ -597,7 +679,7 @@ export function TryOnSandbox() {
     const next = { ...faceVariantsRef.current };
     for (const style of styles) {
       const selection = { ...ORIGINAL_FACE, [faceTab]: style.id } as FaceSelection;
-      const rendered = renderLocalFace(tracked, selection);
+      const rendered = renderLocalFace(tracked, selection, { color: hairColorRef.current, hairImage: null, beardImage: null });
       const source = rendered.smoothed ?? rendered.canvas;
       const thumb = document.createElement("canvas");
       thumb.width = 120;
@@ -670,6 +752,7 @@ export function TryOnSandbox() {
         selectionRef.current = ORIGINAL_FACE;
         trackedRef.current = null;
         paintCache.current = null;
+        resetGrooming();
         void mapFace(payload.imageUrl);
         setSuggestion(null);
         setLookAnalysis(null);
@@ -1033,6 +1116,12 @@ export function TryOnSandbox() {
                 setRetouchOpacity(value);
                 if (value > 0 && selectionRef.current.retouch === "original") chooseFace("retouch", "smooth-wrinkles");
               }}
+              hairColor={hairColor}
+              sampledSwatch={sampledSwatch}
+              onHairColor={chooseHairColor}
+              onUploadPng={(file) => void addGroomingFile(file)}
+              customActive={faceTab === "hair" ? customHair : customBeard}
+              onClearCustom={clearCustomGrooming}
             />
           </div>
         </section>

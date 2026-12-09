@@ -1,5 +1,6 @@
 import { triangulate, type MeshPoint, type Triangle } from "@/lib/delaunay";
 import type { BrowId, ChinId, EyeId, FaceSelection, NoseId, RetouchId } from "@/lib/face-styles";
+import { paintGrooming, type GroomingDraw } from "@/lib/grooming";
 
 const RIGHT_SPINE = [70, 63, 105, 66, 107];
 const RIGHT_LOWER = [46, 53, 52, 65, 55];
@@ -54,13 +55,16 @@ export function prepareFaceMesh(source: HTMLCanvasElement, landmarks: MeshPoint[
   return { source, points, triangles: triangulate(points), anchors };
 }
 
-export function renderLocalFace(tracked: TrackedFace, selection: FaceSelection) {
+export function renderLocalFace(tracked: TrackedFace, selection: FaceSelection, grooming?: GroomingDraw) {
   const moved = displace(tracked.points.map((point) => ({ ...point })), selection, tracked.anchors);
   const shaped = selection.eyebrows !== "original" || selection.eyes !== "original" || selection.nose !== "original" || selection.chin !== "original";
   const canvas = shaped ? warp(tracked.source, tracked.points, moved, tracked.triangles) : cloneCanvas(tracked.source);
   if (selection.eyebrows !== "original") paintBrows(canvas, moved, selection.eyebrows);
   if (selection.eyes === "brighter") brightenEyes(canvas, moved);
   const smoothed = selection.retouch === "original" ? null : smoothSkin(canvas, moved, selection.retouch);
+  const draw = grooming ?? { color: "auto" as const, hairImage: null, beardImage: null };
+  paintGrooming(canvas, moved, selection.hair, selection.beard, draw);
+  if (smoothed) paintGrooming(smoothed, moved, selection.hair, selection.beard, draw);
   return { canvas, smoothed };
 }
 

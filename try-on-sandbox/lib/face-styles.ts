@@ -1,5 +1,6 @@
 export type HairId = "original" | "buzz-cut" | "textured-fringe" | "slicked-back" | "curly-medium" | "long-layers" | "bob-cut" | "high-ponytail";
-export type BeardId = "original" | "clean-shaven" | "heavy-stubble" | "full-beard" | "goatee" | "boxed-beard";
+export type BeardId = "original" | "clean-shaven" | "light-stubble" | "heavy-stubble" | "goatee" | "mustache" | "full-beard" | "boxed-beard";
+export type HairColorId = "auto" | "black" | "dark-brown" | "auburn" | "blonde" | "salt-pepper";
 export type BrowId = "original" | "thick-straight" | "high-arched" | "thin-90s" | "soft-feathered" | "bleached";
 export type EyeId = "original" | "almond-lift" | "brighter" | "softer-hooded";
 export type NoseId = "original" | "slimmer-bridge" | "lifted-tip" | "softer-contour";
@@ -47,10 +48,21 @@ export const HAIR_STYLES: StyleOption<HairId>[] = [
 export const BEARD_STYLES: StyleOption<BeardId>[] = [
   { id: "original", label: "Original", change: null },
   { id: "clean-shaven", label: "Clean Shaven", change: "clean shaven" },
+  { id: "light-stubble", label: "Light Stubble", change: "light stubble" },
   { id: "heavy-stubble", label: "Heavy Stubble", change: "heavy stubble" },
-  { id: "full-beard", label: "Full Groomed Beard", change: "a full groomed beard" },
   { id: "goatee", label: "Goatee", change: "a goatee" },
+  { id: "mustache", label: "Mustache", change: "a mustache" },
+  { id: "full-beard", label: "Full Groomed Beard", change: "a full groomed beard" },
   { id: "boxed-beard", label: "Sharp Boxed Beard", change: "a sharp boxed beard" },
+];
+
+export const HAIR_COLORS: { id: HairColorId; label: string; swatch: string }[] = [
+  { id: "auto", label: "Match photo", swatch: "" },
+  { id: "black", label: "Black", swatch: "#161210" },
+  { id: "dark-brown", label: "Dark Brown", swatch: "#48281C" },
+  { id: "auburn", label: "Auburn", swatch: "#8A3A20" },
+  { id: "blonde", label: "Blonde", swatch: "#D6B068" },
+  { id: "salt-pepper", label: "Salt & Pepper", swatch: "#6E6B66" },
 ];
 
 export const BROW_STYLES: StyleOption<BrowId>[] = [

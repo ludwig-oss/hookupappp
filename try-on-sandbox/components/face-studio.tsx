@@ -1,7 +1,7 @@
 "use client";
 
 import { LoaderCircle } from "lucide-react";
-import { FACE_TABS, stylesFor, type FaceFeature, type FaceSelection } from "@/lib/face-styles";
+import { FACE_TABS, HAIR_COLORS, stylesFor, type FaceFeature, type FaceSelection, type HairColorId } from "@/lib/face-styles";
 
 function Mark({ feature, id }: { feature: FaceFeature; id: string }) {
   const common = { fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
@@ -17,9 +17,11 @@ function Mark({ feature, id }: { feature: FaceFeature; id: string }) {
       {feature === "hair" && id === "high-ponytail" ? <path d="M8 14 C16 8 32 8 40 4 M40 4 C36 8 34 12 36 16" {...common} /> : null}
       {feature === "beard" && id === "original" ? <path d="M10 4 C16 14 32 14 38 4" {...common} /> : null}
       {feature === "beard" && id === "clean-shaven" ? <path d="M12 6 C18 12 30 12 36 6" {...common} opacity={0.45} /> : null}
+      {feature === "beard" && id === "light-stubble" ? <path d="M12 7 C18 13 30 13 36 7" {...common} strokeDasharray="0.8 3" /> : null}
       {feature === "beard" && id === "heavy-stubble" ? <path d="M12 6 C18 14 30 14 36 6" {...common} strokeDasharray="1.2 2" /> : null}
       {feature === "beard" && id === "full-beard" ? <path d="M8 4 C14 16 34 16 40 4 V8 C32 16 16 16 8 8 Z" {...common} /> : null}
-      {feature === "beard" && id === "goatee" ? <path d="M20 6 C20 14 28 14 28 6" {...common} /> : null}
+      {feature === "beard" && id === "goatee" ? <path d="M20 6 C20 14 28 14 28 6 M16 5 H32" {...common} /> : null}
+      {feature === "beard" && id === "mustache" ? <path d="M14 8 H34" {...common} /> : null}
       {feature === "beard" && id === "boxed-beard" ? <path d="M16 5 H32 V14 H16 Z" {...common} /> : null}
       {feature === "eyes" && id === "original" ? <path d="M8 10 C14 6 20 6 24 10 C20 14 14 14 8 10 M32 10 C36 6 42 6 46 10" {...common} /> : null}
       {feature === "eyes" && id === "almond-lift" ? <path d="M6 12 C14 6 22 6 26 9 M30 9 C34 6 42 6 46 12" {...common} /> : null}
@@ -58,6 +60,12 @@ export function FaceStudio({
   reel,
   retouchOpacity,
   onRetouchOpacity,
+  hairColor,
+  sampledSwatch,
+  onHairColor,
+  onUploadPng,
+  customActive,
+  onClearCustom,
 }: {
   tab: FaceFeature;
   selection: FaceSelection;
@@ -69,6 +77,12 @@ export function FaceStudio({
   reel?: { id: string; label: string; src: string | null }[];
   retouchOpacity: number;
   onRetouchOpacity: (value: number) => void;
+  hairColor: HairColorId;
+  sampledSwatch: string;
+  onHairColor: (id: HairColorId) => void;
+  onUploadPng: (file: File) => void;
+  customActive: boolean;
+  onClearCustom: () => void;
 }) {
   const styles = stylesFor(tab);
   const selected = selection[tab];
@@ -122,6 +136,57 @@ export function FaceStudio({
           );
         })}
       </div>
+      {tab === "hair" || tab === "beard" ? (
+        <div className="mt-4">
+          <span className="text-[11px] font-semibold uppercase tracking-[0.14em]">Hair color</span>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {HAIR_COLORS.map((color) => {
+              const on = hairColor === color.id;
+              const swatch = color.id === "auto" ? sampledSwatch : color.swatch;
+              return (
+                <button
+                  key={color.id}
+                  type="button"
+                  aria-pressed={on}
+                  aria-label={color.label}
+                  onClick={() => onHairColor(color.id)}
+                  className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-1 text-[11px] font-semibold ${
+                    on ? "border-[#F43F5E] bg-white text-[#1F1A1D]" : "border-[#F3ECEA] bg-white text-[#1F1A1D]/75"
+                  }`}
+                >
+                  <span className="h-3.5 w-3.5 rounded-full border border-black/10" style={{ background: swatch }} />
+                  {color.label}
+                </button>
+              );
+            })}
+          </div>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <label className="inline-flex cursor-pointer items-center rounded-full bg-[#F43F5E] px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-white">
+              Upload {tab === "hair" ? "hairstyle" : "beard"} PNG
+              <input
+                type="file"
+                accept="image/png,image/webp,image/*"
+                className="sr-only"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  event.target.value = "";
+                  if (file) onUploadPng(file);
+                }}
+              />
+            </label>
+            {customActive ? (
+              <button type="button" onClick={onClearCustom} className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#F43F5E]">
+                Remove PNG
+              </button>
+            ) : null}
+          </div>
+          <p className="mt-1 text-[11px] text-[#1F1A1D]/65">
+            {tab === "hair"
+              ? "Styles sit on the hairline. A transparent PNG snaps to the same line and takes the hair color."
+              : "Styles follow the jaw and upper lip. A transparent PNG snaps to that jaw and takes the hair color."}
+          </p>
+        </div>
+      ) : null}
       {tab === "retouch" ? (
         <label className="mt-4 block">
           <span className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.14em]">

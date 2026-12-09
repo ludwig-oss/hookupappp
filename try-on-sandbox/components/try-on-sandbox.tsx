@@ -7,9 +7,9 @@ import { FaceBase } from "@/components/face-base";
 import { FaceStudio } from "@/components/face-studio";
 import { LookSuggestion, type LookSuggestionResult } from "@/components/look-suggestion";
 import { PiercingLayers } from "@/components/piercing-layers";
+import { canvasFromUrl, detectFacePoints } from "@/lib/face-landmarker";
 import {
   ORIGINAL_FACE,
-  buildFacePrompt,
   faceKey,
   stylesFor,
   topReelStyles,
@@ -17,6 +17,7 @@ import {
   type FaceFeature,
   type FaceSelection,
 } from "@/lib/face-styles";
+import { prepareFaceMesh, renderLocalFace, type TrackedFace } from "@/lib/face-warp";
 import { clamp, type Placement } from "@/lib/features";
 import { LOOK_VARIANTS, type LookAnalysis, type LookVariant } from "@/lib/look-suggestions";
 import { piercingPlacement, type PiercingItem, type PiercingKind, PIERCING_OPTIONS } from "@/lib/piercings";
@@ -149,8 +150,12 @@ export function TryOnSandbox() {
   const lookStep = useRef(0);
   const faceVariantsRef = useRef<Record<string, string>>({});
   const activeFaceRef = useRef<string | null>(null);
-  const lastFeatureRef = useRef<FaceFeature | null>(null);
-  const pendingRef = useRef(new Set<string>());
+  const trackedRef = useRef<TrackedFace | null>(null);
+  const paintCache = useRef<{ key: string; warped: HTMLCanvasElement; smoothKey: string; smooth: HTMLCanvasElement | null } | null>(null);
+  const mapToken = useRef(0);
+  const paintToken = useRef(0);
+  const shaping = useRef(0);
+  const queuedFace = useRef<FaceSelection | null>(null);
   const selectionRef = useRef(faceSelection);
   selectionRef.current = faceSelection;
   faceVariantsRef.current = faceVariants;
@@ -242,10 +247,14 @@ export function TryOnSandbox() {
       setRetouchUrl(null);
       setActiveFaceUrl(null);
       setFaceSelection(ORIGINAL_FACE);
+      selectionRef.current = ORIGINAL_FACE;
+      trackedRef.current = null;
+      paintCache.current = null;
       setSuggestion(null);
       setLookAnalysis(null);
       lookStep.current = 0;
-      setNote("Photo background removed. Drag a piece, pull a corner, or scroll to zoom.");
+      setNote("Photo background removed. Mapping the face on this device.");
+      void mapFace(url);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not remove that background.");
     } finally {
@@ -359,6 +368,10 @@ export function TryOnSandbox() {
     setRetouchOpacity(0);
     setActiveFaceUrl(null);
     setFaceSelection(ORIGINAL_FACE);
+    selectionRef.current = ORIGINAL_FACE;
+    trackedRef.current = null;
+    paintCache.current = null;
+    mapToken.current += 1;
     setSuggestion(null);
     setLookAnalysis(null);
     lookStep.current = 0;
@@ -411,69 +424,115 @@ export function TryOnSandbox() {
     return Boolean(fileRef.current || uploadUrl || studioUrl);
   }
 
-  function showVariant(feature: FaceFeature, url: string) {
-    lastFeatureRef.current = feature;
-    if (feature === "retouch") {
-      setRetouchUrl(url);
-      setRetouchOpacity((value) => (value > 0 ? value : 100));
-      return;
-    }
-    setActiveFaceUrl(url);
-  }
-
   async function sourceImage() {
     const current = activeFaceRef.current;
     if (current && /^https?:/i.test(current)) return current;
     return currentBaseDataUrl();
   }
 
-  async function generateCategory(feature: FaceFeature, id: string) {
-    const key = variantKey(feature, id);
-    if (id === "original") return null;
-    const cached = faceVariantsRef.current[key];
-    if (cached) return cached;
-    if (pendingRef.current.has(key)) return null;
-    if (!hasPhoto()) {
-      setToast("Upload a photo first.");
-      setError("Upload a photo first.");
-      setNote("Upload a photo first.");
-      return null;
-    }
-    const label = stylesFor(feature).find((style) => style.id === id)?.label ?? "style";
-    pendingRef.current.add(key);
-    setFacePending((current) => [...current, key]);
-    setMorphLabel(label);
+  async function mapFace(url: string) {
+    const token = ++mapToken.current;
+    setMorphLabel("Reading face...");
+    setFacePending(["track"]);
     try {
-      const imageUrl = await sourceImage();
-      const response = await fetch("/api/sandbox-face-morph", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ imageUrl, category: feature, style: id }),
-      });
-      const payload = (await response.json()) as GenerateResponse;
-      setPrompt(payload.prompt ?? buildFacePrompt(selectionRef.current));
-      if (!response.ok || payload.error || !payload.imageUrl) {
-        const message = payload.error || payload.message || "Face edit failed.";
-        setToast(message);
-        setError(message);
-        setNote(message);
-        return null;
-      }
-      faceVariantsRef.current = { ...faceVariantsRef.current, [key]: payload.imageUrl };
-      setFaceVariants(faceVariantsRef.current);
+      const canvas = await canvasFromUrl(url);
+      const points = await detectFacePoints(canvas);
+      if (token !== mapToken.current) return;
+      trackedRef.current = prepareFaceMesh(canvas, points);
+      paintCache.current = null;
       setToast(null);
       setError(null);
-      return payload.imageUrl;
+      setNote("Face mapped on this device. Brows, eyes, nose, jaw, and skin update locally.");
+      const queued = queuedFace.current;
+      queuedFace.current = null;
+      if (queued) await paintSelection(queued);
     } catch (reason) {
-      const message = reason instanceof Error ? reason.message : "Face edit failed.";
+      if (token !== mapToken.current) return;
+      const message = reason instanceof Error ? reason.message : "Could not read that face.";
       setToast(message);
       setError(message);
       setNote(message);
-      return null;
     } finally {
-      pendingRef.current.delete(key);
-      setFacePending((current) => current.filter((item) => item !== key));
-      if (pendingRef.current.size === 0) setMorphLabel(null);
+      if (token === mapToken.current) {
+        setFacePending((current) => current.filter((item) => item !== "track"));
+        if (shaping.current === 0) setMorphLabel(null);
+      }
+    }
+  }
+
+  async function paintSelection(selection: FaceSelection) {
+    const tracked = trackedRef.current;
+    if (!tracked) return;
+    const token = ++paintToken.current;
+    shaping.current += 1;
+    const geometry = selection.eyebrows !== "original" || selection.eyes !== "original" || selection.nose !== "original" || selection.chin !== "original";
+    const retouch = selection.retouch !== "original";
+    if (!geometry && !retouch) {
+      shaping.current = Math.max(0, shaping.current - 1);
+      setActiveFaceUrl((previous) => replaceUrl(previous, null));
+      setRetouchUrl((previous) => replaceUrl(previous, null));
+      setRetouchOpacity(0);
+      setMorphLabel(null);
+      setNote("Original photo. Clothes and piercings stay put.");
+      return;
+    }
+    const label = stylesFor(faceTab).find((style) => style.id === selection[faceTab])?.label ?? "edit";
+    setMorphLabel(`Shaping ${label}...`);
+    setFacePending(["shape"]);
+    await new Promise((resolve) => requestAnimationFrame(() => resolve(null)));
+    try {
+      const key = `${selection.eyebrows}|${selection.eyes}|${selection.nose}|${selection.chin}`;
+      let cache = paintCache.current;
+      if (!cache || cache.key !== key) {
+        const rendered = renderLocalFace(tracked, { ...selection, retouch: "original" });
+        cache = { key, warped: rendered.canvas, smoothKey: "", smooth: null };
+        paintCache.current = cache;
+      }
+      if (retouch) {
+        const smoothKey = `${key}|${selection.retouch}`;
+        if (cache.smoothKey !== smoothKey || !cache.smooth) {
+          cache.smooth = renderLocalFace(tracked, selection).smoothed;
+          cache.smoothKey = smoothKey;
+        }
+      }
+      if (token !== paintToken.current) return;
+      if (geometry) {
+        const url = await canvasToBlobUrl(cache.warped);
+        if (token !== paintToken.current) {
+          URL.revokeObjectURL(url);
+          return;
+        }
+        setActiveFaceUrl((previous) => replaceUrl(previous, url));
+      } else {
+        setActiveFaceUrl((previous) => replaceUrl(previous, null));
+      }
+      if (retouch && cache.smooth) {
+        const url = await canvasToBlobUrl(cache.smooth);
+        if (token !== paintToken.current) {
+          URL.revokeObjectURL(url);
+          return;
+        }
+        setRetouchUrl((previous) => replaceUrl(previous, url));
+        setRetouchOpacity((value) => (value > 0 ? value : 100));
+      } else {
+        setRetouchUrl((previous) => replaceUrl(previous, null));
+        setRetouchOpacity(0);
+      }
+      setToast(null);
+      setError(null);
+      setNote(`${label} is on the portrait. Clothes and piercings stay put.`);
+    } catch (reason) {
+      if (token !== paintToken.current) return;
+      const message = reason instanceof Error ? reason.message : "Could not edit that photo.";
+      setToast(message);
+      setError(message);
+      setNote(message);
+    } finally {
+      shaping.current = Math.max(0, shaping.current - 1);
+      if (token === paintToken.current) {
+        setFacePending((current) => current.filter((item) => item !== "shape"));
+        if (shaping.current === 0) setMorphLabel(null);
+      }
     }
   }
 
@@ -486,30 +545,18 @@ export function TryOnSandbox() {
     const next = { ...selectionRef.current, [feature]: id } as FaceSelection;
     selectionRef.current = next;
     setFaceSelection(next);
-    if (id === "original") {
-      if (feature === "retouch") {
-        setRetouchUrl(null);
-        setRetouchOpacity(0);
-      } else if (lastFeatureRef.current === feature) {
-        setActiveFaceUrl(null);
-      }
-      setNote("Original photo. Clothes and piercings stay put.");
+    if (feature === "hair" || feature === "beard") {
+      setToast(null);
+      setNote("Hair and beard stay in the photo. Brows, eyes, nose, jaw, and skin edit on this device.");
       return;
     }
-    const key = variantKey(feature, id);
-    const cached = faceVariantsRef.current[key];
-    const label = stylesFor(feature).find((style) => style.id === id)?.label ?? "style";
-    if (cached) {
-      showVariant(feature, cached);
-      setNote(`${label} restored.`);
+    if (!trackedRef.current) {
+      queuedFace.current = next;
+      setMorphLabel("Reading face...");
+      setNote("Reading the face, then this edit applies.");
       return;
     }
-    setNote(`Morphing ${label}...`);
-    void generateCategory(feature, id).then((url) => {
-      if (!url || selectionRef.current[feature] !== id) return;
-      showVariant(feature, url);
-      setNote(`${label} is on the portrait. Clothes and piercings stay put.`);
-    });
+    void paintSelection(next);
   }
 
   function stepReel(direction: 1 | -1) {
@@ -522,16 +569,46 @@ export function TryOnSandbox() {
     chooseFace(faceTab, next.id);
   }
 
+  function canvasToBlobUrl(canvas: HTMLCanvasElement) {
+    return new Promise<string>((resolve, reject) => {
+      canvas.toBlob((blob) => {
+        if (!blob) reject(new Error("Could not draw that edit."));
+        else resolve(URL.createObjectURL(blob));
+      }, "image/png");
+    });
+  }
+
   function generateReel() {
     if (!hasPhoto()) {
       setToast("Upload a photo first.");
       setError("Upload a photo first.");
       return;
     }
+    if (faceTab === "hair" || faceTab === "beard") {
+      setNote("Hair and beard stay in the photo. Brows, eyes, nose, jaw, and skin edit on this device.");
+      return;
+    }
+    const tracked = trackedRef.current;
+    if (!tracked) {
+      setNote("Reading the face, then the reel applies.");
+      return;
+    }
     const styles = topReelStyles(faceTab);
-    setNote("Morphing reel looks. Clothes and piercings stay put.");
+    const next = { ...faceVariantsRef.current };
+    for (const style of styles) {
+      const selection = { ...ORIGINAL_FACE, [faceTab]: style.id } as FaceSelection;
+      const rendered = renderLocalFace(tracked, selection);
+      const source = rendered.smoothed ?? rendered.canvas;
+      const thumb = document.createElement("canvas");
+      thumb.width = 120;
+      thumb.height = Math.max(1, Math.round((source.height / source.width) * 120));
+      thumb.getContext("2d")?.drawImage(source, 0, 0, thumb.width, thumb.height);
+      next[variantKey(faceTab, style.id)] = thumb.toDataURL("image/jpeg", 0.72);
+    }
+    faceVariantsRef.current = next;
+    setFaceVariants(next);
+    setNote("Reel looks are ready. Clothes and piercings stay put.");
     chooseFace(faceTab, styles[0].id);
-    for (const style of styles.slice(1)) void generateCategory(faceTab, style.id);
   }
 
   async function addPiercing(file: File) {
@@ -590,6 +667,10 @@ export function TryOnSandbox() {
         setRetouchOpacity(0);
         setActiveFaceUrl(null);
         setFaceSelection(ORIGINAL_FACE);
+        selectionRef.current = ORIGINAL_FACE;
+        trackedRef.current = null;
+        paintCache.current = null;
+        void mapFace(payload.imageUrl);
         setSuggestion(null);
         setLookAnalysis(null);
         lookStep.current = 0;
@@ -892,7 +973,7 @@ export function TryOnSandbox() {
             {morphLabel ? (
               <div className="pointer-events-none absolute left-3 top-12 z-[60] inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] shadow-sm">
                 <LoaderCircle className="animate-spin" size={12} />
-                Morphing {morphLabel}...
+                {morphLabel}
               </div>
             ) : null}
             {displaySrc ? null : (
@@ -948,7 +1029,10 @@ export function TryOnSandbox() {
               onGenerateReel={generateReel}
               reel={reelFrames}
               retouchOpacity={retouchOpacity}
-              onRetouchOpacity={setRetouchOpacity}
+              onRetouchOpacity={(value) => {
+                setRetouchOpacity(value);
+                if (value > 0 && selectionRef.current.retouch === "original") chooseFace("retouch", "smooth-wrinkles");
+              }}
             />
           </div>
         </section>

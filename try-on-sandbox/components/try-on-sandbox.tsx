@@ -15,7 +15,7 @@ import {
   type FaceFeature,
   type FaceSelection,
 } from "@/lib/face-styles";
-import type { Placement } from "@/lib/features";
+import { clamp, type Placement } from "@/lib/features";
 import { LOOK_VARIANTS, type LookAnalysis, type LookVariant } from "@/lib/look-suggestions";
 import { removeLightBackground } from "@/lib/remove-background";
 import {
@@ -154,6 +154,9 @@ export function TryOnSandbox() {
   const activeIndex = worn[active];
   const activePiece = activeIndex == null ? activeOptions[0] : (activeOptions[activeIndex] ?? activeOptions[0]);
   const placement = fits[active];
+  const baseFit = zoneFor(active, activePiece).placement;
+  const widthPercent = clamp(Math.round((placement.width / baseFit.width) * 100), 50, 180);
+  const heightPercent = clamp(Math.round((placement.height / baseFit.height) * 100), 50, 180);
 
   function bump(layer: LayerId) {
     setNonce((current) => ({ ...current, [layer]: current[layer] + 1 }));
@@ -597,6 +600,7 @@ export function TryOnSandbox() {
         variantKey: piece.key,
         src: piece.src,
         placement: fits[layer],
+        base: zoneFor(layer, piece).placement,
         z: zoneFor(layer, piece).z,
         delay: stagger[layer] ?? 0,
         direction: slideDir[layer] ?? 1,
@@ -783,14 +787,11 @@ export function TryOnSandbox() {
                 </h2>
                 <button
                   type="button"
-                  onClick={() => {
-                    setFits(initialFits());
-                    setStagger({});
-                  }}
+                  onClick={() => setPlacement(active, { ...baseFit })}
                   className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#F43F5E]"
                 >
                   <RotateCcw size={12} />
-                  Reset
+                  Reset Fit
                 </button>
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
@@ -812,19 +813,35 @@ export function TryOnSandbox() {
                 />
                 <Slider
                   label="Width %"
-                  value={Math.round(placement.width)}
-                  min={8}
-                  max={100}
-                  hint="Scroll to zoom, or pull a corner"
-                  onChange={(value) => setPlacement(active, { ...placement, width: value })}
+                  value={widthPercent}
+                  min={50}
+                  max={180}
+                  hint="Side handles stretch width from the center"
+                  onChange={(value) => {
+                    const width = baseFit.width * (value / 100);
+                    const centerX = placement.left + placement.width / 2;
+                    setPlacement(active, {
+                      ...placement,
+                      width,
+                      left: clamp(centerX - width / 2, -30, 100),
+                    });
+                  }}
                 />
                 <Slider
                   label="Height %"
-                  value={Math.round(placement.height)}
-                  min={6}
-                  max={100}
-                  hint="Corner handles resize both axes"
-                  onChange={(value) => setPlacement(active, { ...placement, height: value })}
+                  value={heightPercent}
+                  min={50}
+                  max={180}
+                  hint="Height changes on its own"
+                  onChange={(value) => {
+                    const height = baseFit.height * (value / 100);
+                    const centerY = placement.top + placement.height / 2;
+                    setPlacement(active, {
+                      ...placement,
+                      height,
+                      top: clamp(centerY - height / 2, -8, 92),
+                    });
+                  }}
                 />
               </div>
               <div className="mt-4 flex flex-wrap items-center gap-3">

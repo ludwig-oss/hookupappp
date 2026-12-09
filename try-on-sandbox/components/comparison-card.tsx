@@ -22,6 +22,7 @@ export type LookPiece = {
   variantKey: string;
   src: string | null;
   placement: Placement;
+  base: Placement;
   z: number;
   delay: number;
   direction: 1 | -1;
@@ -250,6 +251,48 @@ export function LookCard({
     }
   }
 
+  function onWidthEdgePointerDown(
+    layer: LayerId,
+    placement: Placement,
+    baseWidth: number,
+    edge: "left" | "right",
+    event: ReactPointerEvent<HTMLSpanElement>,
+  ) {
+    event.stopPropagation();
+    event.preventDefault();
+    onActivate(layer);
+    const box = metrics();
+    if (!box) return;
+    const startX = event.clientX;
+    const origin = placement;
+    const centerX = origin.left + origin.width / 2;
+    const element = event.currentTarget;
+    const move = (ev: PointerEvent) => {
+      const dx = ((ev.clientX - startX) / box.zoom / box.width) * 100;
+      const signed = edge === "right" ? dx : -dx;
+      const width = clamp(origin.width + signed * 2, baseWidth * 0.5, baseWidth * 1.8);
+      onPlacement(layer, {
+        top: origin.top,
+        height: origin.height,
+        width,
+        left: clamp(centerX - width / 2, -30, 100),
+      });
+    };
+    const end = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", end);
+      window.removeEventListener("pointercancel", end);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", end);
+    try {
+      element.setPointerCapture(event.pointerId);
+    } catch {
+      /* The pointer can already be gone; window listeners still track the resize. */
+    }
+  }
+
   function onResizePointerDown(
     layer: LayerId,
     placement: Placement,
@@ -378,8 +421,25 @@ export function LookCard({
                       data-handle
                       data-no-swipe
                       onPointerDown={(event) => onResizePointerDown(piece.layer, piece.placement, handle.corner, event)}
-                      className={`absolute z-30 h-3 w-3 rounded-sm border border-[#F43F5E]/30 bg-white opacity-0 shadow-sm group-hover:opacity-100 ${handle.className}`}
+                      className={`absolute z-30 h-3 w-3 rounded-sm border border-[#F43F5E]/30 bg-white shadow-sm ${handle.className} ${
+                        piece.layer === active ? "opacity-100" : "opacity-0 group-hover:opacity-100"
+                      }`}
                     />
+                  ))}
+                  {(["left", "right"] as const).map((edge) => (
+                    <span
+                      key={edge}
+                      data-handle
+                      data-width-edge={edge}
+                      data-no-swipe
+                      aria-label={edge === "left" ? "Narrow from the left edge" : "Widen from the right edge"}
+                      onPointerDown={(event) => onWidthEdgePointerDown(piece.layer, piece.placement, piece.base.width, edge, event)}
+                      className={`absolute top-1/2 z-30 flex h-7 w-4 -translate-y-1/2 cursor-ew-resize items-center justify-center rounded-full border border-[#F43F5E]/30 bg-white text-[#F43F5E] shadow-sm ${
+                        edge === "left" ? "left-0 -translate-x-1/2" : "right-0 translate-x-1/2"
+                      } ${piece.layer === active ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`}
+                    >
+                      {edge === "left" ? <ChevronLeft size={12} /> : <ChevronRight size={12} />}
+                    </span>
                   ))}
                 </motion.div>
               ) : null}

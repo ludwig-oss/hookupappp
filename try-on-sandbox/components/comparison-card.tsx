@@ -24,7 +24,10 @@ export type LookPiece = {
   placement: Placement;
   z: number;
   delay: number;
+  direction: 1 | -1;
 };
+
+type PhotoFrame = { x: number; y: number; scale: number };
 
 function Badge({ children }: { children: string }) {
   return (
@@ -86,7 +89,7 @@ export function OutfitPieceCard({
             exit={slide.exit}
             transition={spring}
           >
-            <ClothingLayer layer={layer} variantKey={variantKey} uploadedSrc={garmentSrc} />
+            {garmentSrc ? <ClothingLayer uploadedSrc={garmentSrc} /> : null}
           </motion.div>
         </AnimatePresence>
       </div>
@@ -114,7 +117,7 @@ export function LookCard({
   active: LayerId;
   worn: Partial<Record<LayerId, number>>;
   onPlacement: (layer: LayerId, placement: Placement) => void;
-  onCycle: (layer: LayerId) => void;
+  onCycle: (layer: LayerId, step: 1 | -1) => void;
   onShuffle: () => void;
   onActivate: (layer: LayerId) => void;
   onNext: () => void;
@@ -127,9 +130,11 @@ export function LookCard({
   const cardRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const swipeStart = useRef<number | null>(null);
-  const [zoom, setZoom] = useState(1);
-  const zoomRef = useRef(1);
-  zoomRef.current = zoom;
+  const [photo, setPhoto] = useState<PhotoFrame>({ x: 0, y: 0, scale: 1 });
+  const photoRef = useRef(photo);
+  photoRef.current = photo;
+  const directionRef = useRef<Partial<Record<LayerId, 1 | -1>>>({});
+  for (const piece of pieces) directionRef.current[piece.layer] = piece.direction;
   const piecesRef = useRef(pieces);
   piecesRef.current = pieces;
   const onPlacementRef = useRef(onPlacement);
@@ -138,7 +143,7 @@ export function LookCard({
   function metrics() {
     const stage = stageRef.current;
     if (!stage) return null;
-    return { width: stage.offsetWidth, height: stage.offsetHeight, zoom: zoomRef.current || 1 };
+    return { width: stage.offsetWidth, height: stage.offsetHeight, zoom: 1 };
   }
 
   function zoomPiece(layer: LayerId, deltaY: number) {
@@ -169,14 +174,40 @@ export function LookCard({
         zoomPiece(garment.dataset.layer as LayerId, event.deltaY);
         return;
       }
-      setZoom((current) => clamp(current + (event.deltaY < 0 ? 0.08 : -0.08), 1, 2.4));
+      setPhoto((current) => ({ ...current, scale: clamp(current.scale + (event.deltaY < 0 ? 0.08 : -0.08), 0.55, 2.6) }));
     };
     stage.addEventListener("wheel", onWheel, { passive: false });
     return () => stage.removeEventListener("wheel", onWheel);
   }, []);
 
-  function setStageZoom(next: number) {
-    setZoom(clamp(next, 1, 2.4));
+  function nudgePhoto(delta: number) {
+    setPhoto((current) => ({ ...current, scale: clamp(current.scale + delta, 0.55, 2.6) }));
+  }
+
+  function onPhotoPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
+    if ((event.target as HTMLElement).closest("[data-garment],[data-handle],[data-no-swipe]")) return;
+    event.stopPropagation();
+    const box = metrics();
+    if (!box) return;
+    const startX = event.clientX;
+    const startY = event.clientY;
+    const origin = photoRef.current;
+    const move = (ev: PointerEvent) => {
+      setPhoto({
+        ...origin,
+        x: clamp(origin.x + ((ev.clientX - startX) / box.width) * 100, -45, 45),
+        y: clamp(origin.y + ((ev.clientY - startY) / box.height) * 100, -45, 45),
+        scale: origin.scale,
+      });
+    };
+    const end = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", end);
+      window.removeEventListener("pointercancel", end);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", end);
   }
 
   function onGarmentPointerDown(layer: LayerId, placement: Placement, event: ReactPointerEvent<HTMLDivElement>) {
@@ -273,7 +304,7 @@ export function LookCard({
       style={{ touchAction: "none" }}
       onPointerDown={(event) => {
         const target = event.target as HTMLElement;
-        if (target.closest("[data-garment],[data-no-swipe]")) return;
+        if (target.closest("[data-garment],[data-no-swipe],[data-photo]")) return;
         swipeStart.current = event.clientY;
       }}
       onPointerUp={(event) => {
@@ -287,18 +318,25 @@ export function LookCard({
         swipeStart.current = null;
       }}
     >
-      <div ref={stageRef} className="absolute inset-0 origin-center" style={{ transform: `scale(${zoom})` }}>
-        {base}
+      <div ref={stageRef} className="absolute inset-0">
+        <div
+          data-photo
+          className="absolute inset-0 z-10 cursor-grab touch-none active:cursor-grabbing"
+          style={{ transform: `translate(${photo.x}%, ${photo.y}%) scale(${photo.scale})`, transformOrigin: "center center" }}
+          onPointerDown={onPhotoPointerDown}
+        >
+          {base}
+        </div>
         {LAYER_IDS.map((layer) => {
           const piece = pieces.find((item) => item.layer === layer);
           return (
             <AnimatePresence key={layer} mode="popLayout" initial={false}>
-              {piece ? (
+              {piece?.src ? (
                 <motion.div
                   key={piece.key}
                   data-garment
                   data-layer={piece.layer}
-                  className={`group absolute cursor-grab touch-none active:cursor-grabbing ${piece.layer === active ? "ring-1 ring-[#F43F5E]/70" : ""}`}
+                  className="group absolute cursor-grab touch-none active:cursor-grabbing"
                   style={{
                     top: `${piece.placement.top}%`,
                     left: `${piece.placement.left}%`,
@@ -306,15 +344,26 @@ export function LookCard({
                     height: `${piece.placement.height}%`,
                     zIndex: piece.z,
                   }}
-                  initial={slide.initial}
-                  animate={slide.animate}
-                  exit={slide.exit}
+                  variants={{
+                    initial: () => {
+                      const direction = directionRef.current[piece.layer] ?? 1;
+                      return { y: direction < 0 ? -180 : 180, opacity: 0, scale: 0.95 };
+                    },
+                    animate: { y: 0, opacity: 1, scale: 1 },
+                    exit: () => {
+                      const direction = directionRef.current[piece.layer] ?? 1;
+                      return { y: direction < 0 ? 180 : -180, opacity: 0, scale: 0.95 };
+                    },
+                  }}
+                  initial="initial"
+                  animate="animate"
+                  exit="exit"
                   transition={{ ...spring, delay: piece.delay }}
                   onPointerDown={(event) => onGarmentPointerDown(piece.layer, piece.placement, event)}
                 >
                   <div className={piece.z === 48 ? "h-full w-full origin-center rotate-[22deg]" : "h-full w-full"}>
-                <ClothingLayer layer={piece.layer} variantKey={piece.variantKey} uploadedSrc={piece.src} />
-              </div>
+                    <ClothingLayer uploadedSrc={piece.src} />
+                  </div>
                   {handles.map((handle) => (
                     <span
                       key={handle.corner}
@@ -344,10 +393,10 @@ export function LookCard({
         </button>
       ) : null}
       <div data-no-swipe data-no-zoom className="absolute bottom-4 left-3 z-[60] flex items-center gap-1 rounded-full border border-white/80 bg-white/80 p-1 shadow-[0_8px_20px_rgba(244,63,94,0.12)] backdrop-blur-md">
-        <button type="button" data-zoom="out" aria-label="Zoom out" onClick={() => setStageZoom(zoomRef.current - 0.15)} className="flex h-7 w-7 items-center justify-center rounded-full text-[#1F1A1D]">
+        <button type="button" data-zoom="out" aria-label="Zoom out" onClick={() => nudgePhoto(-0.15)} className="flex h-7 w-7 items-center justify-center rounded-full text-[#1F1A1D]">
           <Minus size={14} />
         </button>
-        <button type="button" data-zoom="in" aria-label="Zoom in" onClick={() => setStageZoom(zoomRef.current + 0.15)} className="flex h-7 w-7 items-center justify-center rounded-full text-[#1F1A1D]">
+        <button type="button" data-zoom="in" aria-label="Zoom in" onClick={() => nudgePhoto(0.15)} className="flex h-7 w-7 items-center justify-center rounded-full text-[#1F1A1D]">
           <Plus size={14} />
         </button>
       </div>

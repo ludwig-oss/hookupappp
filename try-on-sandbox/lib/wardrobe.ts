@@ -4,6 +4,7 @@ export type LayerId =
   | "hat"
   | "glasses"
   | "earrings"
+  | "jacket"
   | "top"
   | "bottoms"
   | "dress"
@@ -33,6 +34,7 @@ export const LAYER_IDS: LayerId[] = [
   "hat",
   "glasses",
   "earrings",
+  "jacket",
   "top",
   "bottoms",
   "dress",
@@ -41,12 +43,15 @@ export const LAYER_IDS: LayerId[] = [
   "shoes",
 ];
 
+export const SEPARATE_LAYERS: LayerId[] = ["jacket", "top", "bottoms"];
+
 export const LAYER_LABEL: Record<LayerId, string> = {
   hat: "Hat",
   glasses: "Glasses",
   earrings: "Earrings",
-  top: "Top",
-  bottoms: "Bottoms",
+  jacket: "Jacket",
+  top: "Shirt",
+  bottoms: "Trousers",
   dress: "Dress",
   gloves: "Gloves",
   bag: "Handbag",
@@ -69,10 +74,15 @@ const CATALOG: Record<LayerId, CatalogPiece[]> = {
     { key: "hoops", label: "Hoops", src: null },
     { key: "drops", label: "Drops", src: null },
   ],
+  jacket: [
+    { key: "zip", label: "Zip-up", src: null },
+    { key: "puffer", label: "Puffer", src: null },
+    { key: "coat", label: "Coat", src: null },
+  ],
   top: [
     { key: "tee", label: "Tee", src: null },
     { key: "shirt", label: "Shirt", src: null },
-    { key: "blouse", label: "Blouse", src: null },
+    { key: "sweater", label: "Sweater", src: null },
   ],
   bottoms: [
     { key: "trousers", label: "Trousers", src: null },
@@ -80,9 +90,9 @@ const CATALOG: Record<LayerId, CatalogPiece[]> = {
     { key: "shorts", label: "Shorts", src: null },
   ],
   dress: [
-    { key: "slip", label: "Slip", src: null },
+    { key: "slip", label: "Dress", src: null },
     { key: "midi", label: "Midi", src: null },
-    { key: "gown", label: "Gown", src: null },
+    { key: "overall", label: "Overall", src: null },
   ],
   gloves: [
     { key: "short", label: "Short", src: null },
@@ -105,6 +115,7 @@ const ZONES: Record<Exclude<LayerId, "bag">, Zone> = {
   hat: { z: 55, placement: { top: 2, left: 36, width: 28, height: 10 } },
   glasses: { z: 50, placement: { top: 13, left: 38, width: 24, height: 8 } },
   earrings: { z: 50, placement: { top: 15, left: 34, width: 32, height: 10 } },
+  jacket: { z: 38, placement: { top: 21, left: 23, width: 54, height: 38 } },
   top: { z: 30, placement: { top: 22, left: 26, width: 48, height: 26 } },
   bottoms: { z: 25, placement: { top: 45, left: 28, width: 44, height: 40 } },
   dress: { z: 35, placement: { top: 22, left: 24, width: 52, height: 62 } },
@@ -115,7 +126,7 @@ const ZONES: Record<Exclude<LayerId, "bag">, Zone> = {
 const BAG_HAND: Zone = { z: 45, placement: { top: 50, left: 63, width: 22, height: 26 } };
 const BAG_CROSS: Zone = { z: 48, placement: { top: 24, left: 30, width: 40, height: 42 } };
 
-const SHUFFLE_ORDER: LayerId[] = ["hat", "glasses", "earrings", "top", "dress", "bottoms", "gloves", "bag", "shoes"];
+const SHUFFLE_ORDER: LayerId[] = ["hat", "glasses", "earrings", "jacket", "top", "dress", "bottoms", "gloves", "bag", "shoes"];
 
 export function optionsFor(layer: LayerId, uploads: UploadItem[]) {
   return [
@@ -143,10 +154,11 @@ export function initialFits() {
 export function applyWear(worn: Partial<Record<LayerId, number>>, layer: LayerId, index: number) {
   const next = { ...worn, [layer]: index };
   if (layer === "dress") {
+    delete next.jacket;
     delete next.top;
     delete next.bottoms;
   }
-  if (layer === "top" || layer === "bottoms") delete next.dress;
+  if (layer === "jacket" || layer === "top" || layer === "bottoms") delete next.dress;
   return next;
 }
 
@@ -154,7 +166,7 @@ export function shuffleLook(uploads: Partial<Record<LayerId, UploadItem[]>>) {
   const dressLook = Math.random() < 0.5;
   const chosen: LayerId[] = dressLook
     ? ["hat", "glasses", "earrings", "dress", "gloves", "bag", "shoes"]
-    : ["hat", "glasses", "earrings", "top", "bottoms", "gloves", "bag", "shoes"];
+    : ["hat", "glasses", "earrings", "jacket", "top", "bottoms", "gloves", "bag", "shoes"];
   const worn: Partial<Record<LayerId, number>> = {};
   const placements: Partial<Record<LayerId, Placement>> = {};
   const delay: Partial<Record<LayerId, number>> = {};
@@ -189,9 +201,11 @@ export function detectLayer(filename: string, width: number, height: number): { 
     { words: ["glove", "gloves"], layer: "gloves" },
     { words: ["sneaker", "sneakers", "heel", "heels", "shoe", "shoes", "boot", "boots"], layer: "shoes" },
     { words: ["beanie", "hat", "cap"], layer: "hat" },
+    { words: ["overall", "overalls", "jumpsuit", "dungaree"], layer: "dress" },
     { words: ["dress", "gown"], layer: "dress" },
+    { words: ["jacket", "coat", "blazer", "puffer"], layer: "jacket" },
     { words: ["short", "shorts", "pant", "pants", "jean", "jeans", "trouser", "trousers"], layer: "bottoms" },
-    { words: ["shirt", "tee", "blouse", "top"], layer: "top" },
+    { words: ["sweater", "hoodie", "shirt", "tee", "blouse", "top"], layer: "top" },
     { words: ["bag", "purse", "tote", "handbag"], layer: "bag", mode: "hand" },
   ];
   for (const rule of rules) {

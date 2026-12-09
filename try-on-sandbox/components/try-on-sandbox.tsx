@@ -104,8 +104,9 @@ export function TryOnSandbox() {
   const explicitCategory = useRef(false);
   const photoInputRef = useRef<HTMLInputElement>(null);
   const garmentInputRef = useRef<HTMLInputElement>(null);
-  const [active, setActive] = useState<LayerId>("dress");
-  const [worn, setWorn] = useState<Partial<Record<LayerId, number>>>({ dress: 0 });
+  const [active, setActive] = useState<LayerId>("top");
+  const [worn, setWorn] = useState<Partial<Record<LayerId, number>>>({});
+  const [slideDir, setSlideDir] = useState<Partial<Record<LayerId, 1 | -1>>>({});
   const [fits, setFits] = useState<Record<LayerId, Placement>>(initialFits);
   const [uploads, setUploads] = useState<Record<LayerId, UploadItem[]>>(emptyUploads);
   const [nonce, setNonce] = useState<Record<LayerId, number>>(zeroNonce);
@@ -155,9 +156,10 @@ export function TryOnSandbox() {
     setWorn((prev) => applyWear(prev, layer, nextIndex));
     setFits((prev) => ({ ...prev, [layer]: zoneFor(layer, piece).placement }));
     setStagger((prev) => ({ ...prev, [layer]: 0 }));
+    setSlideDir((prev) => ({ ...prev, [layer]: step }));
     bump(layer);
     setActive(layer);
-    setNote(`${LAYER_LABEL[layer]} · ${piece.label}. The other layers stay where they are.`);
+    setNote(`${layer === "dress" ? "Full outfit" : LAYER_LABEL[layer]} · ${piece.label}. The other layers stay where they are.`);
   }
 
   function shuffle() {
@@ -248,17 +250,24 @@ export function TryOnSandbox() {
     }
   }
 
+  function chooseCategory(to: LayerId) {
+    setCategoryChoice(to);
+    setActive(to);
+    if (to === "dress" || to === "jacket" || to === "top" || to === "bottoms") {
+      setWorn((prev) => applyWear(prev, to, prev[to] ?? 0));
+      setSlideDir((prev) => ({ ...prev, [to]: 1 }));
+    }
+  }
+
   function moveLastUpload(to: LayerId) {
     if (!lastUpload || lastUpload.layer === to) {
-      setCategoryChoice(to);
-      setActive(to);
+      chooseCategory(to);
       return;
     }
     const from = lastUpload.layer;
     const item = uploads[from].find((entry) => entry.id === lastUpload.id);
     if (!item) {
-      setCategoryChoice(to);
-      setActive(to);
+      chooseCategory(to);
       return;
     }
     const fromList = uploads[from].filter((entry) => entry.id !== item.id);
@@ -387,11 +396,12 @@ export function TryOnSandbox() {
         placement: fits[layer],
         z: zoneFor(layer, piece).z,
         delay: stagger[layer] ?? 0,
+        direction: slideDir[layer] ?? 1,
       },
     ];
   });
 
-  const yourBase = <StudioPhoto src={displaySrc} alt="Your look" features={features} cover />;
+  const yourBase = <StudioPhoto src={displaySrc} alt="Your look" features={features} />;
 
   return (
     <main className="min-h-screen bg-[#FAF6F5] text-[#1F1A1D]">
@@ -471,7 +481,7 @@ export function TryOnSandbox() {
             canRemove={activeIndex != null}
           />
           <div
-            className={`min-w-0 rounded-[28px] ${dropOver ? "ring-2 ring-[#F43F5E]" : ""}`}
+            className={`min-w-0 rounded-[28px] ${dropOver ? "ring-2 ring-white" : ""}`}
             onDragOver={(event) => {
               event.preventDefault();
               setDropOver(true);
@@ -484,7 +494,7 @@ export function TryOnSandbox() {
               active={active}
               worn={worn}
               onPlacement={setPlacement}
-              onCycle={(layer) => cycleLayer(layer, 1)}
+              onCycle={cycleLayer}
               onShuffle={shuffle}
               onActivate={setActive}
               onNext={() => cycleLayer(active, 1)}

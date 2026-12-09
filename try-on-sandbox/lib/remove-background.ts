@@ -1,52 +1,48 @@
 const TOLERANCE = 35;
 
-function isLight(red: number, green: number, blue: number) {
-  return 0.2126 * red + 0.7152 * green + 0.0722 * blue >= 175;
+function luminance(red: number, green: number, blue: number) {
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
 }
 
-function matches(data: Uint8ClampedArray, index: number, red: number, green: number, blue: number) {
-  const offset = index * 4;
-  return (
-    Math.abs(data[offset] - red) <= TOLERANCE &&
-    Math.abs(data[offset + 1] - green) <= TOLERANCE &&
-    Math.abs(data[offset + 2] - blue) <= TOLERANCE
-  );
+function smooth(amount: number) {
+  const t = Math.min(1, Math.max(0, amount));
+  return t * t * (3 - 2 * t);
 }
 
 export function clearLightBackdrop(image: ImageData) {
   const { data, width, height } = image;
-  const seen = new Uint8Array(width * height);
-  const stack: number[] = [];
+  const keys: { red: number; green: number; blue: number }[] = [];
   const corners = [0, width - 1, (height - 1) * width, height * width - 1];
 
-  for (const start of corners) {
-    if (start < 0 || seen[start]) continue;
-    const origin = start * 4;
-    if (data[origin + 3] < 16) continue;
-    if (!isLight(data[origin], data[origin + 1], data[origin + 2])) continue;
-    const red = data[origin];
-    const green = data[origin + 1];
-    const blue = data[origin + 2];
-    stack.push(start);
-    seen[start] = 1;
+  for (const index of corners) {
+    if (index < 0) continue;
+    const offset = index * 4;
+    if (data[offset + 3] < 16) continue;
+    const red = data[offset];
+    const green = data[offset + 1];
+    const blue = data[offset + 2];
+    if (luminance(red, green, blue) < 175) continue;
+    keys.push({ red, green, blue });
+  }
 
-    while (stack.length > 0) {
-      const current = stack.pop() as number;
-      data[current * 4 + 3] = 0;
-      const x = current % width;
-      const y = (current / width) | 0;
-      const neighbors = [
-        x > 0 ? current - 1 : -1,
-        x < width - 1 ? current + 1 : -1,
-        y > 0 ? current - width : -1,
-        y < height - 1 ? current + width : -1,
-      ];
-      for (const next of neighbors) {
-        if (next < 0 || seen[next] || !matches(data, next, red, green, blue)) continue;
-        seen[next] = 1;
-        stack.push(next);
-      }
+  if (keys.length === 0) return image;
+
+  for (let index = 0; index < width * height; index += 1) {
+    const offset = index * 4;
+    const alpha = data[offset + 3];
+    if (alpha < 8) continue;
+    const red = data[offset];
+    const green = data[offset + 1];
+    const blue = data[offset + 2];
+    if (luminance(red, green, blue) < 175) continue;
+
+    let nearest = TOLERANCE;
+    for (const key of keys) {
+      const distance = Math.max(Math.abs(red - key.red), Math.abs(green - key.green), Math.abs(blue - key.blue));
+      if (distance < nearest) nearest = distance;
     }
+    if (nearest >= TOLERANCE) continue;
+    data[offset + 3] = Math.round(alpha * smooth(nearest / TOLERANCE));
   }
 
   return image;

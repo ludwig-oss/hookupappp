@@ -1,10 +1,12 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronUp } from "lucide-react";
-import { useRef, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { ChevronUp, Minus, Plus } from "lucide-react";
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { LayerRail } from "@/components/layer-rail";
 import { ClothingLayer } from "@/components/photo-layers";
-import { clamp, type OutfitId, type Placement } from "@/lib/features";
+import { clamp, type Placement } from "@/lib/features";
+import { LAYER_IDS, type LayerId } from "@/lib/wardrobe";
 
 const slide = {
   initial: { y: 180, opacity: 0, scale: 0.95 },
@@ -14,9 +16,19 @@ const slide = {
 
 const spring = { type: "spring" as const, stiffness: 260, damping: 24 };
 
+export type LookPiece = {
+  layer: LayerId;
+  key: string;
+  variantKey: string;
+  src: string | null;
+  placement: Placement;
+  z: number;
+  delay: number;
+};
+
 function Badge({ children }: { children: string }) {
   return (
-    <span className="absolute left-3 top-3 z-30 rounded-full bg-black/40 px-3 py-1 text-xs uppercase text-white">
+    <span className="absolute left-3 top-3 z-[60] rounded-full border border-white/70 bg-white/75 px-3 py-1 text-xs uppercase tracking-[0.08em] text-[#1F1A1D] shadow-sm backdrop-blur-md">
       {children}
     </span>
   );
@@ -27,36 +39,39 @@ function NextButton({ onClick }: { onClick: () => void }) {
     <button
       type="button"
       data-no-swipe
-      aria-label="Next outfit"
+      data-no-zoom
+      aria-label="Next piece"
       onClick={onClick}
-      className="absolute bottom-4 left-1/2 z-30 flex h-12 w-12 -translate-x-1/2 items-center justify-center rounded-full bg-white shadow-[0_8px_24px_rgba(0,0,0,0.18)]"
+      className="absolute bottom-4 left-1/2 z-[60] flex h-12 w-12 -translate-x-1/2 items-center justify-center rounded-full bg-white shadow-[0_8px_24px_rgba(244,63,94,0.18)]"
     >
-      <ChevronUp size={28} strokeWidth={2.6} color="#4ADE80" />
+      <ChevronUp size={28} strokeWidth={2.6} color="#F43F5E" />
     </button>
   );
 }
 
 export function OutfitPieceCard({
-  outfitId,
+  layer,
+  variantKey,
   garmentSrc,
   onNext,
   onRemove,
   canRemove,
 }: {
-  outfitId: OutfitId;
+  layer: LayerId;
+  variantKey: string;
   garmentSrc: string | null;
   onNext: () => void;
   onRemove: () => void;
   canRemove: boolean;
 }) {
   return (
-    <article className="relative aspect-[3/5] w-full min-w-0 overflow-hidden rounded-2xl bg-[#B5CAD1] shadow-[0_18px_40px_rgba(23,49,56,0.18)]">
+    <article className="relative aspect-[3/5] w-full min-w-0 overflow-hidden rounded-[28px] border border-white bg-[#F3ECEA] shadow-[0_18px_40px_rgba(244,63,94,0.12)]">
       <Badge>Outfit Piece</Badge>
       {canRemove ? (
         <button
           type="button"
           onClick={onRemove}
-          className="absolute right-3 top-3 z-30 rounded-full bg-white px-3 py-1 text-xs font-semibold uppercase text-[#173138] shadow-sm"
+          className="absolute right-3 top-3 z-[60] rounded-full bg-white px-3 py-1 text-xs font-semibold uppercase text-[#1F1A1D] shadow-sm"
         >
           Remove Item
         </button>
@@ -64,14 +79,14 @@ export function OutfitPieceCard({
       <div className="absolute inset-0 flex items-center justify-center p-8">
         <AnimatePresence mode="popLayout" initial={false}>
           <motion.div
-            key={outfitId}
+            key={`${layer}:${variantKey}`}
             className="h-[82%] w-[82%]"
             initial={slide.initial}
             animate={slide.animate}
             exit={slide.exit}
             transition={spring}
           >
-            <ClothingLayer id={outfitId} uploadedSrc={garmentSrc} />
+            <ClothingLayer layer={layer} variantKey={variantKey} uploadedSrc={garmentSrc} />
           </motion.div>
         </AnimatePresence>
       </div>
@@ -81,10 +96,13 @@ export function OutfitPieceCard({
 }
 
 export function LookCard({
-  outfitId,
-  garmentSrc,
-  placement,
+  pieces,
+  active,
+  worn,
   onPlacement,
+  onCycle,
+  onShuffle,
+  onActivate,
   onNext,
   onPrev,
   base,
@@ -92,10 +110,13 @@ export function LookCard({
   onRemovePhoto,
   showRemovePhoto,
 }: {
-  outfitId: OutfitId;
-  garmentSrc: string | null;
-  placement: Placement;
-  onPlacement: (placement: Placement) => void;
+  pieces: LookPiece[];
+  active: LayerId;
+  worn: Partial<Record<LayerId, number>>;
+  onPlacement: (layer: LayerId, placement: Placement) => void;
+  onCycle: (layer: LayerId) => void;
+  onShuffle: () => void;
+  onActivate: (layer: LayerId) => void;
   onNext: () => void;
   onPrev: () => void;
   base: ReactNode;
@@ -104,26 +125,75 @@ export function LookCard({
   showRemovePhoto: boolean;
 }) {
   const cardRef = useRef<HTMLElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
   const swipeStart = useRef<number | null>(null);
+  const [zoom, setZoom] = useState(1);
+  const zoomRef = useRef(1);
+  zoomRef.current = zoom;
+  const piecesRef = useRef(pieces);
+  piecesRef.current = pieces;
+  const onPlacementRef = useRef(onPlacement);
+  onPlacementRef.current = onPlacement;
 
-  function cardRect() {
-    return cardRef.current?.getBoundingClientRect() ?? null;
+  function metrics() {
+    const stage = stageRef.current;
+    if (!stage) return null;
+    return { width: stage.offsetWidth, height: stage.offsetHeight, zoom: zoomRef.current || 1 };
   }
 
-  function onGarmentPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
+  function zoomPiece(layer: LayerId, deltaY: number) {
+    const piece = piecesRef.current.find((item) => item.layer === layer);
+    if (!piece) return;
+    const factor = deltaY < 0 ? 1.06 : 0.94;
+    const width = clamp(piece.placement.width * factor, 8, 120);
+    const height = clamp(piece.placement.height * factor, 6, 120);
+    const centerX = piece.placement.left + piece.placement.width / 2;
+    const centerY = piece.placement.top + piece.placement.height / 2;
+    onPlacementRef.current(layer, {
+      width,
+      height,
+      left: clamp(centerX - width / 2, -20, 90),
+      top: clamp(centerY - height / 2, -8, 92),
+    });
+  }
+
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const onWheel = (event: WheelEvent) => {
+      const target = event.target as HTMLElement;
+      if (target.closest("[data-no-zoom]")) return;
+      event.preventDefault();
+      const garment = target.closest("[data-garment]") as HTMLElement | null;
+      if (garment?.dataset.layer) {
+        zoomPiece(garment.dataset.layer as LayerId, event.deltaY);
+        return;
+      }
+      setZoom((current) => clamp(current + (event.deltaY < 0 ? 0.08 : -0.08), 1, 2.4));
+    };
+    stage.addEventListener("wheel", onWheel, { passive: false });
+    return () => stage.removeEventListener("wheel", onWheel);
+  }, []);
+
+  function setStageZoom(next: number) {
+    setZoom(clamp(next, 1, 2.4));
+  }
+
+  function onGarmentPointerDown(layer: LayerId, placement: Placement, event: ReactPointerEvent<HTMLDivElement>) {
     if ((event.target as HTMLElement).closest("[data-handle]")) return;
     event.stopPropagation();
-    const rect = cardRect();
-    if (!rect) return;
+    onActivate(layer);
+    const box = metrics();
+    if (!box) return;
     const startX = event.clientX;
     const startY = event.clientY;
     const origin = placement;
     const element = event.currentTarget;
     const move = (ev: PointerEvent) => {
-      onPlacement({
+      onPlacement(layer, {
         ...origin,
-        left: clamp(origin.left + ((ev.clientX - startX) / rect.width) * 100, -20, 90),
-        top: clamp(origin.top + ((ev.clientY - startY) / rect.height) * 100, -8, 92),
+        left: clamp(origin.left + (ev.clientX - startX) / box.zoom / box.width * 100, -20, 90),
+        top: clamp(origin.top + (ev.clientY - startY) / box.zoom / box.height * 100, -8, 92),
       });
     };
     const end = () => {
@@ -141,18 +211,24 @@ export function LookCard({
     }
   }
 
-  function onResizePointerDown(corner: "nw" | "ne" | "sw" | "se", event: ReactPointerEvent<HTMLSpanElement>) {
+  function onResizePointerDown(
+    layer: LayerId,
+    placement: Placement,
+    corner: "nw" | "ne" | "sw" | "se",
+    event: ReactPointerEvent<HTMLSpanElement>,
+  ) {
     event.stopPropagation();
     event.preventDefault();
-    const rect = cardRect();
-    if (!rect) return;
+    onActivate(layer);
+    const box = metrics();
+    if (!box) return;
     const startX = event.clientX;
     const startY = event.clientY;
     const origin = placement;
     const element = event.currentTarget;
     const move = (ev: PointerEvent) => {
-      const dx = ((ev.clientX - startX) / rect.width) * 100;
-      const dy = ((ev.clientY - startY) / rect.height) * 100;
+      const dx = ((ev.clientX - startX) / box.zoom / box.width) * 100;
+      const dy = ((ev.clientY - startY) / box.zoom / box.height) * 100;
       let { top, left, width, height } = origin;
       const right = origin.left + origin.width;
       const bottom = origin.top + origin.height;
@@ -166,7 +242,7 @@ export function LookCard({
         top = clamp(origin.top + dy, -8, bottom - 6);
         height = bottom - top;
       }
-      onPlacement({ top, left, width, height });
+      onPlacement(layer, { top, left, width, height });
     };
     const end = () => {
       window.removeEventListener("pointermove", move);
@@ -193,7 +269,7 @@ export function LookCard({
   return (
     <article
       ref={cardRef}
-      className="relative aspect-[3/5] w-full min-w-0 overflow-hidden rounded-2xl bg-[#B5CAD1] shadow-[0_18px_40px_rgba(23,49,56,0.18)]"
+      className="relative aspect-[3/5] w-full min-w-0 overflow-hidden rounded-[28px] border border-white bg-white shadow-[0_18px_40px_rgba(244,63,94,0.14)]"
       style={{ touchAction: "none" }}
       onPointerDown={(event) => {
         const target = event.target as HTMLElement;
@@ -211,48 +287,71 @@ export function LookCard({
         swipeStart.current = null;
       }}
     >
+      <div ref={stageRef} className="absolute inset-0 origin-center" style={{ transform: `scale(${zoom})` }}>
+        {base}
+        {LAYER_IDS.map((layer) => {
+          const piece = pieces.find((item) => item.layer === layer);
+          return (
+            <AnimatePresence key={layer} mode="popLayout" initial={false}>
+              {piece ? (
+                <motion.div
+                  key={piece.key}
+                  data-garment
+                  data-layer={piece.layer}
+                  className={`group absolute cursor-grab touch-none active:cursor-grabbing ${piece.layer === active ? "ring-1 ring-[#F43F5E]/70" : ""}`}
+                  style={{
+                    top: `${piece.placement.top}%`,
+                    left: `${piece.placement.left}%`,
+                    width: `${piece.placement.width}%`,
+                    height: `${piece.placement.height}%`,
+                    zIndex: piece.z,
+                  }}
+                  initial={slide.initial}
+                  animate={slide.animate}
+                  exit={slide.exit}
+                  transition={{ ...spring, delay: piece.delay }}
+                  onPointerDown={(event) => onGarmentPointerDown(piece.layer, piece.placement, event)}
+                >
+                  <div className={piece.z === 48 ? "h-full w-full origin-center rotate-[22deg]" : "h-full w-full"}>
+                <ClothingLayer layer={piece.layer} variantKey={piece.variantKey} uploadedSrc={piece.src} />
+              </div>
+                  {handles.map((handle) => (
+                    <span
+                      key={handle.corner}
+                      data-handle
+                      data-no-swipe
+                      onPointerDown={(event) => onResizePointerDown(piece.layer, piece.placement, handle.corner, event)}
+                      className={`absolute z-30 h-3 w-3 rounded-sm border border-[#F43F5E]/30 bg-white opacity-0 shadow-sm group-hover:opacity-100 ${handle.className}`}
+                    />
+                  ))}
+                </motion.div>
+              ) : null}
+            </AnimatePresence>
+          );
+        })}
+        {extra}
+      </div>
       <Badge>Your Look</Badge>
       {showRemovePhoto ? (
         <button
           type="button"
           data-no-swipe
+          data-no-zoom
           onClick={onRemovePhoto}
-          className="absolute right-3 top-3 z-30 rounded-full bg-white px-3 py-1 text-xs font-semibold uppercase text-[#173138] shadow-sm"
+          className="absolute right-3 top-3 z-[60] rounded-full bg-white px-3 py-1 text-xs font-semibold uppercase text-[#1F1A1D] shadow-sm"
         >
           Remove
         </button>
       ) : null}
-      {base}
-      <AnimatePresence mode="popLayout" initial={false}>
-        <motion.div
-          key={outfitId}
-          data-garment
-          className="group absolute z-20 cursor-grab touch-none active:cursor-grabbing"
-          style={{
-            top: `${placement.top}%`,
-            left: `${placement.left}%`,
-            width: `${placement.width}%`,
-            height: `${placement.height}%`,
-          }}
-          initial={slide.initial}
-          animate={slide.animate}
-          exit={slide.exit}
-          transition={spring}
-          onPointerDown={onGarmentPointerDown}
-        >
-          <ClothingLayer id={outfitId} uploadedSrc={garmentSrc} />
-          {handles.map((handle) => (
-            <span
-              key={handle.corner}
-              data-handle
-              data-no-swipe
-              onPointerDown={(event) => onResizePointerDown(handle.corner, event)}
-              className={`absolute z-30 h-3 w-3 rounded-sm border border-[#173138]/25 bg-white opacity-0 shadow-sm group-hover:opacity-100 ${handle.className}`}
-            />
-          ))}
-        </motion.div>
-      </AnimatePresence>
-      {extra}
+      <div data-no-swipe data-no-zoom className="absolute bottom-4 left-3 z-[60] flex items-center gap-1 rounded-full border border-white/80 bg-white/80 p-1 shadow-[0_8px_20px_rgba(244,63,94,0.12)] backdrop-blur-md">
+        <button type="button" data-zoom="out" aria-label="Zoom out" onClick={() => setStageZoom(zoomRef.current - 0.15)} className="flex h-7 w-7 items-center justify-center rounded-full text-[#1F1A1D]">
+          <Minus size={14} />
+        </button>
+        <button type="button" data-zoom="in" aria-label="Zoom in" onClick={() => setStageZoom(zoomRef.current + 0.15)} className="flex h-7 w-7 items-center justify-center rounded-full text-[#1F1A1D]">
+          <Plus size={14} />
+        </button>
+      </div>
+      <LayerRail active={active} worn={worn} onCycle={onCycle} onShuffle={onShuffle} />
       <NextButton onClick={onNext} />
     </article>
   );

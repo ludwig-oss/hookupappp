@@ -1,27 +1,24 @@
 "use client";
 
-import { LoaderCircle, RotateCcw, Upload } from "lucide-react";
+import { Dice5, LoaderCircle, RotateCcw, Sparkles, Upload } from "lucide-react";
 import { useRef, useState, type DragEvent } from "react";
-import { LookCard, OutfitPieceCard } from "@/components/comparison-card";
+import { LookCard, OutfitPieceCard, type LookPiece } from "@/components/comparison-card";
 import { StudioPhoto } from "@/components/photo-layers";
 import { RegionGuides } from "@/components/warped-photo";
+import { ZERO_FEATURES, type FaceFeatures, type Placement } from "@/lib/features";
 import { removeLightBackground } from "@/lib/remove-background";
 import {
-  DEFAULT_FIT,
-  ZERO_FEATURES,
-  type FaceFeatures,
-  type OutfitId,
-  type Placement,
-} from "@/lib/features";
-
-const OUTFITS: { id: OutfitId; name: string }[] = [
-  { id: "dress", name: "Dress" },
-  { id: "jeans", name: "Trousers" },
-  { id: "top", name: "Shirt" },
-  { id: "shoes", name: "Shoes" },
-  { id: "glasses", name: "Glasses" },
-  { id: "bag", name: "Handbag" },
-];
+  LAYER_IDS,
+  LAYER_LABEL,
+  applyWear,
+  detectLayer,
+  initialFits,
+  optionsFor,
+  shuffleLook,
+  zoneFor,
+  type LayerId,
+  type UploadItem,
+} from "@/lib/wardrobe";
 
 type GenerateResponse = {
   mode?: "mock" | "live";
@@ -30,6 +27,8 @@ type GenerateResponse = {
   message?: string;
   error?: string;
 };
+
+type CategoryChoice = "auto" | LayerId;
 
 async function fileToDataUrl(file: File) {
   try {
@@ -76,9 +75,9 @@ function Slider({
 }) {
   return (
     <label className="block">
-      <span className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.14em] text-[#173138]">
+      <span className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.14em] text-[#1F1A1D]">
         {label}
-        <span className="tabular-nums font-medium tracking-normal text-[#173138]/70">{value}</span>
+        <span className="tabular-nums font-medium tracking-normal text-[#1F1A1D]/70">{value}</span>
       </span>
       <input
         type="range"
@@ -92,51 +91,99 @@ function Slider({
         onChange={(event) => onChange(Number(event.target.value))}
         className="mt-1 h-6 w-full"
       />
-      <span className="text-[11px] text-[#173138]/65">{hint}</span>
+      <span className="text-[11px] text-[#1F1A1D]/65">{hint}</span>
     </label>
   );
 }
 
+const emptyUploads = () => Object.fromEntries(LAYER_IDS.map((layer) => [layer, [] as UploadItem[]])) as Record<LayerId, UploadItem[]>;
+const zeroNonce = () => Object.fromEntries(LAYER_IDS.map((layer) => [layer, 0])) as Record<LayerId, number>;
+
 export function TryOnSandbox() {
   const fileRef = useRef<File | null>(null);
+  const explicitCategory = useRef(false);
   const photoInputRef = useRef<HTMLInputElement>(null);
   const garmentInputRef = useRef<HTMLInputElement>(null);
-  const [index, setIndex] = useState(0);
-  const [fits, setFits] = useState<Record<OutfitId, Placement>>(DEFAULT_FIT);
+  const [active, setActive] = useState<LayerId>("dress");
+  const [worn, setWorn] = useState<Partial<Record<LayerId, number>>>({ dress: 0 });
+  const [fits, setFits] = useState<Record<LayerId, Placement>>(initialFits);
+  const [uploads, setUploads] = useState<Record<LayerId, UploadItem[]>>(emptyUploads);
+  const [nonce, setNonce] = useState<Record<LayerId, number>>(zeroNonce);
+  const [stagger, setStagger] = useState<Partial<Record<LayerId, number>>>({});
+  const [categoryChoice, setCategoryChoice] = useState<CategoryChoice>("auto");
+  const [lastUpload, setLastUpload] = useState<{ layer: LayerId; id: string } | null>(null);
   const [features, setFeatures] = useState<FaceFeatures>(ZERO_FEATURES);
   const [uploadUrl, setUploadUrl] = useState<string | null>(null);
-  const [garments, setGarments] = useState<Partial<Record<OutfitId, string>>>({});
   const [studioUrl, setStudioUrl] = useState<string | null>(null);
   const [guides, setGuides] = useState(false);
   const [activeBand, setActiveBand] = useState<keyof FaceFeatures | null>(null);
   const [dropOver, setDropOver] = useState(false);
   const [busy, setBusy] = useState(false);
   const [preparing, setPreparing] = useState<"photo" | "garment" | null>(null);
-  const [note, setNote] = useState(
-    "Demo mode is on. Slide outfits and face controls with no API key. Add FAL_KEY in try-on-sandbox/.env.local for a real studio base.",
-  );
+  const [note, setNote] = useState("Upload a photo, then dress the look one layer at a time or hit Dress Me Up.");
   const [prompt, setPrompt] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  const outfit = OUTFITS[index];
-  const placement = fits[outfit.id];
   const displaySrc = studioUrl ?? uploadUrl;
+  const activeOptions = optionsFor(active, uploads[active]);
+  const activeIndex = worn[active];
+  const activePiece = activeIndex == null ? activeOptions[0] : (activeOptions[activeIndex] ?? activeOptions[0]);
+  const placement = fits[active];
 
-  function cycle(step: 1 | -1) {
-    setIndex((current) => (current + step + OUTFITS.length) % OUTFITS.length);
+  function bump(layer: LayerId) {
+    setNonce((current) => ({ ...current, [layer]: current[layer] + 1 }));
   }
 
   function setFeature(key: keyof FaceFeatures, value: number) {
     setFeatures((current) => ({ ...current, [key]: value }));
   }
 
-  function setPlacement(next: Placement) {
-    setFits((current) => ({ ...current, [outfit.id]: next }));
+  function setPlacement(layer: LayerId, next: Placement) {
+    setFits((current) => ({ ...current, [layer]: next }));
   }
 
   function replaceUrl(previous: string | null, next: string | null) {
     if (previous?.startsWith("blob:")) URL.revokeObjectURL(previous);
     return next;
+  }
+
+  function cycleLayer(layer: LayerId, step: 1 | -1 = 1) {
+    const options = optionsFor(layer, uploads[layer]);
+    const current = worn[layer];
+    const nextIndex = current == null ? 0 : (current + step + options.length) % options.length;
+    const piece = options[nextIndex];
+    setWorn((prev) => applyWear(prev, layer, nextIndex));
+    setFits((prev) => ({ ...prev, [layer]: zoneFor(layer, piece).placement }));
+    setStagger((prev) => ({ ...prev, [layer]: 0 }));
+    bump(layer);
+    setActive(layer);
+    setNote(`${LAYER_LABEL[layer]} · ${piece.label}. The other layers stay where they are.`);
+  }
+
+  function shuffle() {
+    const look = shuffleLook(uploads);
+    setWorn(look.worn);
+    setFits((current) => ({ ...current, ...look.placements }));
+    setStagger(look.delay);
+    setNonce((current) => {
+      const next = { ...current };
+      for (const layer of LAYER_IDS) next[layer] += 1;
+      return next;
+    });
+    setActive(look.focus);
+    setNote(look.label);
+  }
+
+  function wearUpload(layer: LayerId, item: UploadItem, list: UploadItem[]) {
+    const index = optionsFor(layer, list).findIndex((piece) => piece.key === item.id);
+    const piece = optionsFor(layer, list)[index];
+    setUploads((current) => ({ ...current, [layer]: list }));
+    setWorn((current) => applyWear(current, layer, index));
+    setFits((current) => ({ ...current, [layer]: zoneFor(layer, piece).placement }));
+    setStagger((current) => ({ ...current, [layer]: 0 }));
+    bump(layer);
+    setActive(layer);
+    setLastUpload({ layer, id: item.id });
   }
 
   async function usePhoto(file: File) {
@@ -152,7 +199,7 @@ export function TryOnSandbox() {
       setUploadUrl((previous) => replaceUrl(previous, url));
       setStudioUrl(null);
       setPrompt(null);
-      setNote("Photo background removed. Drag the piece on your look, or pull a corner to resize it.");
+      setNote("Photo background removed. Drag a piece, pull a corner, or scroll to zoom.");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not remove that background.");
     } finally {
@@ -165,22 +212,86 @@ export function TryOnSandbox() {
       setError("Choose an image file.");
       return;
     }
-    const slot = outfit.id;
     setPreparing("garment");
     setError(null);
     try {
+      const bitmap = await createImageBitmap(file);
+      const size = { width: bitmap.width, height: bitmap.height };
+      bitmap.close();
+      const manual = explicitCategory.current && categoryChoice !== "auto";
+      const detected = manual
+        ? {
+            layer: categoryChoice as LayerId,
+            mode: categoryChoice === "bag" && /crossbody/i.test(file.name) ? ("crossbody" as const) : undefined,
+          }
+        : detectLayer(file.name, size.width, size.height);
       const url = await removeLightBackground(file);
-      setGarments((current) => {
-        const previous = current[slot];
-        if (previous?.startsWith("blob:")) URL.revokeObjectURL(previous);
-        return { ...current, [slot]: url };
-      });
-      setNote(`${outfit.name} background removed. It is centered on the left and fitted on your look.`);
+      const item: UploadItem = {
+        id: `${detected.layer}-${Date.now()}`,
+        url,
+        label: file.name.replace(/\.[^.]+$/, "") || LAYER_LABEL[detected.layer],
+        mode: detected.mode,
+      };
+      const list = [...uploads[detected.layer], item];
+      wearUpload(detected.layer, item, list);
+      if (manual) explicitCategory.current = true;
+      else {
+        explicitCategory.current = false;
+        setCategoryChoice("auto");
+      }
+      const how = manual ? "Placed" : "Auto-detected";
+      setNote(`${how} as ${LAYER_LABEL[detected.layer].toLowerCase()} and snapped to that zone. Pick another category if it should move.`);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not remove that background.");
     } finally {
       setPreparing(null);
     }
+  }
+
+  function moveLastUpload(to: LayerId) {
+    if (!lastUpload || lastUpload.layer === to) {
+      setCategoryChoice(to);
+      setActive(to);
+      return;
+    }
+    const from = lastUpload.layer;
+    const item = uploads[from].find((entry) => entry.id === lastUpload.id);
+    if (!item) {
+      setCategoryChoice(to);
+      setActive(to);
+      return;
+    }
+    const fromList = uploads[from].filter((entry) => entry.id !== item.id);
+    const moved = { ...item, mode: to === "bag" ? item.mode ?? "hand" : undefined };
+    const toList = [...uploads[to], moved];
+    const fromIndex = worn[from];
+    const removedAt = optionsFor(from, uploads[from]).findIndex((piece) => piece.key === item.id);
+    setUploads((current) => ({ ...current, [from]: fromList, [to]: toList }));
+    setWorn((current) => {
+      const next = { ...current };
+      if (fromIndex != null && fromIndex === removedAt) delete next[from];
+      else if (fromIndex != null && fromIndex > removedAt) next[from] = fromIndex - 1;
+      return applyWear(next, to, optionsFor(to, toList).findIndex((piece) => piece.key === item.id));
+    });
+    const piece = optionsFor(to, toList).find((entry) => entry.key === item.id)!;
+    setFits((current) => ({ ...current, [to]: zoneFor(to, piece).placement }));
+    bump(from);
+    bump(to);
+    setActive(to);
+    setCategoryChoice(to);
+    setLastUpload({ layer: to, id: item.id });
+    setNote(`Moved to ${LAYER_LABEL[to].toLowerCase()} and snapped onto that zone.`);
+  }
+
+  function onCategoryChange(value: CategoryChoice) {
+    if (value === "auto") {
+      explicitCategory.current = false;
+      setCategoryChoice("auto");
+      setNote("The next upload will be detected from its name and shape.");
+      return;
+    }
+    explicitCategory.current = true;
+    moveLastUpload(value);
   }
 
   function clearPhoto() {
@@ -194,22 +305,35 @@ export function TryOnSandbox() {
 
   function clearGarment() {
     if (garmentInputRef.current) garmentInputRef.current.value = "";
-    const slot = outfit.id;
-    setGarments((current) => {
-      const previous = current[slot];
-      if (previous?.startsWith("blob:")) URL.revokeObjectURL(previous);
+    const index = worn[active];
+    if (index == null) return;
+    const piece = activeOptions[index];
+    const upload = uploads[active].find((item) => item.id === piece?.key);
+    if (upload) {
+      URL.revokeObjectURL(upload.url);
+      const list = uploads[active].filter((item) => item.id !== upload.id);
+      setUploads((current) => ({ ...current, [active]: list }));
+      const fallback = Math.max(0, optionsFor(active, list).length - 1);
+      setWorn((current) => ({ ...current, [active]: Math.min(index, fallback) }));
+      if (lastUpload?.id === upload.id) setLastUpload(null);
+      bump(active);
+      setNote(`${LAYER_LABEL[active]} upload removed.`);
+      return;
+    }
+    setWorn((current) => {
       const next = { ...current };
-      delete next[slot];
+      delete next[active];
       return next;
     });
-    setNote(`${outfit.name} removed. Upload a new piece for this slot.`);
+    bump(active);
+    setNote(`${LAYER_LABEL[active]} taken off. The other layers stay.`);
   }
 
   function onDrop(event: DragEvent<HTMLElement>) {
     event.preventDefault();
     setDropOver(false);
     const file = event.dataTransfer.files?.[0];
-    if (file) usePhoto(file);
+    if (file) void usePhoto(file);
   }
 
   async function regenerate() {
@@ -237,7 +361,7 @@ export function TryOnSandbox() {
       if (payload.mode === "live" && payload.imageUrl) {
         setStudioUrl(payload.imageUrl);
         setFeatures(ZERO_FEATURES);
-        setNote("Studio base generated with Fal. Sliders are reset so this photo is not warped a second time.");
+        setNote("Studio base generated. Sliders are reset so this photo is not warped a second time.");
       } else {
         setNote(payload.message ?? "Mock mode kept your uploaded photo on the card.");
       }
@@ -248,23 +372,41 @@ export function TryOnSandbox() {
     }
   }
 
+  const pieces: LookPiece[] = LAYER_IDS.flatMap((layer) => {
+    const index = worn[layer];
+    if (index == null) return [];
+    const options = optionsFor(layer, uploads[layer]);
+    const piece = options[index] ?? options[0];
+    if (!piece) return [];
+    return [
+      {
+        layer,
+        key: `${layer}:${piece.key}:${nonce[layer]}`,
+        variantKey: piece.key,
+        src: piece.src,
+        placement: fits[layer],
+        z: zoneFor(layer, piece).z,
+        delay: stagger[layer] ?? 0,
+      },
+    ];
+  });
+
   const yourBase = <StudioPhoto src={displaySrc} alt="Your look" features={features} cover />;
-  const garmentSrc = garments[outfit.id] ?? null;
 
   return (
-    <main className="min-h-screen bg-[#9BB2BA] text-[#173138]">
+    <main className="min-h-screen bg-[#FAF6F5] text-[#1F1A1D]">
       <div className="mx-auto flex min-h-screen max-w-6xl flex-col px-4 py-5 sm:px-6">
         <header className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#173138]/70">Virtual try-on</p>
-            <h1 className="text-2xl font-semibold tracking-tight">Studio sandbox</h1>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#F43F5E]">Virtual try-on</p>
+            <h1 className="text-2xl font-semibold tracking-tight">Date look</h1>
           </div>
-          <p className="max-w-md text-sm leading-5 text-[#173138]/80">{note}</p>
+          <p className="max-w-md text-sm leading-5 text-[#1F1A1D]/80">{note}</p>
         </header>
 
         <section className="mx-auto grid w-full max-w-4xl grid-cols-2 gap-4">
           <div className="col-span-2 flex flex-wrap items-center justify-end gap-2">
-            <label className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-white px-4 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#173138] shadow-sm">
+            <label className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#F43F5E] px-4 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-white shadow-[0_8px_20px_rgba(244,63,94,0.25)] hover:bg-[#FB7185]">
               <Upload size={14} />
               Upload Your Photo
               <input
@@ -279,7 +421,7 @@ export function TryOnSandbox() {
                 }}
               />
             </label>
-            <label className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-white px-4 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#173138] shadow-sm">
+            <label className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#FB7185] px-4 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-white shadow-[0_8px_20px_rgba(244,63,94,0.2)] hover:bg-[#F43F5E]">
               <Upload size={14} />
               Upload Garment
               <input
@@ -294,16 +436,42 @@ export function TryOnSandbox() {
                 }}
               />
             </label>
+            <button
+              type="button"
+              onClick={shuffle}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#F43F5E] px-4 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-white shadow-[0_8px_20px_rgba(244,63,94,0.25)] hover:bg-[#FB7185]"
+            >
+              <Dice5 size={14} />
+              <Sparkles size={14} />
+              Dress Me Up
+            </button>
+            <label className="inline-flex items-center gap-2 rounded-full border border-white bg-white/80 px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#1F1A1D] shadow-sm">
+              Category
+              <select
+                aria-label="Item category"
+                value={categoryChoice}
+                onChange={(event) => onCategoryChange(event.target.value as CategoryChoice)}
+                className="bg-transparent text-[11px] font-semibold uppercase tracking-[0.08em] outline-none"
+              >
+                <option value="auto">Auto-detect</option>
+                {LAYER_IDS.map((layer) => (
+                  <option key={layer} value={layer}>
+                    {LAYER_LABEL[layer]}
+                  </option>
+                ))}
+              </select>
+            </label>
           </div>
           <OutfitPieceCard
-            outfitId={outfit.id}
-            garmentSrc={garmentSrc}
-            onNext={() => cycle(1)}
+            layer={active}
+            variantKey={activePiece?.key ?? active}
+            garmentSrc={activePiece?.src ?? null}
+            onNext={() => cycleLayer(active, 1)}
             onRemove={clearGarment}
-            canRemove={Boolean(garmentSrc)}
+            canRemove={activeIndex != null}
           />
           <div
-            className={`min-w-0 rounded-2xl ${dropOver ? "ring-2 ring-white" : ""}`}
+            className={`min-w-0 rounded-[28px] ${dropOver ? "ring-2 ring-[#F43F5E]" : ""}`}
             onDragOver={(event) => {
               event.preventDefault();
               setDropOver(true);
@@ -312,12 +480,15 @@ export function TryOnSandbox() {
             onDrop={onDrop}
           >
             <LookCard
-              outfitId={outfit.id}
-              garmentSrc={garmentSrc}
-              placement={placement}
+              pieces={pieces}
+              active={active}
+              worn={worn}
               onPlacement={setPlacement}
-              onNext={() => cycle(1)}
-              onPrev={() => cycle(-1)}
+              onCycle={(layer) => cycleLayer(layer, 1)}
+              onShuffle={shuffle}
+              onActivate={setActive}
+              onNext={() => cycleLayer(active, 1)}
+              onPrev={() => cycleLayer(active, -1)}
               base={yourBase}
               onRemovePhoto={clearPhoto}
               showRemovePhoto={Boolean(displaySrc)}
@@ -325,7 +496,7 @@ export function TryOnSandbox() {
                 <>
                   <RegionGuides active={activeBand} showAll={guides} />
                   {busy || preparing ? (
-                    <div className="absolute inset-0 z-40 flex items-center justify-center bg-[#B5CAD1]/70 text-xs font-semibold uppercase tracking-[0.16em]">
+                    <div className="absolute inset-0 z-[70] flex items-center justify-center bg-[#FAF6F5]/75 text-xs font-semibold uppercase tracking-[0.16em] text-[#1F1A1D]">
                       <LoaderCircle className="mr-2 animate-spin" size={16} />
                       {preparing ? "Removing background" : "Generating"}
                     </div>
@@ -336,24 +507,7 @@ export function TryOnSandbox() {
           </div>
         </section>
 
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-          {OUTFITS.map((item, itemIndex) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setIndex(itemIndex)}
-              className={
-                itemIndex === index
-                  ? "rounded-full bg-[#173138] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-white"
-                  : "rounded-full bg-white/70 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#173138]"
-              }
-            >
-              {item.name}
-            </button>
-          ))}
-        </div>
-
-        <section className="mt-4 rounded-3xl bg-white/75 p-4 shadow-[0_10px_30px_rgba(23,49,56,0.08)] backdrop-blur-md sm:p-5">
+        <section className="mt-4 rounded-3xl border border-white bg-white/80 p-4 shadow-[0_12px_40px_rgba(244,63,94,0.08)] backdrop-blur-md sm:p-5">
           <div className="grid gap-6 md:grid-cols-2">
             <div>
               <div className="mb-3 flex items-center justify-between gap-3">
@@ -363,7 +517,7 @@ export function TryOnSandbox() {
                     type="checkbox"
                     checked={guides}
                     onChange={(event) => setGuides(event.target.checked)}
-                    className="h-4 w-4 accent-[#173138]"
+                    className="h-4 w-4 accent-[#F43F5E]"
                   />
                   Region guides
                 </label>
@@ -375,7 +529,7 @@ export function TryOnSandbox() {
                   min={-40}
                   max={40}
                   hint="Head only, top 25% of the frame"
-                  onActive={(active) => setActiveBand(active ? "eyebrows" : null)}
+                  onActive={(on) => setActiveBand(on ? "eyebrows" : null)}
                   onChange={(value) => setFeature("eyebrows", value)}
                 />
                 <Slider
@@ -384,7 +538,7 @@ export function TryOnSandbox() {
                   min={-40}
                   max={40}
                   hint="Narrower or wider"
-                  onActive={(active) => setActiveBand(active ? "nose" : null)}
+                  onActive={(on) => setActiveBand(on ? "nose" : null)}
                   onChange={(value) => setFeature("nose", value)}
                 />
                 <Slider
@@ -393,7 +547,7 @@ export function TryOnSandbox() {
                   min={-40}
                   max={40}
                   hint="Shorter or longer"
-                  onActive={(active) => setActiveBand(active ? "chin" : null)}
+                  onActive={(on) => setActiveBand(on ? "chin" : null)}
                   onChange={(value) => setFeature("chin", value)}
                 />
                 <Slider
@@ -402,7 +556,7 @@ export function TryOnSandbox() {
                   min={-40}
                   max={40}
                   hint="Shorter or longer"
-                  onActive={(active) => setActiveBand(active ? "neck" : null)}
+                  onActive={(on) => setActiveBand(on ? "neck" : null)}
                   onChange={(value) => setFeature("neck", value)}
                 />
               </div>
@@ -410,14 +564,17 @@ export function TryOnSandbox() {
 
             <div>
               <div className="mb-3 flex items-center justify-between gap-3">
-                <h2 className="text-xs font-semibold uppercase tracking-[0.16em]">Garment fit</h2>
+                <h2 className="text-xs font-semibold uppercase tracking-[0.16em]">
+                  Garment fit · {LAYER_LABEL[active]}
+                </h2>
                 <button
                   type="button"
                   onClick={() => {
-                    setFits(DEFAULT_FIT);
+                    setFits(initialFits());
                     setFeatures(ZERO_FEATURES);
+                    setStagger({});
                   }}
-                  className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.12em]"
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#F43F5E]"
                 >
                   <RotateCcw size={12} />
                   Reset
@@ -430,7 +587,7 @@ export function TryOnSandbox() {
                   min={0}
                   max={90}
                   hint="Drag on the photo, or set it here"
-                  onChange={(value) => setPlacement({ ...placement, top: value })}
+                  onChange={(value) => setPlacement(active, { ...placement, top: value })}
                 />
                 <Slider
                   label="Left %"
@@ -438,15 +595,15 @@ export function TryOnSandbox() {
                   min={0}
                   max={80}
                   hint="Horizontal"
-                  onChange={(value) => setPlacement({ ...placement, left: value })}
+                  onChange={(value) => setPlacement(active, { ...placement, left: value })}
                 />
                 <Slider
                   label="Width %"
                   value={Math.round(placement.width)}
                   min={8}
                   max={100}
-                  hint="Or pull a corner handle"
-                  onChange={(value) => setPlacement({ ...placement, width: value })}
+                  hint="Scroll to zoom, or pull a corner"
+                  onChange={(value) => setPlacement(active, { ...placement, width: value })}
                 />
                 <Slider
                   label="Height %"
@@ -454,7 +611,7 @@ export function TryOnSandbox() {
                   min={6}
                   max={100}
                   hint="Corner handles resize both axes"
-                  onChange={(value) => setPlacement({ ...placement, height: value })}
+                  onChange={(value) => setPlacement(active, { ...placement, height: value })}
                 />
               </div>
               <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -462,22 +619,20 @@ export function TryOnSandbox() {
                   type="button"
                   onClick={regenerate}
                   disabled={!uploadUrl || busy}
-                  className="inline-flex items-center gap-2 rounded-full bg-[#173138] px-4 py-2 text-xs font-semibold uppercase tracking-[0.14em] text-white disabled:opacity-40"
+                  className="inline-flex items-center gap-2 rounded-full bg-[#F43F5E] px-4 py-2 text-xs font-semibold uppercase tracking-[0.14em] text-white hover:bg-[#FB7185] disabled:opacity-40"
                 >
                   {busy ? <LoaderCircle className="animate-spin" size={14} /> : null}
                   Regenerate studio base
                 </button>
-                <p className="text-[11px] leading-4 text-[#173138]/70">
-                  Drag a piece on your photo. Hover it to show the corner handles.
+                <p className="text-[11px] leading-4 text-[#1F1A1D]/70">
+                  {activePiece ? `${LAYER_LABEL[active]} · ${activePiece.label}` : LAYER_LABEL[active]}. Drag, resize, or zoom without moving the other layers.
                 </p>
               </div>
-              {error ? <p className="mt-3 text-sm text-[#7A2E2E]">{error}</p> : null}
+              {error ? <p className="mt-3 text-sm text-[#9F1239]">{error}</p> : null}
               {prompt ? (
                 <details className="mt-3">
-                  <summary className="cursor-pointer text-[11px] font-semibold uppercase tracking-[0.14em]">
-                    Studio prompt
-                  </summary>
-                  <p className="mt-2 text-xs leading-5 text-[#173138]/75">{prompt}</p>
+                  <summary className="cursor-pointer text-[11px] font-semibold uppercase tracking-[0.14em]">Studio prompt</summary>
+                  <p className="mt-2 text-xs leading-5 text-[#1F1A1D]/75">{prompt}</p>
                 </details>
               ) : null}
             </div>

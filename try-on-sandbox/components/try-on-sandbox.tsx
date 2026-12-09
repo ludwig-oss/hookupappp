@@ -3,9 +3,18 @@
 import { Dice5, LoaderCircle, RotateCcw, Sparkles, Upload } from "lucide-react";
 import { useRef, useState, type DragEvent } from "react";
 import { LookCard, OutfitPieceCard, type LookPiece } from "@/components/comparison-card";
-import { StudioPhoto } from "@/components/photo-layers";
-import { RegionGuides } from "@/components/warped-photo";
-import { ZERO_FEATURES, type FaceFeatures, type Placement } from "@/lib/features";
+import { FaceBase } from "@/components/face-base";
+import { FaceStudio } from "@/components/face-studio";
+import {
+  BROW_STYLES,
+  ORIGINAL_FACE,
+  buildFacePrompt,
+  faceKey,
+  isOriginalFace,
+  type FaceFeature,
+  type FaceSelection,
+} from "@/lib/face-styles";
+import type { Placement } from "@/lib/features";
 import { removeLightBackground } from "@/lib/remove-background";
 import {
   LAYER_IDS,
@@ -21,7 +30,7 @@ import {
 } from "@/lib/wardrobe";
 
 type GenerateResponse = {
-  mode?: "mock" | "live";
+  mode?: "mock" | "live" | "original";
   imageUrl?: string | null;
   prompt?: string;
   message?: string;
@@ -113,11 +122,19 @@ export function TryOnSandbox() {
   const [stagger, setStagger] = useState<Partial<Record<LayerId, number>>>({});
   const [categoryChoice, setCategoryChoice] = useState<CategoryChoice>("auto");
   const [lastUpload, setLastUpload] = useState<{ layer: LayerId; id: string } | null>(null);
-  const [features, setFeatures] = useState<FaceFeatures>(ZERO_FEATURES);
   const [uploadUrl, setUploadUrl] = useState<string | null>(null);
   const [studioUrl, setStudioUrl] = useState<string | null>(null);
-  const [guides, setGuides] = useState(false);
-  const [activeBand, setActiveBand] = useState<keyof FaceFeatures | null>(null);
+  const [faceTab, setFaceTab] = useState<FaceFeature>("eyebrows");
+  const [faceSelection, setFaceSelection] = useState<FaceSelection>(ORIGINAL_FACE);
+  const [generatedFaces, setGeneratedFaces] = useState<Record<string, string>>({});
+  const [activeFaceUrl, setActiveFaceUrl] = useState<string | null>(null);
+  const [facePending, setFacePending] = useState<string[]>([]);
+  const [holdOriginal, setHoldOriginal] = useState(false);
+  const generatedRef = useRef<Record<string, string>>({});
+  const pendingRef = useRef(new Set<string>());
+  const selectionRef = useRef(faceSelection);
+  selectionRef.current = faceSelection;
+  generatedRef.current = generatedFaces;
   const [dropOver, setDropOver] = useState(false);
   const [busy, setBusy] = useState(false);
   const [preparing, setPreparing] = useState<"photo" | "garment" | null>(null);
@@ -133,10 +150,6 @@ export function TryOnSandbox() {
 
   function bump(layer: LayerId) {
     setNonce((current) => ({ ...current, [layer]: current[layer] + 1 }));
-  }
-
-  function setFeature(key: keyof FaceFeatures, value: number) {
-    setFeatures((current) => ({ ...current, [key]: value }));
   }
 
   function setPlacement(layer: LayerId, next: Placement) {
@@ -201,6 +214,9 @@ export function TryOnSandbox() {
       setUploadUrl((previous) => replaceUrl(previous, url));
       setStudioUrl(null);
       setPrompt(null);
+      setGeneratedFaces({});
+      setActiveFaceUrl(null);
+      setFaceSelection(ORIGINAL_FACE);
       setNote("Photo background removed. Drag a piece, pull a corner, or scroll to zoom.");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not remove that background.");
@@ -309,6 +325,9 @@ export function TryOnSandbox() {
     setStudioUrl(null);
     fileRef.current = null;
     setPrompt(null);
+    setGeneratedFaces({});
+    setActiveFaceUrl(null);
+    setFaceSelection(ORIGINAL_FACE);
     setNote("Photo cleared. Upload another one whenever you want.");
   }
 
@@ -345,6 +364,80 @@ export function TryOnSandbox() {
     if (file) void usePhoto(file);
   }
 
+  async function currentBaseDataUrl() {
+    if (fileRef.current && !studioUrl) return fileToDataUrl(fileRef.current);
+    const src = studioUrl ?? uploadUrl;
+    if (!src) throw new Error("Upload a photo first.");
+    const response = await fetch(src);
+    const blob = await response.blob();
+    return fileToDataUrl(new File([blob], "base.png", { type: blob.type || "image/png" }));
+  }
+
+  async function generateFace(selection: FaceSelection) {
+    const key = faceKey(selection);
+    if (isOriginalFace(selection)) return null;
+    const cached = generatedRef.current[key];
+    if (cached !== undefined || pendingRef.current.has(key)) return cached || null;
+    if (!fileRef.current && !uploadUrl && !studioUrl) {
+      setError("Upload a photo first.");
+      return null;
+    }
+    pendingRef.current.add(key);
+    setFacePending((current) => [...current, key]);
+    try {
+      const imageDataUrl = await currentBaseDataUrl();
+      const response = await fetch("/api/sandbox-face-morph", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ imageDataUrl, selection }),
+      });
+      const payload = (await response.json()) as GenerateResponse;
+      setPrompt(payload.prompt ?? buildFacePrompt(selection));
+      if (!response.ok) {
+        setError(payload.error ?? "Face edit failed.");
+        return null;
+      }
+      const stored = payload.imageUrl ?? "";
+      generatedRef.current = { ...generatedRef.current, [key]: stored };
+      setGeneratedFaces((current) => ({ ...current, [key]: stored }));
+      if (faceKey(selectionRef.current) === key) setActiveFaceUrl(stored || null);
+      if (!stored) setNote(payload.message ?? "Add FAL_KEY in try-on-sandbox/.env.local to morph this face.");
+      return stored || null;
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Face edit failed.");
+      return null;
+    } finally {
+      pendingRef.current.delete(key);
+      setFacePending((current) => current.filter((item) => item !== key));
+    }
+  }
+
+  function chooseFace(feature: FaceFeature, id: string) {
+    const next = { ...selectionRef.current, [feature]: id } as FaceSelection;
+    selectionRef.current = next;
+    setFaceSelection(next);
+    if (isOriginalFace(next)) {
+      setActiveFaceUrl(null);
+      setNote("Original face. Every worn piece stays locked.");
+      return;
+    }
+    const key = faceKey(next);
+    const cached = generatedRef.current[key];
+    if (cached !== undefined) {
+      setActiveFaceUrl(cached || null);
+      setNote(cached ? "Saved face restored without a new generation." : "That look is already saved for this photo.");
+      return;
+    }
+    setNote("Editing the face under the outfit. Clothes stay put.");
+    void generateFace(next);
+  }
+
+  function generateAllBrows() {
+    const base = selectionRef.current;
+    setNote("Generating every brow look. Keep styling the outfit while they finish.");
+    void Promise.all(BROW_STYLES.filter((style) => style.id !== "original").map((style) => generateFace({ ...base, eyebrows: style.id })));
+  }
+
   async function regenerate() {
     const file = fileRef.current;
     if (!file) {
@@ -358,7 +451,7 @@ export function TryOnSandbox() {
       const response = await fetch("/api/generate-base", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ imageDataUrl, ...features }),
+        body: JSON.stringify({ imageDataUrl }),
       });
       const payload = (await response.json()) as GenerateResponse;
       if (!response.ok) {
@@ -369,8 +462,11 @@ export function TryOnSandbox() {
       setPrompt(payload.prompt ?? null);
       if (payload.mode === "live" && payload.imageUrl) {
         setStudioUrl(payload.imageUrl);
-        setFeatures(ZERO_FEATURES);
-        setNote("Studio base generated. Sliders are reset so this photo is not warped a second time.");
+        setGeneratedFaces({});
+        generatedRef.current = {};
+        setActiveFaceUrl(null);
+        setFaceSelection(ORIGINAL_FACE);
+        setNote("Studio base generated. Worn clothes were left in place.");
       } else {
         setNote(payload.message ?? "Mock mode kept your uploaded photo on the card.");
       }
@@ -401,7 +497,12 @@ export function TryOnSandbox() {
     ];
   });
 
-  const yourBase = <StudioPhoto src={displaySrc} alt="Your look" features={features} />;
+  const yourBase = <FaceBase originalSrc={displaySrc} variationSrc={activeFaceUrl} holdOriginal={holdOriginal} />;
+  const browReel = BROW_STYLES.filter((style) => style.id !== "original").map((style) => ({
+    id: style.id,
+    label: style.label,
+    src: generatedFaces[faceKey({ ...faceSelection, eyebrows: style.id })] || null,
+  }));
 
   return (
     <main className="min-h-screen bg-[#FAF6F5] text-[#1F1A1D]">
@@ -502,16 +603,15 @@ export function TryOnSandbox() {
               base={yourBase}
               onRemovePhoto={clearPhoto}
               showRemovePhoto={Boolean(displaySrc)}
+              faceEditing={facePending.length > 0}
+              onHoldOriginal={setHoldOriginal}
               extra={
-                <>
-                  <RegionGuides active={activeBand} showAll={guides} />
-                  {busy || preparing ? (
-                    <div className="absolute inset-0 z-[70] flex items-center justify-center bg-[#FAF6F5]/75 text-xs font-semibold uppercase tracking-[0.16em] text-[#1F1A1D]">
-                      <LoaderCircle className="mr-2 animate-spin" size={16} />
-                      {preparing ? "Removing background" : "Generating"}
-                    </div>
-                  ) : null}
-                </>
+                preparing ? (
+                  <div className="pointer-events-none absolute left-3 top-12 z-[60] inline-flex items-center gap-1 rounded-full bg-white/85 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#1F1A1D] shadow-sm">
+                    <LoaderCircle className="animate-spin" size={12} />
+                    Removing background
+                  </div>
+                ) : null
               }
             />
           </div>
@@ -519,58 +619,16 @@ export function TryOnSandbox() {
 
         <section className="mt-4 rounded-3xl border border-white bg-white/80 p-4 shadow-[0_12px_40px_rgba(244,63,94,0.08)] backdrop-blur-md sm:p-5">
           <div className="grid gap-6 md:grid-cols-2">
-            <div>
-              <div className="mb-3 flex items-center justify-between gap-3">
-                <h2 className="text-xs font-semibold uppercase tracking-[0.16em]">Facial structure</h2>
-                <label className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.12em]">
-                  <input
-                    type="checkbox"
-                    checked={guides}
-                    onChange={(event) => setGuides(event.target.checked)}
-                    className="h-4 w-4 accent-[#F43F5E]"
-                  />
-                  Region guides
-                </label>
-              </div>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <Slider
-                  label="Eyebrows"
-                  value={features.eyebrows}
-                  min={-40}
-                  max={40}
-                  hint="Head only, top 25% of the frame"
-                  onActive={(on) => setActiveBand(on ? "eyebrows" : null)}
-                  onChange={(value) => setFeature("eyebrows", value)}
-                />
-                <Slider
-                  label="Nose"
-                  value={features.nose}
-                  min={-40}
-                  max={40}
-                  hint="Narrower or wider"
-                  onActive={(on) => setActiveBand(on ? "nose" : null)}
-                  onChange={(value) => setFeature("nose", value)}
-                />
-                <Slider
-                  label="Chin"
-                  value={features.chin}
-                  min={-40}
-                  max={40}
-                  hint="Shorter or longer"
-                  onActive={(on) => setActiveBand(on ? "chin" : null)}
-                  onChange={(value) => setFeature("chin", value)}
-                />
-                <Slider
-                  label="Neck"
-                  value={features.neck}
-                  min={-40}
-                  max={40}
-                  hint="Shorter or longer"
-                  onActive={(on) => setActiveBand(on ? "neck" : null)}
-                  onChange={(value) => setFeature("neck", value)}
-                />
-              </div>
-            </div>
+            <FaceStudio
+              tab={faceTab}
+              selection={faceSelection}
+              pending={facePending.length > 0}
+              canGenerate={Boolean(uploadUrl || studioUrl)}
+              onTab={setFaceTab}
+              onChoose={chooseFace}
+              onGenerateBrows={generateAllBrows}
+              reel={browReel.some((frame) => frame.src) ? browReel : undefined}
+            />
 
             <div>
               <div className="mb-3 flex items-center justify-between gap-3">
@@ -581,7 +639,6 @@ export function TryOnSandbox() {
                   type="button"
                   onClick={() => {
                     setFits(initialFits());
-                    setFeatures(ZERO_FEATURES);
                     setStagger({});
                   }}
                   className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#F43F5E]"

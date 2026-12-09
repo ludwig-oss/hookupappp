@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronUp, Minus, Plus } from "lucide-react";
+import { ChevronUp, Eye, LoaderCircle, Minus, Plus } from "lucide-react";
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { LayerRail } from "@/components/layer-rail";
 import { ClothingLayer } from "@/components/photo-layers";
@@ -112,6 +112,8 @@ export function LookCard({
   extra,
   onRemovePhoto,
   showRemovePhoto,
+  faceEditing,
+  onHoldOriginal,
 }: {
   pieces: LookPiece[];
   active: LayerId;
@@ -126,6 +128,8 @@ export function LookCard({
   extra?: ReactNode;
   onRemovePhoto: () => void;
   showRemovePhoto: boolean;
+  faceEditing?: boolean;
+  onHoldOriginal?: (holding: boolean) => void;
 }) {
   const cardRef = useRef<HTMLElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -381,6 +385,12 @@ export function LookCard({
         {extra}
       </div>
       <Badge>Your Look</Badge>
+      {faceEditing ? (
+        <div className="pointer-events-none absolute left-3 top-12 z-[60] inline-flex items-center gap-1 rounded-full bg-white/85 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#1F1A1D] shadow-sm">
+          <LoaderCircle className="animate-spin" size={12} />
+          Editing face
+        </div>
+      ) : null}
       {showRemovePhoto ? (
         <button
           type="button"
@@ -398,6 +408,19 @@ export function LookCard({
         </button>
         <button type="button" data-zoom="in" aria-label="Zoom in" onClick={() => nudgePhoto(0.15)} className="flex h-7 w-7 items-center justify-center rounded-full text-[#1F1A1D]">
           <Plus size={14} />
+        </button>
+        <button
+          type="button"
+          data-compare
+          aria-label="Hold to compare original"
+          title="Hold to compare original"
+          onPointerDown={() => onHoldOriginal?.(true)}
+          onPointerUp={() => onHoldOriginal?.(false)}
+          onPointerLeave={() => onHoldOriginal?.(false)}
+          onPointerCancel={() => onHoldOriginal?.(false)}
+          className="flex h-7 w-7 items-center justify-center rounded-full text-[#F43F5E]"
+        >
+          <Eye size={14} />
         </button>
       </div>
       <LayerRail active={active} worn={worn} onCycle={onCycle} onShuffle={onShuffle} />

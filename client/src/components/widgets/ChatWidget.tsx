@@ -2975,7 +2975,7 @@ const ChatWidget = ({
               {emergencyType === 'phone' && (
                 <>
                   <input type="text" placeholder="Name" value={emergencyName} onChange={(e) => setEmergencyName(e.target.value)} className="chat-meetup-input" />
-                  <input type="tel" placeholder="Phone" value={emergencyPhone} onChange={(e) => setEmergencyPhone(e.target.value)} className="chat-meetup-input" />
+                  <input type="tel" inputMode="numeric" pattern="[0-9]*" autoComplete="tel" placeholder="Phone" value={emergencyPhone} onChange={(e) => setEmergencyPhone(e.target.value)} className="chat-meetup-input" />
                   {savedContacts.length > 0 && (
                     <div className="chat-meetup-saved">
                       Or select saved: {savedContacts.map((c) => (

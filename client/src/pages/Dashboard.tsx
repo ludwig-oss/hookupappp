@@ -30,6 +30,7 @@ import NearbyMatchPopup from '../components/NearbyMatchPopup';
 import { useDashboardLocation } from '../hooks/useDashboardLocation';
 import AddPasswordPrompt from '../components/AddPasswordPrompt';
 import Profile from './Profile';
+import StudioHost from '../studio/StudioHost';
 import { askNotifyPermission } from '../lib/deviceNotify';
 import { NEARBY_POPUP_VISIBLE_EVENT, requestNearbyCheckNow, setConnectionsStartView } from '../lib/proximitySession';
 import { useGuideApplicationNotifications } from '../hooks/useGuideApplicationNotifications';
@@ -52,7 +53,7 @@ import { datingBattleAPI } from '../api/datingBattle';
 import './Dashboard.css';
 
 type WidgetId = 'activity' | 'compatibility' | 'connections' | 'highlights' | 'lovefeed' | 'advice' | 'confession' | 'chat' | 'events' | 'help' | 'safety' | 'datematch' | 'scout' | null;
-type MainTab = 'Connections' | 'Feed' | 'Communications' | 'Profile';
+type MainTab = 'Studio' | 'Connections' | 'Feed' | 'Communications' | 'Profile';
 
 function tabForWidget(id: Exclude<WidgetId, null>): MainTab {
   switch (id) {
@@ -74,6 +75,7 @@ function tabForWidget(id: Exclude<WidgetId, null>): MainTab {
 }
 
 function tabHomeWidget(tab: MainTab, inRelationship: boolean): WidgetId {
+  if (tab === 'Studio') return null;
   if (tab === 'Feed') return 'lovefeed';
   if (tab === 'Communications') return 'chat';
   if (tab === 'Profile') return null;
@@ -102,8 +104,8 @@ const Dashboard = () => {
   const [selectedHighlightId, setSelectedHighlightId] = useState<string | null>(null);
   const [viewingHighlight, setViewingHighlight] = useState<any | null>(null);
   const bootState = (location.state || {}) as { openWidget?: WidgetId; openChatWithUserId?: string } | null;
-  const [openWidget, setOpenWidget] = useState<WidgetId>(bootState?.openWidget ?? 'connections');
-  const [activeTab, setActiveTab] = useState<MainTab>(bootState?.openWidget ? tabForWidget(bootState.openWidget) : 'Connections');
+  const [openWidget, setOpenWidget] = useState<WidgetId>(bootState?.openWidget ?? null);
+  const [activeTab, setActiveTab] = useState<MainTab>(bootState?.openWidget ? tabForWidget(bootState.openWidget) : 'Studio');
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [returnToWidget, setReturnToWidget] = useState<'help' | null>(null);
   const [openChatWithUserId, setOpenChatWithUserId] = useState<string | null>(bootState?.openChatWithUserId || null);
@@ -153,7 +155,7 @@ const Dashboard = () => {
     setIsSidebarOpen(false);
     setReturnToWidget(null);
     setActiveTab(tab);
-    setOpenWidget(tab === 'Profile' && mustPickGuide ? 'compatibility' : tabHomeWidget(tab, inRelationship));
+    setOpenWidget(tab === 'Studio' ? null : tab === 'Profile' && mustPickGuide ? 'compatibility' : tabHomeWidget(tab, inRelationship));
   };
 
   const openSidebarFeature = (id: Exclude<WidgetId, null>) => {
@@ -549,10 +551,10 @@ const Dashboard = () => {
           setOpenWidget('chat');
         }}
       />
-      <ConnectionsBuzzPopup onOpenConnections={() => setOpenWidget('connections')} />
+      <ConnectionsBuzzPopup onOpenConnections={() => selectTab('Connections')} />
       <BuzzResultPopup />
       {!inRelationship && (
-        <NearbyMatchPopup onOpenConnections={() => setOpenWidget('connections')} />
+        <NearbyMatchPopup onOpenConnections={() => selectTab('Connections')} />
       )}
       <TextingHelpSosPopup />
       <InterestPitchPopup
@@ -611,7 +613,9 @@ const Dashboard = () => {
       </header>
 
       <main className="app-stage">
-      {openWidget ? (
+      {activeTab === 'Studio' ? (
+        <StudioHost profilePhoto={typeof user?.profilePicture === 'string' ? user.profilePicture : null} />
+      ) : openWidget ? (
         <div className="widget-open-panel">
           <div className="holographic-panel left-panel">
             {openWidget === 'activity' && (
@@ -753,6 +757,10 @@ const Dashboard = () => {
       </aside>
 
       <nav className="app-dock" aria-label="Main">
+        <button type="button" className={`app-dock-tab ${activeTab === 'Studio' ? 'is-active' : ''}`} onClick={() => selectTab('Studio')}>
+          <span className="app-dock-icon" aria-hidden>✦</span>
+          <span className="app-dock-label">Studio</span>
+        </button>
         <button type="button" className={`app-dock-tab ${activeTab === 'Connections' ? 'is-active' : ''}`} onClick={() => selectTab('Connections')}>
           <span className="app-dock-icon" aria-hidden>👥</span>
           <span className="app-dock-label">Connection</span>

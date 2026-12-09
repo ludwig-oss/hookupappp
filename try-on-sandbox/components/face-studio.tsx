@@ -1,6 +1,8 @@
 "use client";
 
-import { LoaderCircle } from "lucide-react";
+import { ConfirmButton } from "@/components/ui/confirm-button";
+import { SoftIcon } from "@/components/ui/soft-icon";
+import { SkeletonBars } from "@/components/ui/skeleton";
 import { FACE_TABS, HAIR_COLORS, stylesFor, type FaceFeature, type FaceSelection, type HairColorId } from "@/lib/face-styles";
 
 function Mark({ feature, id }: { feature: FaceFeature; id: string }) {
@@ -92,32 +94,31 @@ export function FaceStudio({
     <div>
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 className="text-xs font-semibold uppercase tracking-[0.16em]">Face studio</h2>
-        <button
-          type="button"
+        <ConfirmButton
           onClick={onGenerateReel}
           disabled={!canGenerate || pending}
           className="inline-flex items-center gap-1 rounded-full bg-[#F43F5E] px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.08em] text-white hover:bg-[#FB7185] disabled:opacity-40"
         >
-          {pending ? <LoaderCircle className="animate-spin" size={12} /> : null}
+          {pending ? <SkeletonBars /> : null}
           Generate Reel Looks
-        </button>
+        </ConfirmButton>
       </div>
-      <div className="mb-3 grid grid-cols-2 gap-1 rounded-2xl bg-[#F3ECEA] p-1 sm:grid-cols-4 lg:grid-cols-7">
+      <div className="-mx-4 mb-3 flex gap-1 overflow-x-auto px-4">
         {FACE_TABS.map((item) => (
           <button
             key={item.id}
             type="button"
             aria-pressed={tab === item.id}
             onClick={() => onTab(item.id)}
-            className={`rounded-full px-1.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.06em] ${
-              tab === item.id ? "bg-white text-[#F43F5E] shadow-sm" : "text-[#1F1A1D]/70"
+            className={`shrink-0 rounded-full px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.06em] ${
+              tab === item.id ? "bg-white text-[#F43F5E] shadow-sm" : "bg-[#F3ECEA] text-[#1F1A1D]/70"
             }`}
           >
-            {item.label}
+            <SoftIcon id={tab === item.id ? `${item.id}-on` : item.id}>{item.label}</SoftIcon>
           </button>
         ))}
       </div>
-      <div className="flex flex-wrap gap-2">
+      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
         {styles.map((style) => {
           const on = selected === style.id;
           return (
@@ -126,11 +127,13 @@ export function FaceStudio({
               type="button"
               aria-pressed={on}
               onClick={() => onChoose(tab, style.id)}
-              className={`inline-flex items-center gap-2 rounded-2xl border px-2.5 py-1.5 text-left text-[11px] font-semibold ${
+              className={`inline-flex shrink-0 items-center gap-2 rounded-2xl border px-2.5 py-1.5 text-left text-[11px] font-semibold ${
                 on ? "border-[#F43F5E] bg-[#F43F5E] text-white" : "border-[#F3ECEA] bg-white text-[#1F1A1D]"
               }`}
             >
-              <Mark feature={tab} id={style.id} />
+              <SoftIcon id={`${style.id}-${on ? "on" : "off"}`}>
+                <Mark feature={tab} id={style.id} />
+              </SoftIcon>
               {style.label}
             </button>
           );
@@ -139,7 +142,7 @@ export function FaceStudio({
       {tab === "hair" || tab === "beard" ? (
         <div className="mt-4">
           <span className="text-[11px] font-semibold uppercase tracking-[0.14em]">Hair color</span>
-          <div className="mt-2 flex flex-wrap gap-2">
+          <div className="-mx-4 mt-2 flex gap-2 overflow-x-auto px-4">
             {HAIR_COLORS.map((color) => {
               const on = hairColor === color.id;
               const swatch = color.id === "auto" ? sampledSwatch : color.swatch;
@@ -150,7 +153,7 @@ export function FaceStudio({
                   aria-pressed={on}
                   aria-label={color.label}
                   onClick={() => onHairColor(color.id)}
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-1 text-[11px] font-semibold ${
+                  className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-1 text-[11px] font-semibold ${
                     on ? "border-[#F43F5E] bg-white text-[#1F1A1D]" : "border-[#F3ECEA] bg-white text-[#1F1A1D]/75"
                   }`}
                 >
@@ -206,7 +209,7 @@ export function FaceStudio({
         </label>
       ) : null}
       {ready.length > 0 ? (
-        <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
+        <div className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 pb-1">
           {ready.map((frame) => (
             <button
               key={frame.id}

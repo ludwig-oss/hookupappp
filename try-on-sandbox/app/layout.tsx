@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Virtual Try-On Sandbox",
-  description: "Isolated studio try-on preview with local outfit animation and an optional Fal.ai base generator.",
+  title: "Date look",
+  description: "Outfit studio, face studio, and look suggestions.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

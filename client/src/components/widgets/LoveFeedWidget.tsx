@@ -4,6 +4,7 @@ import { AuthContext } from '../../context/AuthContext';
 import { postsAPI, DatingPost, FeedMode } from '../../api/posts';
 import { singleAgainAPI } from '../../api/singleAgain';
 import { formatAxiosError } from '../../lib/apiError';
+import { vibratePhone } from '../../lib/deviceNotify';
 import { UgcSafetyActions } from '../UgcSafetyActions';
 import { prepareAndUploadFile } from '../../lib/uploadMedia';
 import { MEDIA_FILE_ACCEPT, isProbablyImageFile, isProbablyVideoFile } from '../../lib/compressVideo';
@@ -270,6 +271,8 @@ export default function LoveFeedWidget({ onShareToFriends }: { onShareToFriends?
   const [feedMode, setFeedMode] = useState<FeedMode>('for_you');
   const [feedDescription, setFeedDescription] = useState('');
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
+  const [likedIds, setLikedIds] = useState<Set<string>>(new Set());
+  const [deleteId, setDeleteId] = useState<string | null>(null);
   const [hiddenAuthors, setHiddenAuthors] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [feedError, setFeedError] = useState<string | null>(null);
@@ -467,15 +470,22 @@ export default function LoveFeedWidget({ onShareToFriends }: { onShareToFriends?
 
   const handleLike = async (postId: string) => {
     if (!requireSignedIn('like posts')) return;
+    if (likedIds.has(postId)) return;
+    setLikedIds((prev) => new Set(prev).add(postId));
+    vibratePhone([10, 30, 15]);
     setPosts((prev) => prev.map((p) => (p.id === postId ? { ...p, likes: (p.likes || 0) + 1 } : p)));
     setRecommendations((prev) => prev.map((p) => (p.id === postId ? { ...p, likes: (p.likes || 0) + 1 } : p)));
     try {
       await postsAPI.likePost(postId);
       refreshAfterMockEngage();
-    } catch (err: unknown) {
+    } catch {
+      setLikedIds((prev) => {
+        const next = new Set(prev);
+        next.delete(postId);
+        return next;
+      });
       setPosts((prev) => prev.map((p) => (p.id === postId ? { ...p, likes: Math.max(0, (p.likes || 0) - 1) } : p)));
       setRecommendations((prev) => prev.map((p) => (p.id === postId ? { ...p, likes: Math.max(0, (p.likes || 0) - 1) } : p)));
-      alert(formatAxiosError(err, 'Could not like this post.'));
     }
   };
 
@@ -509,9 +519,9 @@ export default function LoveFeedWidget({ onShareToFriends }: { onShareToFriends?
   };
 
   const handleDelete = async (postId: string) => {
-    if (!window.confirm('Delete this post?')) return;
     try {
       await postsAPI.deletePost(postId);
+      setDeleteId(null);
       await loadFeed(feedMode, true);
     } catch (err: any) {
       console.error('Failed to delete post', err);
@@ -677,7 +687,7 @@ export default function LoveFeedWidget({ onShareToFriends }: { onShareToFriends?
       <div className="love-feed-card-actions">
         <div className="love-feed-actions-primary">
           <button type="button" className="love-feed-action" onClick={() => handleLike(post.id)} title="Like">
-            <span className="love-feed-icon">♥</span>
+            <span key={likedIds.has(post.id) ? 'on' : 'off'} className={`love-feed-icon craft-heart${likedIds.has(post.id) ? ' is-on' : ''}`}>♥</span>
             <span>{formatCount(post.likes || 0)}</span>
           </button>
           <button
@@ -732,7 +742,7 @@ export default function LoveFeedWidget({ onShareToFriends }: { onShareToFriends?
         </div>
         <div className="love-feed-actions-secondary">
           {isPostAuthor(post) && (
-            <button type="button" className="love-feed-action love-feed-delete" onClick={() => handleDelete(post.id)} title="Delete your post">
+            <button type="button" className="love-feed-action love-feed-delete" onClick={() => setDeleteId(post.id)} title="Delete your post" style={{ marginTop: 64, paddingTop: 32, borderTop: '1px solid rgba(255,255,255,0.12)' }}>
               <span className="love-feed-icon">🗑</span>
               <span>Delete</span>
             </button>
@@ -860,7 +870,10 @@ export default function LoveFeedWidget({ onShareToFriends }: { onShareToFriends?
 
       <div ref={feedRef} className="love-feed-scroll">
         {loading && (
-          <div style={{ textAlign: 'center', padding: '24px', color: '#00d4ff' }}>Loading feed… (API may take a moment on first open)</div>
+          <div aria-busy="true" aria-label="Loading feed">
+            <div className="craft-skeleton-card"><span /><span style={{ width: '55%' }} /></div>
+            <div className="craft-skeleton-card"><span /><span style={{ width: '40%' }} /></div>
+          </div>
         )}
         {!loading && feedError && (
           <div className="love-feed-error">
@@ -1002,6 +1015,19 @@ export default function LoveFeedWidget({ onShareToFriends }: { onShareToFriends?
         </div>,
         document.body
       )}
+      {deleteId ? (
+        <div className="craft-sheet-backdrop" role="presentation" onClick={() => setDeleteId(null)}>
+          <div className="craft-sheet" role="dialog" aria-modal="true" aria-label="Delete post" onClick={(event) => event.stopPropagation()}>
+            <h3 style={{ marginTop: 0 }}>Delete this post?</h3>
+            <p>This removes it from the feed.</p>
+            <div style={{ marginTop: 64, paddingTop: 32, borderTop: '1px solid #e5e7eb' }}>
+              <button type="button" className="danger-btn" style={{ width: '100%', padding: 12 }} onClick={() => void handleDelete(deleteId)}>
+                Delete post
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

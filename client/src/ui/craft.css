@@ -1,0 +1,89 @@
+.studio-host {
+  height: 100%;
+  min-height: 0;
+  overflow: auto;
+  background: #faf6f5;
+}
+
+.studio-host-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+}
+
+.studio-host-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 70;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  color: #1f1a1d;
+  padding: 8px 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+@keyframes craft-save-pulse {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.06); box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.45), 0 0 18px rgba(244, 63, 94, 0.35); }
+  70% { transform: scale(0.98); }
+  100% { transform: scale(1); }
+}
+
+.craft-save-pulse {
+  animation: craft-save-pulse 0.35s ease;
+}
+
+.craft-heart {
+  display: inline-flex;
+  transform-origin: center;
+}
+
+.craft-heart.is-on {
+  color: #f43f5e;
+  animation: craft-save-pulse 0.35s ease;
+}
+
+.craft-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(2px);
+}
+
+.craft-sheet {
+  width: min(480px, 100%);
+  margin: 0;
+  padding: 20px 20px 28px;
+  border-radius: 24px 24px 0 0;
+  background: #fff;
+  color: #1f1a1d;
+}
+
+.craft-skeleton-card {
+  height: 220px;
+  margin: 12px 0;
+  border-radius: 16px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.08));
+  background-size: 200% 100%;
+  animation: craft-shimmer 1.2s ease-in-out infinite;
+}
+
+.craft-skeleton-card span {
+  display: block;
+  height: 12px;
+  margin: 18px 16px 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+@keyframes craft-shimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}

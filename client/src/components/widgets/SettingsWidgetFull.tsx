@@ -23,6 +23,7 @@ import { applyAppTheme, type AppTheme } from '../../lib/theme';
 import { applyStayLoggedIn, getStayLoggedIn } from '../../lib/authStorage';
 import { normalizeUsernameInput, USERNAME_HINT } from '../../lib/username';
 import { DATING_GENDERS, datingGender, orientationFitsGender, orientationsForGender } from '../../lib/genderOrientation';
+import { vibratePhone } from '../../lib/deviceNotify';
 import { walletAPI, GuideWalletSummary } from '../../api/improvement';
 import { relationshipAPI } from '../../api/relationship';
 import BreakupReasonModal from '../BreakupReasonModal';
@@ -269,6 +270,7 @@ const SettingsWidgetFull = () => {
         relationshipStatus: relationshipStatus || undefined,
       });
       updateUser({ ...user, name, username, phoneNumber: cleanPhoneNumber });
+      vibratePhone([15]);
       setSuccess('Profile updated successfully!');
       setTimeout(() => setSuccess(''), 3000);
     } catch (err: any) {
@@ -331,6 +333,7 @@ const SettingsWidgetFull = () => {
       } else {
         setSuccess('Settings saved successfully!');
       }
+      vibratePhone([15]);
       setTimeout(() => setSuccess(''), 4000);
     } catch (err: any) {
       setError(err.response?.data?.error || 'Failed to save settings');
@@ -452,6 +455,8 @@ const SettingsWidgetFull = () => {
             </label>
             <input 
               type="tel" 
+              inputMode="numeric"
+              pattern="[0-9]*"
               value={userPhoneNumber} 
               onChange={(e) => setUserPhoneNumber(formatPhoneNumber(e.target.value))}
               placeholder="+1 234 567 8901"
@@ -560,7 +565,18 @@ const SettingsWidgetFull = () => {
             </div>
           </div>
 
-          <button onClick={() => void handleSaveProfile()} className="select-user-btn" disabled={loading} style={{ width: '100%' }}>
+          <button
+            onClick={(event) => {
+              const button = event.currentTarget;
+              button.classList.remove('craft-save-pulse');
+              void button.offsetWidth;
+              button.classList.add('craft-save-pulse');
+              void handleSaveProfile();
+            }}
+            className="select-user-btn"
+            disabled={loading}
+            style={{ width: '100%' }}
+          >
             {loading ? 'Saving...' : 'Save Profile Changes'}
           </button>
         </div>
@@ -1076,7 +1092,7 @@ const SettingsWidgetFull = () => {
 
           <div className="form-group" style={{ marginBottom: '20px' }}>
             <h4 style={{ marginBottom: '10px' }}>Add phone (optional recovery)</h4>
-            <input type="tel" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} placeholder="Phone number" style={{ width: '100%', padding: '12px', border: '2px solid #e5e7eb', borderRadius: '8px', marginBottom: '10px' }} />
+            <input type="tel" inputMode="numeric" pattern="[0-9]*" autoComplete="tel" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} placeholder="Phone number" style={{ width: '100%', padding: '12px', border: '2px solid #e5e7eb', borderRadius: '8px', marginBottom: '10px' }} />
             <button onClick={async () => {
               try {
                 const res = await verificationAPI.sendPhoneVerification(phoneNumber);
@@ -1860,7 +1876,7 @@ const SettingsWidgetFull = () => {
             </p>
           </div>
 
-          <div style={{ marginBottom: '30px' }}>
+          <div style={{ marginTop: 64, paddingTop: 32, borderTop: '1px solid #e5e7eb' }}>
             <h4 style={{ marginBottom: '12px' }}>Danger Zone</h4>
             <button onClick={() => window.dispatchEvent(new Event('hookup:confirm-delete-account'))} className="danger-btn" disabled={loading} style={{ width: '100%', padding: '12px' }}>
               Delete Account

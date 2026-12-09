@@ -1,6 +1,7 @@
 "use client";
 
 import { Sparkles } from "lucide-react";
+import { SoftIcon } from "@/components/ui/soft-icon";
 import type { LayerId } from "@/lib/wardrobe";
 
 function Icon({ layer }: { layer: LayerId }) {
@@ -109,7 +110,9 @@ export function LayerRail({
                   selected ? "bg-[#F43F5E] text-white" : "text-[#1F1A1D] hover:bg-[#F3ECEA]"
                 }`}
               >
-                <Icon layer={row.layer} />
+                <SoftIcon id={selected ? `${row.layer}-on` : row.layer}>
+                  <Icon layer={row.layer} />
+                </SoftIcon>
                 {on ? <span className={`absolute right-1 top-1 h-1.5 w-1.5 rounded-full ${selected ? "bg-white" : "bg-[#F43F5E]"}`} /> : null}
               </button>
             </div>

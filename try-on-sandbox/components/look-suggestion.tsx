@@ -1,6 +1,8 @@
 "use client";
 
-import { ArrowRight, LoaderCircle, RotateCcw, Upload } from "lucide-react";
+import { ArrowRight, RotateCcw, Upload } from "lucide-react";
+import { ConfirmButton } from "@/components/ui/confirm-button";
+import { SkeletonBars, SkeletonCard } from "@/components/ui/skeleton";
 import type { FaceSelection } from "@/lib/face-styles";
 
 export type LookSuggestionResult = {
@@ -32,16 +34,15 @@ export function LookSuggestion({
   return (
     <section className="mx-auto flex w-full max-w-4xl flex-col gap-4">
       <div className="flex flex-wrap items-center justify-center gap-2">
-        <button
-          type="button"
-          data-suggest-scan
+        <ConfirmButton
+          marker="scan"
           onClick={onScan}
           disabled={!photoSrc || busy}
           className="inline-flex items-center gap-2 rounded-full bg-[#F43F5E] px-4 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-white shadow-[0_8px_20px_rgba(244,63,94,0.25)] hover:bg-[#FB7185] disabled:opacity-40"
         >
-          {busy ? <LoaderCircle className="animate-spin" size={14} /> : null}
+          {busy ? <SkeletonBars /> : null}
           Scan & Suggest Best Look
-        </button>
+        </ConfirmButton>
         <button
           type="button"
           data-suggest-next
@@ -82,12 +83,7 @@ export function LookSuggestion({
             <span className="absolute left-3 top-3 z-10 rounded-full bg-white/85 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#1F1A1D] shadow-sm">
               AI Suggestion
             </span>
-            {busy ? (
-              <div className="pointer-events-none absolute right-3 top-3 z-10 inline-flex items-center gap-1 rounded-full bg-white/85 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#1F1A1D] shadow-sm">
-                <LoaderCircle className="animate-spin" size={12} />
-                Scanning
-              </div>
-            ) : null}
+            {busy ? <SkeletonCard label="Scanning a look" /> : null}
             {suggestion?.imageUrl ? (
               <img src={suggestion.imageUrl} alt={suggestion.title} className="h-full w-full object-contain object-center" />
             ) : (
@@ -108,15 +104,14 @@ export function LookSuggestion({
               ))}
             </ul>
           ) : null}
-          <button
-            type="button"
-            data-suggest-apply
+          <ConfirmButton
+            marker="apply"
             onClick={onApply}
             disabled={!suggestion?.imageUrl}
             className="rounded-full bg-[#F43F5E] px-4 py-3 text-xs font-semibold uppercase tracking-[0.12em] text-white shadow-[0_8px_20px_rgba(244,63,94,0.25)] hover:bg-[#FB7185] disabled:opacity-40"
           >
             Use This Look With My Outfits
-          </button>
+          </ConfirmButton>
         </div>
       </div>
     </section>

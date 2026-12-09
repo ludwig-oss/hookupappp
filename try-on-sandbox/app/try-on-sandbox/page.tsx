@@ -1,10 +1,11 @@
-import type { Metadata } from "next";
-import { TryOnSandbox } from "@/components/try-on-sandbox";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: "Virtual Try-On Sandbox",
-};
-
-export default function TryOnSandboxPage() {
-  return <TryOnSandbox />;
+export default async function TryOnSandboxPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ photo?: string }>;
+}) {
+  const params = await searchParams;
+  const photo = params.photo ? `?photo=${encodeURIComponent(params.photo)}` : "";
+  redirect(`/${photo}`);
 }

@@ -1,7 +1,9 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronLeft, ChevronRight, ChevronUp, Eye, LoaderCircle, Minus, Plus, Upload } from "lucide-react";
+import { ChevronLeft, ChevronRight, ChevronUp, Eye, Minus, Plus, Upload } from "lucide-react";
+import { Sheet } from "@/components/ui/sheet";
+import { SkeletonBars } from "@/components/ui/skeleton";
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { LayerRail } from "@/components/layer-rail";
 import { PiercingLayers } from "@/components/piercing-layers";
@@ -70,18 +72,34 @@ export function OutfitPieceCard({
   onRemove: () => void;
   canRemove: boolean;
 }) {
+  const [confirm, setConfirm] = useState(false);
   return (
     <article className="relative aspect-[3/5] w-full min-w-0 overflow-hidden rounded-[28px] border border-white bg-[#F3ECEA] shadow-[0_18px_40px_rgba(244,63,94,0.12)]">
       <Badge>Outfit Piece</Badge>
       {canRemove ? (
         <button
           type="button"
-          onClick={onRemove}
+          onClick={() => setConfirm(true)}
           className="absolute right-3 top-3 z-[60] rounded-full bg-white px-3 py-1 text-xs font-semibold uppercase text-[#1F1A1D] shadow-sm"
         >
           Remove Item
         </button>
       ) : null}
+      <Sheet open={confirm} title="Remove this item?" onClose={() => setConfirm(false)}>
+        <p className="mt-2 text-sm text-[#1F1A1D]/75">This takes the piece off the look. The photo stays.</p>
+        <div className="mt-16 border-t border-[#F3ECEA] pt-8">
+          <button
+            type="button"
+            className="w-full rounded-full bg-[#9F1239] px-4 py-3 text-xs font-semibold uppercase tracking-[0.12em] text-white"
+            onClick={() => {
+              setConfirm(false);
+              onRemove();
+            }}
+          >
+            Delete item
+          </button>
+        </div>
+      </Sheet>
       <div className="absolute inset-0 flex items-center justify-center p-8">
         <AnimatePresence mode="popLayout" initial={false}>
           <motion.div
@@ -146,6 +164,16 @@ export function LookCard({
   const stageRef = useRef<HTMLDivElement>(null);
   const swipeStart = useRef<number | null>(null);
   const [photo, setPhoto] = useState<PhotoFrame>({ x: 0, y: 0, scale: 1 });
+  const [expanded, setExpanded] = useState(false);
+  const [confirmPhoto, setConfirmPhoto] = useState(false);
+  useEffect(() => {
+    if (!expanded) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [expanded]);
   const photoRef = useRef(photo);
   photoRef.current = photo;
   const directionRef = useRef<Partial<Record<LayerId, 1 | -1>>>({});
@@ -355,9 +383,29 @@ export function LookCard({
   ];
 
   return (
-    <article
+    <>
+    {expanded ? <div className="aspect-[3/5] w-full" /> : null}
+    <AnimatePresence>
+      {expanded ? (
+        <motion.button
+          type="button"
+          aria-label="Close look"
+          className="fixed inset-0 z-40 bg-black/45 backdrop-blur-[2px]"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          onClick={() => setExpanded(false)}
+        />
+      ) : null}
+    </AnimatePresence>
+    <motion.article
       ref={cardRef}
-      className="relative aspect-[3/5] w-full min-w-0 overflow-hidden rounded-[28px] border border-white bg-white shadow-[0_18px_40px_rgba(244,63,94,0.14)]"
+      layout
+      className={
+        expanded
+          ? "fixed inset-0 z-50 aspect-auto overflow-hidden rounded-none border-0 bg-white"
+          : "relative aspect-[3/5] w-full min-w-0 overflow-hidden rounded-[28px] border border-white bg-white shadow-[0_18px_40px_rgba(244,63,94,0.14)]"
+      }
       style={{ touchAction: "none" }}
       onPointerDown={(event) => {
         const target = event.target as HTMLElement;
@@ -456,9 +504,18 @@ export function LookCard({
         {extra}
       </div>
       <Badge>Your Look</Badge>
+      <button
+        type="button"
+        data-no-swipe
+        data-no-zoom
+        onClick={() => setExpanded((open) => !open)}
+        className="absolute left-28 top-3 z-[60] rounded-full bg-white/90 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#1F1A1D] shadow-sm"
+      >
+        {expanded ? "Close" : "Full screen"}
+      </button>
       {faceEditing ? (
         <div className="pointer-events-none absolute left-3 top-12 z-[60] inline-flex items-center gap-1 rounded-full bg-white/85 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#1F1A1D] shadow-sm">
-          <LoaderCircle className="animate-spin" size={12} />
+          <SkeletonBars />
           Editing face
         </div>
       ) : null}
@@ -479,7 +536,7 @@ export function LookCard({
           type="button"
           data-no-swipe
           data-no-zoom
-          onClick={onRemovePhoto}
+          onClick={() => setConfirmPhoto(true)}
           className="absolute right-3 top-3 z-[60] rounded-full bg-white px-3 py-1 text-xs font-semibold uppercase text-[#1F1A1D] shadow-sm"
         >
           Remove
@@ -518,6 +575,23 @@ export function LookCard({
       </div>
       <LayerRail active={active} worn={worn} onCycle={onCycle} onShuffle={onShuffle} />
       <NextButton onClick={onNext} />
-    </article>
+    </motion.article>
+    <Sheet open={confirmPhoto} title="Remove this photo?" onClose={() => setConfirmPhoto(false)}>
+      <p className="mt-2 text-sm text-[#1F1A1D]/75">The outfit layers stay in your wardrobe. This only clears the portrait.</p>
+      <div className="mt-16 border-t border-[#F3ECEA] pt-8">
+        <button
+          type="button"
+          className="w-full rounded-full bg-[#9F1239] px-4 py-3 text-xs font-semibold uppercase tracking-[0.12em] text-white"
+          onClick={() => {
+            setConfirmPhoto(false);
+            setExpanded(false);
+            onRemovePhoto();
+          }}
+        >
+          Delete photo
+        </button>
+      </div>
+    </Sheet>
+    </>
   );
 }

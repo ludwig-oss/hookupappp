@@ -1,8 +1,12 @@
 "use client";
 
-import { Dice5, LoaderCircle, RotateCcw, Sparkles, Upload } from "lucide-react";
-import { useRef, useState, type DragEvent } from "react";
+import { Dice5, RotateCcw, Sparkles, Upload } from "lucide-react";
+import { useEffect, useRef, useState, type DragEvent } from "react";
 import { LookCard, OutfitPieceCard, type LookPiece } from "@/components/comparison-card";
+import { ConfirmButton } from "@/components/ui/confirm-button";
+import { SoftIcon } from "@/components/ui/soft-icon";
+import { SkeletonBars } from "@/components/ui/skeleton";
+import { buzz } from "@/lib/haptic";
 import { FaceBase } from "@/components/face-base";
 import { FaceStudio } from "@/components/face-studio";
 import { LookSuggestion, type LookSuggestionResult } from "@/components/look-suggestion";
@@ -116,7 +120,13 @@ function Slider({
 const emptyUploads = () => Object.fromEntries(LAYER_IDS.map((layer) => [layer, [] as UploadItem[]])) as Record<LayerId, UploadItem[]>;
 const zeroNonce = () => Object.fromEntries(LAYER_IDS.map((layer) => [layer, 0])) as Record<LayerId, number>;
 
-export function TryOnSandbox() {
+export function TryOnSandbox({
+  initialPhotoUrl = null,
+  seedGarmentUrls = [],
+}: {
+  initialPhotoUrl?: string | null;
+  seedGarmentUrls?: string[];
+} = {}) {
   const fileRef = useRef<File | null>(null);
   const explicitCategory = useRef(false);
   const photoInputRef = useRef<HTMLInputElement>(null);
@@ -215,6 +225,7 @@ export function TryOnSandbox() {
   }
 
   function shuffle() {
+    buzz("success");
     const look = shuffleLook(uploads);
     setWorn(look.worn);
     setFits((current) => ({ ...current, ...look.placements }));
@@ -266,6 +277,7 @@ export function TryOnSandbox() {
       setLookAnalysis(null);
       lookStep.current = 0;
       setNote("Photo background removed. Mapping the face on this device.");
+      buzz("success");
       void mapFace(url);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not remove that background.");
@@ -307,6 +319,7 @@ export function TryOnSandbox() {
         setCategoryChoice("auto");
       }
       const how = manual ? "Placed" : "Auto-detected";
+      buzz("success");
       setNote(`${how} as ${LAYER_LABEL[detected.layer].toLowerCase()} and snapped to that zone. Pick another category if it should move.`);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not remove that background.");
@@ -314,6 +327,42 @@ export function TryOnSandbox() {
       setPreparing(null);
     }
   }
+
+  const photoAction = useRef<(file: File) => Promise<void>>(async () => undefined);
+  const garmentAction = useRef<(file: File) => Promise<void>>(async () => undefined);
+  photoAction.current = usePhoto;
+  garmentAction.current = useGarment;
+  const seededPhoto = useRef(false);
+  const seededGarments = useRef(false);
+
+  useEffect(() => {
+    if (seededPhoto.current) return;
+    const query = new URLSearchParams(window.location.search).get("photo");
+    const photo = initialPhotoUrl || query;
+    if (!photo) return;
+    seededPhoto.current = true;
+    void fetch(photo)
+      .then((response) => response.blob())
+      .then((blob) => photoAction.current(new File([blob], "profile.jpg", { type: blob.type || "image/jpeg" })))
+      .catch(() => setNote("Could not load the profile photo. Upload one instead."));
+  }, [initialPhotoUrl]);
+
+  useEffect(() => {
+    if (seededGarments.current || seedGarmentUrls.length === 0) return;
+    seededGarments.current = true;
+    const urls = seedGarmentUrls;
+    void (async () => {
+      for (let index = 0; index < urls.length; index += 1) {
+        try {
+          const blob = await fetch(urls[index]).then((response) => response.blob());
+          await garmentAction.current(new File([blob], `wardrobe-${index}.png`, { type: blob.type || "image/png" }));
+          await new Promise((resolve) => window.setTimeout(resolve, 40));
+        } catch {
+          /* skip a wardrobe item that cannot be read */
+        }
+      }
+    })();
+  }, [seedGarmentUrls]);
 
   function chooseCategory(to: LayerId) {
     setCategoryChoice(to);
@@ -905,29 +954,29 @@ export function TryOnSandbox() {
             if (file) void usePhoto(file);
           }}
         />
-        <div className="mx-auto mb-4 grid w-full max-w-md grid-cols-2 rounded-full bg-[#F3ECEA] p-1">
-          <button
-            type="button"
-            data-mode="outfit"
-            aria-pressed={studioMode === "outfit"}
-            onClick={() => setStudioMode("outfit")}
-            className={`rounded-full px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.08em] ${
-              studioMode === "outfit" ? "bg-white text-[#F43F5E] shadow-sm" : "text-[#1F1A1D]/70"
-            }`}
-          >
-            Outfit Studio
-          </button>
-          <button
-            type="button"
-            data-mode="face"
-            aria-pressed={studioMode === "face"}
-            onClick={() => setStudioMode("face")}
-            className={`rounded-full px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.08em] ${
-              studioMode === "face" ? "bg-white text-[#F43F5E] shadow-sm" : "text-[#1F1A1D]/70"
-            }`}
-          >
-            Face Studio
-          </button>
+        <div className="-mx-4 mb-4 flex gap-1 overflow-x-auto px-4">
+          <div className="mx-auto grid min-w-full max-w-lg grid-cols-3 rounded-full bg-[#F3ECEA] p-1">
+            {(
+              [
+                ["outfit", "Outfit Studio"],
+                ["face", "Face Studio"],
+                ["suggest", "AI Suggestions"],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                data-mode={id}
+                aria-pressed={studioMode === id}
+                onClick={() => setStudioMode(id)}
+                className={`rounded-full px-2 py-2 text-[11px] font-semibold uppercase tracking-[0.06em] ${
+                  studioMode === id ? "bg-white text-[#F43F5E] shadow-sm" : "text-[#1F1A1D]/70"
+                }`}
+              >
+                <SoftIcon id={studioMode === id ? `${id}-on` : `${id}-off`}>{label}</SoftIcon>
+              </button>
+            ))}
+          </div>
         </div>
 
         {studioMode === "suggest" ? (
@@ -950,7 +999,7 @@ export function TryOnSandbox() {
         ) : null}
 
         <section className={`mx-auto grid w-full max-w-4xl grid-cols-2 gap-4 ${studioMode === "outfit" ? "" : "hidden"}`}>
-          <div className="col-span-2 flex flex-wrap items-center justify-end gap-2">
+          <div className="col-span-2 -mx-4 flex items-center justify-end gap-2 overflow-x-auto px-4">
             <button
               type="button"
               onClick={() => photoInputRef.current?.click()}
@@ -974,15 +1023,15 @@ export function TryOnSandbox() {
                 }}
               />
             </label>
-            <button
-              type="button"
+            <ConfirmButton
+              haptic={false}
               onClick={shuffle}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#F43F5E] px-4 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-white shadow-[0_8px_20px_rgba(244,63,94,0.25)] hover:bg-[#FB7185]"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#F43F5E] px-4 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-white shadow-[0_8px_20px_rgba(244,63,94,0.25)] hover:bg-[#FB7185]"
             >
               <Dice5 size={14} />
               <Sparkles size={14} />
               Dress Me Up
-            </button>
+            </ConfirmButton>
             <label className="inline-flex items-center gap-2 rounded-full border border-white bg-white/80 px-3 py-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#1F1A1D] shadow-sm">
               Category
               <select
@@ -1039,7 +1088,7 @@ export function TryOnSandbox() {
               extra={
                 preparing ? (
                   <div className="pointer-events-none absolute left-3 top-12 z-[60] inline-flex items-center gap-1 rounded-full bg-white/85 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] text-[#1F1A1D] shadow-sm">
-                    <LoaderCircle className="animate-spin" size={12} />
+                    <SkeletonBars />
                     Removing background
                   </div>
                 ) : null
@@ -1055,7 +1104,7 @@ export function TryOnSandbox() {
             <span className="absolute left-3 top-3 z-[60] rounded-full bg-white/85 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] shadow-sm">Portrait</span>
             {morphLabel ? (
               <div className="pointer-events-none absolute left-3 top-12 z-[60] inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.08em] shadow-sm">
-                <LoaderCircle className="animate-spin" size={12} />
+                <SkeletonBars />
                 {morphLabel}
               </div>
             ) : null}
@@ -1193,15 +1242,14 @@ export function TryOnSandbox() {
                 />
               </div>
               <div className="mt-4 flex flex-wrap items-center gap-3">
-                <button
-                  type="button"
+                <ConfirmButton
                   onClick={regenerate}
                   disabled={!uploadUrl || busy}
                   className="inline-flex items-center gap-2 rounded-full bg-[#F43F5E] px-4 py-2 text-xs font-semibold uppercase tracking-[0.14em] text-white hover:bg-[#FB7185] disabled:opacity-40"
                 >
-                  {busy ? <LoaderCircle className="animate-spin" size={14} /> : null}
+                  {busy ? <SkeletonBars /> : null}
                   Regenerate studio base
-                </button>
+                </ConfirmButton>
                 <p className="text-[11px] leading-4 text-[#1F1A1D]/70">
                   {activePiece ? `${LAYER_LABEL[active]} · ${activePiece.label}` : LAYER_LABEL[active]}. Drag, resize, or zoom without moving the other layers.
                 </p>

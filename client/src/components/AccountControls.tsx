@@ -84,21 +84,23 @@ export default function AccountControls() {
       </label>
       <button
         type="button"
-        className="danger-btn"
-        disabled={busy}
-        onClick={() => setDeleteOpen(true)}
-        style={{ width: '100%', padding: 12 }}
-      >
-        Delete Account
-      </button>
-      <button
-        type="button"
         disabled={busy}
         onClick={() => logout()}
         style={{ width: '100%', marginTop: 12, padding: 12, borderRadius: 8, border: '2px solid #111', background: '#111', color: '#fff', fontWeight: 700, cursor: 'pointer' }}
       >
         Log out
       </button>
+      <div style={{ marginTop: 64, paddingTop: 32, borderTop: '1px solid #e5e7eb' }}>
+        <button
+          type="button"
+          className="danger-btn"
+          disabled={busy}
+          onClick={() => setDeleteOpen(true)}
+          style={{ width: '100%', padding: 12 }}
+        >
+          Delete Account
+        </button>
+      </div>
 
       {pauseOpen ? (
         <Confirm
@@ -147,18 +149,14 @@ function Confirm({
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      style={{
-        position: 'fixed',
-        inset: 0,
-        background: 'rgba(0,0,0,0.55)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: 20,
-        zIndex: 80,
-      }}
+      className="craft-sheet-backdrop"
+      onClick={onNo}
     >
-      <div style={{ width: 'min(420px, 100%)', background: '#fff', borderRadius: 16, padding: 20 }}>
+      <div
+        className="craft-sheet"
+        onClick={(event) => event.stopPropagation()}
+        style={{ width: 'min(420px, 100%)', marginBottom: 0 }}
+      >
         <h3 style={{ marginTop: 0 }}>{title}</h3>
         <p style={{ color: '#374151', lineHeight: 1.45 }}>{body}</p>
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>

@@ -7,8 +7,7 @@ import { getLanguageName } from '../constants/languages';
 import { speakGuideLine, translateGuideText } from '../lib/aiGuideSpeech';
 import AiGuideDemo from './AiGuideDemo';
 import AiGuideChat from './AiGuideChat';
-import FashionDesk from './fashion/FashionDesk';
-import AppearanceDesk from './appearance/AppearanceDesk';
+import StudioHost from '../studio/StudioHost';
 import IntimacyDesk from './intimacy/IntimacyDesk';
 import GuideHelpGate from './GuideHelpGate';
 import './AiGuideStudio.css';
@@ -347,37 +346,14 @@ export default function AiGuideStudio({
   if (inChat && featured) {
     return (
       <div className="ai-studio-overlay ai-studio-overlay--chat">
-        {showFashion ? (
-          <FashionDesk
-            guide={
-              coversDesk(featured, 'fashion') || featured.id === 'elena'
-                ? featured
-                : guides.find((g) => g.id === 'elena') || fashionCrew[0] || featured
-            }
-            stylists={fashionCrew}
-            onPickStylist={(g) => setSelected(g)}
-            onClose={() => setShowFashion(false)}
-            onSpeaking={setSpeaking}
-          />
-        ) : showAppearance ? (
-          <AppearanceDesk
-            key={startOnHair ? 'hair' : 'face'}
-            guide={
-              coversDesk(featured, 'appearance') || coversDesk(featured, 'hair') || featured.id === 'elena'
-                ? featured
-                : startOnHair
-                  ? hairCrew.find((g) => g.id === 'kayra-theodore') || hairCrew[0] || featured
-                  : appearanceCrew[0] || featured
-            }
-            stylists={appearanceCrew}
-            hairStylists={hairCrew}
-            initialTab={startOnHair ? 'hair' : 'scan'}
-            onPickStylist={(g) => setSelected(g)}
+        {showFashion || showAppearance ? (
+          <StudioHost
+            profilePhoto={typeof user?.profilePicture === 'string' ? user.profilePicture : null}
             onClose={() => {
+              setShowFashion(false);
               setShowAppearance(false);
               setStartOnHair(false);
             }}
-            onSpeaking={setSpeaking}
           />
         ) : (
           <AiGuideChat
@@ -575,33 +551,14 @@ export default function AiGuideStudio({
               onSpeaking={setSpeaking}
               startOnTermAct={startOnTermAct}
             />
-          ) : showAppearance && featured ? (
-            <AppearanceDesk
-              key={startOnHair ? 'hair' : 'face'}
-              guide={
-                coversDesk(featured, 'appearance') || coversDesk(featured, 'hair') || featured.id === 'elena'
-                  ? featured
-                  : startOnHair
-                    ? hairCrew.find((g) => g.id === 'kayra-theodore') || hairCrew[0] || featured
-                    : appearanceCrew[0] || featured
-              }
-              stylists={appearanceCrew}
-              hairStylists={hairCrew}
-              initialTab={startOnHair ? 'hair' : 'scan'}
-              onPickStylist={(g) => setSelected(g)}
+          ) : (showAppearance || showFashion) && featured ? (
+            <StudioHost
+              profilePhoto={typeof user?.profilePicture === 'string' ? user.profilePicture : null}
               onClose={() => {
                 setShowAppearance(false);
+                setShowFashion(false);
                 setStartOnHair(false);
               }}
-              onSpeaking={setSpeaking}
-            />
-          ) : showFashion && featured ? (
-            <FashionDesk
-              guide={coversDesk(featured, 'fashion') || featured.id === 'elena' ? featured : fashionCrew[0] || featured}
-              stylists={fashionCrew}
-              onPickStylist={(g) => setSelected(g)}
-              onClose={() => setShowFashion(false)}
-              onSpeaking={setSpeaking}
             />
           ) : (
             <>

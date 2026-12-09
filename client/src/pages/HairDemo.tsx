@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import axios from 'axios';
-import AppearanceDesk from '../components/appearance/AppearanceDesk';
+import StudioHost from '../studio/StudioHost';
 import { aiGuidesAPI, type AiGuideCharacter } from '../api/aiGuides';
 import { persistAuth } from '../lib/authStorage';
 import { clearLoggedOutFlag } from '../lib/endSession';
@@ -63,15 +63,10 @@ export default function HairDemo() {
   return (
     <div style={{ minHeight: '100vh', background: '#0c0c10', color: '#fff' }}>
       <p style={{ margin: 0, padding: '10px 16px', color: '#c4a574', fontSize: 13 }}>Demo user · {who}</p>
-      <AppearanceDesk
-        guide={guide}
-        hairStylists={crew}
-        onPickStylist={setGuide}
-        initialTab="hair"
+      <StudioHost
         onClose={() => {
           window.location.assign('/dashboard');
         }}
-        onSpeaking={() => undefined}
       />
     </div>
   );

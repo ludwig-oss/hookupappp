@@ -28,17 +28,21 @@ function scratch(name: string, width: number, height: number) {
   return canvas;
 }
 
-function drawContain(
+function drawFit(
   ctx: CanvasRenderingContext2D,
   image: HTMLImageElement,
   width: number,
   height: number,
+  fit: "cover" | "contain",
 ) {
   const sourceWidth = image.naturalWidth || image.width;
   const sourceHeight = image.naturalHeight || image.height;
   ctx.clearRect(0, 0, width, height);
   if (!sourceWidth || !sourceHeight) return;
-  const scale = Math.min(width / sourceWidth, height / sourceHeight);
+  const scale =
+    fit === "cover"
+      ? Math.max(width / sourceWidth, height / sourceHeight)
+      : Math.min(width / sourceWidth, height / sourceHeight);
   const drawWidth = sourceWidth * scale;
   const drawHeight = sourceHeight * scale;
   ctx.drawImage(image, (width - drawWidth) / 2, (height - drawHeight) / 2, drawWidth, drawHeight);
@@ -87,7 +91,12 @@ function drawBand(
   ctx.drawImage(temp, 0, 0);
 }
 
-export function paintPortrait(canvas: HTMLCanvasElement, image: HTMLImageElement, features: FaceFeatures) {
+export function paintPortrait(
+  canvas: HTMLCanvasElement,
+  image: HTMLImageElement,
+  features: FaceFeatures,
+  fit: "cover" | "contain" = "contain",
+) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
   const width = canvas.width;
@@ -98,7 +107,7 @@ export function paintPortrait(canvas: HTMLCanvasElement, image: HTMLImageElement
 
   baseCtx.setTransform(1, 0, 0, 1, 0, 0);
   baseCtx.clearRect(0, 0, width, height);
-  drawContain(baseCtx, image, width, height);
+  drawFit(baseCtx, image, width, height, fit);
 
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, width, height);

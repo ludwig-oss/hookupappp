@@ -2,10 +2,10 @@
 
 import { LoaderCircle, RotateCcw, Upload } from "lucide-react";
 import { useRef, useState, type DragEvent } from "react";
-import { ComparisonCard } from "@/components/comparison-card";
+import { LookCard, OutfitPieceCard } from "@/components/comparison-card";
 import { StudioPhoto } from "@/components/photo-layers";
 import { RegionGuides } from "@/components/warped-photo";
-import { MODEL_SRC } from "@/lib/photo-sources";
+import { removeLightBackground } from "@/lib/remove-background";
 import {
   DEFAULT_FIT,
   ZERO_FEATURES,
@@ -15,9 +15,12 @@ import {
 } from "@/lib/features";
 
 const OUTFITS: { id: OutfitId; name: string }[] = [
-  { id: "dress", name: "Olive linen dress" },
-  { id: "jeans", name: "Blue jeans" },
-  { id: "top", name: "White off-shoulder top" },
+  { id: "dress", name: "Dress" },
+  { id: "jeans", name: "Trousers" },
+  { id: "top", name: "Shirt" },
+  { id: "shoes", name: "Shoes" },
+  { id: "glasses", name: "Glasses" },
+  { id: "bag", name: "Handbag" },
 ];
 
 type GenerateResponse = {
@@ -96,6 +99,8 @@ function Slider({
 
 export function TryOnSandbox() {
   const fileRef = useRef<File | null>(null);
+  const photoInputRef = useRef<HTMLInputElement>(null);
+  const garmentInputRef = useRef<HTMLInputElement>(null);
   const [index, setIndex] = useState(0);
   const [fits, setFits] = useState<Record<OutfitId, Placement>>(DEFAULT_FIT);
   const [features, setFeatures] = useState<FaceFeatures>(ZERO_FEATURES);
@@ -106,6 +111,7 @@ export function TryOnSandbox() {
   const [activeBand, setActiveBand] = useState<keyof FaceFeatures | null>(null);
   const [dropOver, setDropOver] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [preparing, setPreparing] = useState<"photo" | "garment" | null>(null);
   const [note, setNote] = useState(
     "Demo mode is on. Slide outfits and face controls with no API key. Add FAL_KEY in try-on-sandbox/.env.local for a real studio base.",
   );
@@ -128,38 +134,75 @@ export function TryOnSandbox() {
     setFits((current) => ({ ...current, [outfit.id]: next }));
   }
 
-  function usePhoto(file: File) {
+  function replaceUrl(previous: string | null, next: string | null) {
+    if (previous?.startsWith("blob:")) URL.revokeObjectURL(previous);
+    return next;
+  }
+
+  async function usePhoto(file: File) {
     if (!file.type.startsWith("image/")) {
       setError("Choose an image file.");
       return;
     }
-    fileRef.current = file;
-    const url = URL.createObjectURL(file);
-    setUploadUrl((previous) => {
-      if (previous) URL.revokeObjectURL(previous);
-      return url;
-    });
-    setStudioUrl(null);
-    setPrompt(null);
+    setPreparing("photo");
     setError(null);
-    setNote("Photo loaded. Face sliders stay in the top 25%. Clothes stay on the torso from 28% to 90%.");
+    try {
+      const url = await removeLightBackground(file);
+      fileRef.current = file;
+      setUploadUrl((previous) => replaceUrl(previous, url));
+      setStudioUrl(null);
+      setPrompt(null);
+      setNote("Photo background removed. Drag the piece on your look, or pull a corner to resize it.");
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not remove that background.");
+    } finally {
+      setPreparing(null);
+    }
   }
 
-  function useGarment(file: File) {
-    const isPng = file.type === "image/png" || file.name.toLowerCase().endsWith(".png");
-    if (!isPng) {
-      setError("Upload a transparent PNG for the garment.");
+  async function useGarment(file: File) {
+    if (!file.type.startsWith("image/")) {
+      setError("Choose an image file.");
       return;
     }
-    const url = URL.createObjectURL(file);
+    const slot = outfit.id;
+    setPreparing("garment");
+    setError(null);
+    try {
+      const url = await removeLightBackground(file);
+      setGarments((current) => {
+        const previous = current[slot];
+        if (previous?.startsWith("blob:")) URL.revokeObjectURL(previous);
+        return { ...current, [slot]: url };
+      });
+      setNote(`${outfit.name} background removed. It is centered on the left and fitted on your look.`);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not remove that background.");
+    } finally {
+      setPreparing(null);
+    }
+  }
+
+  function clearPhoto() {
+    if (photoInputRef.current) photoInputRef.current.value = "";
+    setUploadUrl((previous) => replaceUrl(previous, null));
+    setStudioUrl(null);
+    fileRef.current = null;
+    setPrompt(null);
+    setNote("Photo cleared. Upload another one whenever you want.");
+  }
+
+  function clearGarment() {
+    if (garmentInputRef.current) garmentInputRef.current.value = "";
     const slot = outfit.id;
     setGarments((current) => {
       const previous = current[slot];
       if (previous?.startsWith("blob:")) URL.revokeObjectURL(previous);
-      return { ...current, [slot]: url };
+      const next = { ...current };
+      delete next[slot];
+      return next;
     });
-    setError(null);
-    setNote(`${outfit.name} is using your transparent PNG. It stays on the torso, below the face.`);
+    setNote(`${outfit.name} removed. Upload a new piece for this slot.`);
   }
 
   function onDrop(event: DragEvent<HTMLElement>) {
@@ -205,7 +248,7 @@ export function TryOnSandbox() {
     }
   }
 
-  const yourBase = <StudioPhoto src={displaySrc} alt="Your look" features={features} />;
+  const yourBase = <StudioPhoto src={displaySrc} alt="Your look" features={features} cover />;
   const garmentSrc = garments[outfit.id] ?? null;
 
   return (
@@ -225,40 +268,39 @@ export function TryOnSandbox() {
               <Upload size={14} />
               Upload Your Photo
               <input
+                ref={photoInputRef}
                 type="file"
                 accept="image/*"
                 className="sr-only"
                 onChange={(event) => {
                   const file = event.target.files?.[0];
                   event.target.value = "";
-                  if (file) usePhoto(file);
+                  if (file) void usePhoto(file);
                 }}
               />
             </label>
             <label className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-white px-4 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#173138] shadow-sm">
               <Upload size={14} />
-              Upload Transparent Garment (.png)
+              Upload Garment
               <input
+                ref={garmentInputRef}
                 type="file"
-                accept="image/png,.png"
+                accept="image/*"
                 className="sr-only"
                 onChange={(event) => {
                   const file = event.target.files?.[0];
                   event.target.value = "";
-                  if (file) useGarment(file);
+                  if (file) void useGarment(file);
                 }}
               />
             </label>
           </div>
-          <ComparisonCard
-            badge="Average"
+          <OutfitPieceCard
             outfitId={outfit.id}
             garmentSrc={garmentSrc}
-            placement={placement}
-            onPlacement={setPlacement}
             onNext={() => cycle(1)}
-            onPrev={() => cycle(-1)}
-            base={<StudioPhoto src={MODEL_SRC} alt="Average model" />}
+            onRemove={clearGarment}
+            canRemove={Boolean(garmentSrc)}
           />
           <div
             className={`min-w-0 rounded-2xl ${dropOver ? "ring-2 ring-white" : ""}`}
@@ -269,8 +311,7 @@ export function TryOnSandbox() {
             onDragLeave={() => setDropOver(false)}
             onDrop={onDrop}
           >
-            <ComparisonCard
-              badge="Your Look"
+            <LookCard
               outfitId={outfit.id}
               garmentSrc={garmentSrc}
               placement={placement}
@@ -278,13 +319,15 @@ export function TryOnSandbox() {
               onNext={() => cycle(1)}
               onPrev={() => cycle(-1)}
               base={yourBase}
+              onRemovePhoto={clearPhoto}
+              showRemovePhoto={Boolean(displaySrc)}
               extra={
                 <>
                   <RegionGuides active={activeBand} showAll={guides} />
-                  {busy ? (
+                  {busy || preparing ? (
                     <div className="absolute inset-0 z-40 flex items-center justify-center bg-[#B5CAD1]/70 text-xs font-semibold uppercase tracking-[0.16em]">
                       <LoaderCircle className="mr-2 animate-spin" size={16} />
-                      Generating
+                      {preparing ? "Removing background" : "Generating"}
                     </div>
                   ) : null}
                 </>
@@ -293,21 +336,21 @@ export function TryOnSandbox() {
           </div>
         </section>
 
-        <div className="mt-4 flex items-center justify-center gap-3">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em]">{outfit.name}</p>
-          <div className="flex items-center gap-1.5">
-            {OUTFITS.map((item, itemIndex) => (
-              <button
-                key={item.id}
-                type="button"
-                aria-label={item.name}
-                onClick={() => setIndex(itemIndex)}
-                className={
-                  itemIndex === index ? "h-2 w-6 rounded-full bg-[#173138]" : "h-2 w-2 rounded-full bg-[#173138]/30"
-                }
-              />
-            ))}
-          </div>
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+          {OUTFITS.map((item, itemIndex) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setIndex(itemIndex)}
+              className={
+                itemIndex === index
+                  ? "rounded-full bg-[#173138] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-white"
+                  : "rounded-full bg-white/70 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#173138]"
+              }
+            >
+              {item.name}
+            </button>
+          ))}
         </div>
 
         <section className="mt-4 rounded-3xl bg-white/75 p-4 shadow-[0_10px_30px_rgba(23,49,56,0.08)] backdrop-blur-md sm:p-5">
@@ -380,30 +423,38 @@ export function TryOnSandbox() {
                   Reset
                 </button>
               </div>
-              <div className="grid gap-3 sm:grid-cols-3">
+              <div className="grid gap-3 sm:grid-cols-2">
                 <Slider
                   label="Top %"
                   value={Math.round(placement.top)}
-                  min={28}
-                  max={80}
-                  hint="Torso only, from 28% to 90%"
+                  min={0}
+                  max={90}
+                  hint="Drag on the photo, or set it here"
                   onChange={(value) => setPlacement({ ...placement, top: value })}
                 />
                 <Slider
                   label="Left %"
                   value={Math.round(placement.left)}
                   min={0}
-                  max={70}
+                  max={80}
                   hint="Horizontal"
                   onChange={(value) => setPlacement({ ...placement, left: value })}
                 />
                 <Slider
                   label="Width %"
                   value={Math.round(placement.width)}
-                  min={28}
-                  max={90}
-                  hint="Garment width"
+                  min={8}
+                  max={100}
+                  hint="Or pull a corner handle"
                   onChange={(value) => setPlacement({ ...placement, width: value })}
+                />
+                <Slider
+                  label="Height %"
+                  value={Math.round(placement.height)}
+                  min={6}
+                  max={100}
+                  hint="Corner handles resize both axes"
+                  onChange={(value) => setPlacement({ ...placement, height: value })}
                 />
               </div>
               <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -417,7 +468,7 @@ export function TryOnSandbox() {
                   Regenerate studio base
                 </button>
                 <p className="text-[11px] leading-4 text-[#173138]/70">
-                  Drag a garment on either card. The green arrow or a swipe changes outfits.
+                  Drag a piece on your photo. Hover it to show the corner handles.
                 </p>
               </div>
               {error ? <p className="mt-3 text-sm text-[#7A2E2E]">{error}</p> : null}

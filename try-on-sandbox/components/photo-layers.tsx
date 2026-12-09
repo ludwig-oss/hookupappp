@@ -34,10 +34,12 @@ export function StudioPhoto({
   src,
   alt,
   features,
+  cover = false,
 }: {
   src: string | null;
   alt: string;
   features?: FaceFeatures;
+  cover?: boolean;
 }) {
   const current = useLoadedSrc(src);
   const warping = Boolean(
@@ -50,8 +52,13 @@ export function StudioPhoto({
 
   return (
     <div className="absolute inset-0 z-10">
-      <img src={current} alt={alt} draggable={false} className="absolute inset-0 h-full w-full object-contain" />
-      {warping && features ? <WarpedPhoto src={current} features={features} /> : null}
+      <img
+        src={current}
+        alt={alt}
+        draggable={false}
+        className={`absolute inset-0 h-full w-full ${cover ? "object-cover" : "object-contain"}`}
+      />
+      {warping && features ? <WarpedPhoto src={current} features={features} fit={cover ? "cover" : "contain"} /> : null}
     </div>
   );
 }
@@ -73,6 +80,11 @@ export function GarmentOutline({ id }: { id: OutfitId }) {
         <path d="M30 10 H90 V28 L84 172 H64 L58 46 H62 L56 172 H36 L30 28 Z" {...stroke} />
       ) : null}
       {id === "top" ? <path d="M24 36 C42 14 78 14 96 36 L114 62 L98 76 L92 118 H28 L22 76 L6 62 Z" {...stroke} /> : null}
+      {id === "shoes" ? <path d="M18 78 H58 C70 78 74 96 62 104 H16 Z M62 78 H104 C112 90 108 108 90 108 H58 Z" {...stroke} /> : null}
+      {id === "glasses" ? (
+        <path d="M18 70 H50 V98 H18 Z M70 70 H102 V98 H70 Z M50 82 H70" {...stroke} />
+      ) : null}
+      {id === "bag" ? <path d="M40 48 H80 V58 H92 V150 H28 V58 H40 Z M48 48 V36 H72 V48" {...stroke} /> : null}
     </svg>
   );
 }
@@ -84,12 +96,5 @@ export function ClothingLayer({ id, uploadedSrc }: { id: OutfitId; uploadedSrc: 
 
   if (!src) return <GarmentOutline id={id} />;
 
-  return (
-    <img
-      src={src}
-      alt=""
-      draggable={false}
-      className="pointer-events-none h-full w-full object-contain object-top"
-    />
-  );
+  return <img src={src} alt="" draggable={false} className="pointer-events-none h-full w-full object-contain" />;
 }

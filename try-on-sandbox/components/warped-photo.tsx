@@ -4,7 +4,15 @@ import { useEffect, useRef, useState } from "react";
 import type { FaceFeatures } from "@/lib/features";
 import { GUIDE_BANDS, paintPortrait } from "@/lib/warp-photo";
 
-export function WarpedPhoto({ src, features }: { src: string; features: FaceFeatures }) {
+export function WarpedPhoto({
+  src,
+  features,
+  fit = "contain",
+}: {
+  src: string;
+  features: FaceFeatures;
+  fit?: "cover" | "contain";
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const imageRef = useRef<HTMLImageElement | null>(null);
   const [ready, setReady] = useState(0);
@@ -41,14 +49,14 @@ export function WarpedPhoto({ src, features }: { src: string; features: FaceFeat
         canvas.width = width;
         canvas.height = height;
       }
-      paintPortrait(canvas, image, features);
+      paintPortrait(canvas, image, features, fit);
     };
 
     draw();
     const observer = new ResizeObserver(draw);
     observer.observe(parent);
     return () => observer.disconnect();
-  }, [ready, features, src]);
+  }, [ready, features, src, fit]);
 
   return (
     <canvas

@@ -10,7 +10,7 @@ import { PiercingLayers } from "@/components/piercing-layers";
 import { ClothingLayer } from "@/components/photo-layers";
 import { clamp, type Placement } from "@/lib/features";
 import type { PiercingItem } from "@/lib/piercings";
-import { LAYER_IDS, type LayerId } from "@/lib/wardrobe";
+import { LAYER_IDS, LAYER_LABEL, type LayerId } from "@/lib/wardrobe";
 
 const slide = {
   initial: { y: 180, opacity: 0, scale: 0.95 },
@@ -64,6 +64,7 @@ export function OutfitPieceCard({
   onNext,
   onRemove,
   canRemove,
+  onUpload,
 }: {
   layer: LayerId;
   variantKey: string;
@@ -71,10 +72,26 @@ export function OutfitPieceCard({
   onNext: () => void;
   onRemove: () => void;
   canRemove: boolean;
+  onUpload: (file: File) => void;
 }) {
   const [confirm, setConfirm] = useState(false);
+  const [over, setOver] = useState(false);
+  const label = layer === "earrings" ? "earrings" : LAYER_LABEL[layer].toLowerCase();
   return (
-    <article className="relative aspect-[3/5] w-full min-w-0 overflow-hidden rounded-[28px] border border-white bg-[#F3ECEA] shadow-[0_18px_40px_rgba(244,63,94,0.12)]">
+    <article
+      className={`relative aspect-[3/5] w-full min-w-0 overflow-hidden rounded-[28px] border border-white bg-[#F3ECEA] shadow-[0_18px_40px_rgba(244,63,94,0.12)] ${over ? "ring-2 ring-[#F43F5E]" : ""}`}
+      onDragOver={(event) => {
+        event.preventDefault();
+        setOver(true);
+      }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(event) => {
+        event.preventDefault();
+        setOver(false);
+        const file = event.dataTransfer.files?.[0];
+        if (file) onUpload(file);
+      }}
+    >
       <Badge>Outfit Piece</Badge>
       {canRemove ? (
         <button
@@ -113,6 +130,27 @@ export function OutfitPieceCard({
             {garmentSrc ? <ClothingLayer uploadedSrc={garmentSrc} /> : null}
           </motion.div>
         </AnimatePresence>
+        <label className="absolute inset-x-6 bottom-16 z-20 flex cursor-pointer flex-col items-center gap-2 text-center">
+          <span className="inline-flex items-center gap-2 rounded-full bg-[#F43F5E] px-4 py-3 text-xs font-semibold uppercase tracking-[0.12em] text-white shadow-[0_8px_20px_rgba(244,63,94,0.25)]">
+            <Upload size={15} />
+            {garmentSrc ? `Replace ${label}` : `Upload ${label}`}
+          </span>
+          <span className="text-[11px] leading-4 text-[#1F1A1D]/70">
+            {layer === "earrings"
+              ? "Your photo stays. White is cut out, then the earrings land on an ear. Drag and resize them there."
+              : "Your photo stays. White is cut out, then this piece shows on the look."}
+          </span>
+          <input
+            type="file"
+            accept="image/*"
+            className="sr-only"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = "";
+              if (file) onUpload(file);
+            }}
+          />
+        </label>
       </div>
       <NextButton onClick={onNext} />
     </article>

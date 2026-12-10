@@ -286,7 +286,7 @@ export function TryOnSandbox({
     }
   }
 
-  async function useGarment(file: File) {
+  async function useGarment(file: File, forceLayer?: LayerId) {
     if (!file.type.startsWith("image/")) {
       setError("Choose an image file.");
       return;
@@ -297,11 +297,12 @@ export function TryOnSandbox({
       const bitmap = await createImageBitmap(file);
       const size = { width: bitmap.width, height: bitmap.height };
       bitmap.close();
-      const manual = explicitCategory.current && categoryChoice !== "auto";
-      const detected = manual
+      const manual = Boolean(forceLayer) || (explicitCategory.current && categoryChoice !== "auto");
+      const layer = forceLayer ?? (manual ? (categoryChoice as LayerId) : null);
+      const detected = layer
         ? {
-            layer: categoryChoice as LayerId,
-            mode: categoryChoice === "bag" && /crossbody/i.test(file.name) ? ("crossbody" as const) : undefined,
+            layer,
+            mode: layer === "bag" && /crossbody/i.test(file.name) ? ("crossbody" as const) : undefined,
           }
         : detectLayer(file.name, size.width, size.height);
       const url = await removeLightBackground(file);
@@ -318,9 +319,17 @@ export function TryOnSandbox({
         explicitCategory.current = false;
         setCategoryChoice("auto");
       }
+      if (forceLayer) {
+        explicitCategory.current = true;
+        setCategoryChoice(forceLayer);
+      }
       const how = manual ? "Placed" : "Auto-detected";
       buzz("success");
-      setNote(`${how} as ${LAYER_LABEL[detected.layer].toLowerCase()} and snapped to that zone. Pick another category if it should move.`);
+      setNote(
+        detected.layer === "earrings"
+          ? "Earrings are on your look. White is cut out. Drag them onto an ear, or pull the handles to resize. Your photo stays."
+          : `${how} as ${LAYER_LABEL[detected.layer].toLowerCase()} and snapped to that zone. Pick another category if it should move.`,
+      );
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not remove that background.");
     } finally {
@@ -1098,6 +1107,7 @@ export function TryOnSandbox({
             onNext={() => cycleLayer(active, 1)}
             onRemove={clearGarment}
             canRemove={activeIndex != null}
+            onUpload={(file) => void useGarment(file, active)}
           />
           <div
             className={`min-w-0 rounded-[28px] ${dropOver ? "ring-2 ring-white" : ""}`}

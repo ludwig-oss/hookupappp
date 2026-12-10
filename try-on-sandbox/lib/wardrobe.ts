@@ -114,7 +114,7 @@ const CATALOG: Record<LayerId, CatalogPiece[]> = {
 const ZONES: Record<Exclude<LayerId, "bag">, Zone> = {
   hat: { z: 55, placement: { top: 2, left: 36, width: 28, height: 10 } },
   glasses: { z: 50, placement: { top: 13, left: 38, width: 24, height: 8 } },
-  earrings: { z: 50, placement: { top: 15, left: 34, width: 32, height: 10 } },
+  earrings: { z: 50, placement: { top: 34, left: 6, width: 18, height: 14 } },
   jacket: { z: 38, placement: { top: 21, left: 23, width: 54, height: 38 } },
   top: { z: 30, placement: { top: 22, left: 26, width: 48, height: 26 } },
   bottoms: { z: 25, placement: { top: 45, left: 28, width: 44, height: 40 } },

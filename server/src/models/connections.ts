@@ -145,10 +145,12 @@ export async function findPendingBetween(fromUserId: string, toUserId: string): 
   return buzzes.find((b) => b.fromUserId === fromUserId && b.toUserId === toUserId && b.status === 'pending') || null;
 }
 
-export async function deleteBuzz(id: string): Promise<void> {
-  if (usePostgres()) return pgBuzzes.deleteBuzz(id);
+export async function deleteBuzz(id: string, actorId: string): Promise<void> {
+  if (usePostgres()) return pgBuzzes.deleteBuzz(id, actorId);
   const buzzes = await readBuzzes();
-  await writeBuzzes(buzzes.filter((b) => String(b.id) !== String(id)));
+  await writeBuzzes(
+    buzzes.filter((b) => !(String(b.id) === String(id) && b.fromUserId === actorId))
+  );
 }
 
 export async function getBuzzesForUser(userId: string): Promise<Buzz[]> {
@@ -179,21 +181,25 @@ export async function getInteractedNearbyUserIds(userId: string): Promise<Set<st
 
 export type RespondBuzzResponse = 'accepted' | 'rejected' | 'talk_later';
 
-export async function respondToBuzz(buzzId: string, response: RespondBuzzResponse): Promise<{ buzz: Buzz; comfortingMessage?: string }> {
+export async function respondToBuzz(
+  buzzId: string,
+  response: RespondBuzzResponse,
+  actorId: string
+): Promise<{ buzz: Buzz; comfortingMessage?: string } | null> {
   const id = String(buzzId);
   const mapped: BuzzStatus = response === 'rejected' ? 'rejected' : response === 'talk_later' ? 'talk_later' : 'accepted';
   if (usePostgres()) {
-    const buzz = await pgBuzzes.respondToBuzz(id, mapped);
-    if (!buzz) throw new Error('Buzz not found');
+    const buzz = await pgBuzzes.respondToBuzz(id, mapped, actorId);
+    if (!buzz) return null;
     return {
       buzz,
       comfortingMessage: response === 'rejected' ? getComfortingMessage() : undefined,
     };
   }
   const buzzes = await readBuzzes();
-  const buzz = buzzes.find((b) => String(b.id) === id);
+  const buzz = buzzes.find((b) => String(b.id) === id && b.toUserId === actorId);
   if (!buzz) {
-    throw new Error('Buzz not found');
+    return null;
   }
 
   // Idempotent: accepting/declining again after a successful click should not 500

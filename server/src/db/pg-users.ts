@@ -1,10 +1,44 @@
 import { query } from './index.js';
+import { getDbContext, runWithSystem } from './context.js';
 import type { User, Highlight, HighlightItem, DisappearingPhoto, Story, StoryAudience } from '../models/user.js';
 import { inferMediaTypeFromUrl } from '../utils/mediaType.js';
 import { gmailLocal } from '../utils/mailbox.js';
 import * as profileMedia from './pg-profile-media.js';
 
 const USER_COLS = 'id, email, password, name, username, data';
+
+const SECRET_DATA_KEYS = [
+  'resetToken',
+  'resetTokenExpiry',
+  'pinRecoveryToken',
+  'pinRecoveryAnswer',
+  'pinRecoveryExpiry',
+  'emailVerificationToken',
+  'emailVerificationTokenExpiry',
+  'emailVerificationCode',
+  'emailVerificationCodeExpiry',
+  'loginCode',
+  'loginCodeExpiry',
+  'backupPasswordHash',
+  'passwordHint1',
+  'passwordHint2',
+  'passwordHint3',
+  'backupPasswordHint1',
+  'backupPasswordHint2',
+  'backupPasswordHint3',
+];
+
+function canReadSecrets(targetUserId?: string): boolean {
+  const ctx = getDbContext();
+  if (ctx?.mode === 'system') return true;
+  return Boolean(ctx?.mode === 'user' && targetUserId && ctx.userId === targetUserId);
+}
+
+function userColumns(targetUserId?: string): string {
+  if (canReadSecrets(targetUserId)) return USER_COLS;
+  const data = SECRET_DATA_KEYS.reduce((expr, key) => `(${expr} - '${key}')`, 'data');
+  return `id, email, ''::text AS password, name, username, ${data} AS data`;
+}
 
 function rowToUser(row: { id: string; email: string; password: string; name: string; username: string; data: unknown }): User {
   const dataRaw = row.data;
@@ -19,11 +53,15 @@ function rowToUser(row: { id: string; email: string; password: string; name: str
         })()
       : (dataRaw as Record<string, unknown>)
   ) || {};
+  if (!canReadSecrets(row.id)) {
+    for (const key of SECRET_DATA_KEYS) delete data[key];
+  }
   const parseDate = (v: unknown): Date | string | null => v == null ? null : typeof v === 'string' ? new Date(v) : (v as Date);
+  const password = canReadSecrets(row.id) ? row.password : '';
   return {
     id: row.id,
     email: row.email,
-    password: row.password,
+    password,
     name: row.name,
     username: row.username,
     phoneNumber: (data.phoneNumber as string) ?? null,
@@ -271,7 +309,7 @@ async function hydrateUserMedia(user: User): Promise<User> {
 /** Prefer the Google id, then the same mailbox, including Gmail dots and googlemail.com. */
 export async function findUserForGoogle(googleId: string, email: string): Promise<User | null> {
   const res = await query<{ id: string; email: string; password: string; name: string; username: string; data: unknown }>(
-    `SELECT ${USER_COLS} FROM users
+    `SELECT ${userColumns()} FROM users
      WHERE data->>'googleId' = $1
         OR COALESCE(data->'googleIds', '[]'::jsonb) @> to_jsonb($1::text)
         OR lower(btrim(email)) = lower(btrim($2))
@@ -299,7 +337,7 @@ export async function findUserForGoogle(googleId: string, email: string): Promis
 
 export async function getUserByEmail(email: string): Promise<User | null> {
   const res = await query<{ id: string; email: string; password: string; name: string; username: string; data: unknown }>(
-    `SELECT ${USER_COLS} FROM users
+    `SELECT ${userColumns()} FROM users
      WHERE lower(btrim(email)) = lower(btrim($1))
         OR lower(btrim(coalesce(data->>'email', ''))) = lower(btrim($1))
         OR (
@@ -323,7 +361,7 @@ export async function getUserByUsername(username: string): Promise<User | null> 
   const key = username.trim().toLowerCase();
   if (!key) return null;
   const res = await query<{ id: string; email: string; password: string; name: string; username: string; data: unknown }>(
-    `SELECT ${USER_COLS} FROM users
+    `SELECT ${userColumns()} FROM users
      WHERE lower(btrim(username)) = $1
         OR lower(btrim(coalesce(data->>'username', ''))) = $1
         OR lower(split_part(email, '@', 1)) = $1
@@ -337,14 +375,14 @@ export async function getUserByPhone(phoneNumber: string): Promise<User | null> 
   const normalized = phoneNumber.replace(/\D/g, '');
   if (!normalized) return null;
   let res = await query<{ id: string; email: string; password: string; name: string; username: string; data: unknown }>(
-    `SELECT ${USER_COLS} FROM users WHERE data->>'phoneNumber' IS NOT NULL AND regexp_replace(data->>'phoneNumber', '\\D', '', 'g') = $1`,
+    `SELECT ${userColumns()} FROM users WHERE data->>'phoneNumber' IS NOT NULL AND regexp_replace(data->>'phoneNumber', '\\D', '', 'g') = $1`,
     [normalized]
   );
   if (res.rows[0]) return rowToUser(res.rows[0]);
   if (normalized.length >= 10) {
     const tail = normalized.slice(-10);
     res = await query<{ id: string; email: string; password: string; name: string; username: string; data: unknown }>(
-      `SELECT ${USER_COLS} FROM users WHERE data->>'phoneNumber' IS NOT NULL AND right(regexp_replace(data->>'phoneNumber', '\\D', '', 'g'), 10) = $1 LIMIT 1`,
+      `SELECT ${userColumns()} FROM users WHERE data->>'phoneNumber' IS NOT NULL AND right(regexp_replace(data->>'phoneNumber', '\\D', '', 'g'), 10) = $1 LIMIT 1`,
       [tail]
     );
     if (res.rows[0]) return rowToUser(res.rows[0]);
@@ -354,7 +392,7 @@ export async function getUserByPhone(phoneNumber: string): Promise<User | null> 
 
 export async function getUserById(userId: string): Promise<User | null> {
   const res = await query<{ id: string; email: string; password: string; name: string; username: string; data: unknown }>(
-    `SELECT ${USER_COLS} FROM users WHERE id = $1`,
+    `SELECT ${userColumns(userId)} FROM users WHERE id = $1`,
     [userId]
   );
   return res.rows[0] ? hydrateUserMedia(rowToUser(res.rows[0])) : null;
@@ -472,13 +510,13 @@ export async function viewDisappearingPhoto(photoId: string, viewerId: string, o
       ? { ...p, views: [...(p.views || []), { userId: viewerId, viewedAt: new Date() }] }
       : p
   );
-  await updateUserProfile(ownerId, { disappearingPhotos });
+  await runWithSystem(() => updateUserProfile(ownerId, { disappearingPhotos }));
   return { canView: true, imageUrl: photo.imageUrl };
 }
 
 export async function getAllUsers(): Promise<Omit<User, 'password' | 'resetToken' | 'resetTokenExpiry'>[]> {
   const res = await query<{ id: string; email: string; password: string; name: string; username: string; data: unknown }>(
-    `SELECT ${USER_COLS} FROM users`
+    `SELECT ${userColumns()} FROM users`
   );
   return res.rows.map(row => {
     const u = rowToUser(row);
@@ -488,8 +526,9 @@ export async function getAllUsers(): Promise<Omit<User, 'password' | 'resetToken
 }
 
 export async function getUserByResetToken(token: string): Promise<User | null> {
+  if (getDbContext()?.mode !== 'system') return null;
   const res = await query<{ id: string; email: string; password: string; name: string; username: string; data: unknown }>(
-    `SELECT ${USER_COLS} FROM users WHERE data->>'resetToken' = $1`,
+    `SELECT ${userColumns()} FROM users WHERE data->>'resetToken' = $1`,
     [token]
   );
   return res.rows[0] ? rowToUser(res.rows[0]) : null;
@@ -506,8 +545,9 @@ export async function updateUserResetToken(userId: string, resetToken: string | 
 }
 
 export async function getUserByEmailVerificationToken(token: string): Promise<User | null> {
+  if (getDbContext()?.mode !== 'system') return null;
   const res = await query<{ id: string; email: string; password: string; name: string; username: string; data: unknown }>(
-    `SELECT ${USER_COLS} FROM users WHERE data->>'emailVerificationToken' = $1`,
+    `SELECT ${userColumns()} FROM users WHERE data->>'emailVerificationToken' = $1`,
     [token]
   );
   return res.rows[0] ? rowToUser(res.rows[0]) : null;
@@ -528,8 +568,9 @@ export async function verifyUserEmail(userId: string): Promise<void> {
 }
 
 export async function getUserByEmailVerificationCode(code: string): Promise<User | null> {
+  if (getDbContext()?.mode !== 'system') return null;
   const res = await query<{ id: string; email: string; password: string; name: string; username: string; data: unknown }>(
-    `SELECT ${USER_COLS} FROM users WHERE data->>'emailVerificationCode' = $1`,
+    `SELECT ${userColumns()} FROM users WHERE data->>'emailVerificationCode' = $1`,
     [code]
   );
   return res.rows[0] ? rowToUser(res.rows[0]) : null;
@@ -540,8 +581,9 @@ export async function updateEmailVerificationCode(userId: string, code: string |
 }
 
 export async function getUserByLoginCode(code: string): Promise<User | null> {
+  if (getDbContext()?.mode !== 'system') return null;
   const res = await query<{ id: string; email: string; password: string; name: string; username: string; data: unknown }>(
-    `SELECT ${USER_COLS} FROM users WHERE data->>'loginCode' = $1`,
+    `SELECT ${userColumns()} FROM users WHERE data->>'loginCode' = $1`,
     [code]
   );
   return res.rows[0] ? rowToUser(res.rows[0]) : null;

@@ -415,7 +415,7 @@ export const walletAPI = {
     await axios.put(`${API_URL}/wallet/bank`, { bankAccountLabel });
   },
   withdraw: async (amountEur: number, paypalEmail?: string) => {
-    const res = await axios.post(`${API_URL}/wallet/withdraw`, { amountEur, paypalEmail });
+    const res = await axios.post(`${API_URL}/wallet/withdraw`, { amountEur, paypalEmail, confirm: true });
     return res.data;
   },
   getSplitInfo: async () => {

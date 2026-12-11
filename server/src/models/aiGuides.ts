@@ -1,6 +1,5 @@
 import { getUserById, updateUserProfile } from './user.js';
 import { getGuideProgramStatus } from './guideProgram.js';
-import { getConversation } from './chat.js';
 import {
   AI_GUIDES,
   getGuide,
@@ -107,8 +106,9 @@ export async function chatWithGuide(params: {
 
   if (!llm) return safeFallback;
 
+  const { stripModelActions } = await import('../services/agentTools.js');
   return {
-    reply: llm,
+    reply: stripModelActions(llm),
     mode: 'chat' as const,
     topicId: safeFallback.topicId,
   };
@@ -169,14 +169,15 @@ export async function coachTextingHelp(params: {
   const them = await getUserById(params.otherUserId);
   if (!me || !them) throw new Error('User not found');
 
-  let lines = params.messages;
-  if (!lines?.length) {
-    const conv = await getConversation(params.userId, params.otherUserId);
-    lines = conv.slice(-24).map((m) => ({
-      from: m.fromUserId === params.userId ? ('me' as const) : ('them' as const),
-      text: String(m.content || '').slice(0, 400),
-    }));
-  }
+  // Transcript comes from the signed-in user's tool, not from client-supplied messages.
+  const { executeAgentTool } = await import('../services/agentTools.js');
+  const loaded = await executeAgentTool({
+    actorId: params.userId,
+    name: 'read_my_conversation',
+    args: { otherUserId: params.otherUserId },
+  });
+  if (!loaded.ok) throw new Error(loaded.error);
+  const lines = (loaded.data as ChatLine[]) || [];
 
   const guideId = params.guideId || (me as { aiGuideId?: string }).aiGuideId || 'diego';
   const advice = buildTextingCoachAdvice({

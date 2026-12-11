@@ -16,13 +16,12 @@ import { updateUserLocation, getUserById, updateUserProfile } from '../models/us
 import { ensureMatchConversation } from '../models/chat.js';
 import { fetchVenuesByType, fetchAnyNamedVenues, fetchVenuesByName, OsmVenue } from '../utils/overpass.js';
 import { sanitizeBuzzLocation } from '../utils/sanitize.js';
-import { runWithSystem } from '../db/context.js';
 import { sendPushToUser } from '../realtime/push.js';
 import { textForUser } from '../utils/localizeForUser.js';
 
 export const sendBuzz = async (req: Request, res: Response) => {
   try {
-    const userId = (req as any).userId || req.body.userId;
+    const userId = (req as any).userId as string | undefined;
     if (!userId) {
       return res.status(401).json({ error: 'Unauthorized' });
     }
@@ -32,7 +31,7 @@ export const sendBuzz = async (req: Request, res: Response) => {
       return res.status(400).json({ error: 'User ID is required' });
     }
 
-    const alreadyWaiting = await runWithSystem(() => findPendingBetween(toUserId, userId));
+    const alreadyWaiting = await findPendingBetween(toUserId, userId);
     if (alreadyWaiting) {
       return res.json({
         needsResponse: true,
@@ -41,17 +40,15 @@ export const sendBuzz = async (req: Request, res: Response) => {
       });
     }
 
-    const buzz = await runWithSystem(() =>
-      createBuzz({
-        fromUserId: userId,
-        toUserId,
-        location: sanitizeBuzzLocation(location),
-      })
-    );
+    const buzz = await createBuzz({
+      fromUserId: userId,
+      toUserId,
+      location: sanitizeBuzzLocation(location),
+    });
 
-    const raced = await runWithSystem(() => findPendingBetween(toUserId, userId));
+    const raced = await findPendingBetween(toUserId, userId);
     if (raced) {
-      await runWithSystem(() => deleteBuzz(buzz.id));
+      await deleteBuzz(buzz.id, userId);
       return res.json({
         needsResponse: true,
         buzzId: raced.id,
@@ -78,13 +75,13 @@ export const sendBuzz = async (req: Request, res: Response) => {
 
 export const getMyBuzzes = async (req: Request, res: Response) => {
   try {
-    const userId = (req as any).userId || req.query.userId as string;
+    const userId = (req as any).userId as string | undefined;
     if (!userId) {
-      return res.status(400).json({ error: 'User ID is required' });
+      return res.status(401).json({ error: 'Unauthorized' });
     }
 
-    const receivedRaw = await runWithSystem(() => getBuzzesForUser(userId));
-    let sent = await runWithSystem(() => getSentBuzzes(userId));
+    const receivedRaw = await getBuzzesForUser(userId);
+    let sent = await getSentBuzzes(userId);
 
     const received = await Promise.all(
       receivedRaw.map(async (b) => {
@@ -119,11 +116,11 @@ export const respondBuzz = async (req: Request, res: Response) => {
       return res.status(401).json({ error: 'Unauthorized' });
     }
 
-    const result = await runWithSystem(() => respondToBuzz(String(buzzId), response));
-    const buzz = result.buzz;
-    if (buzz.toUserId !== userId && buzz.fromUserId !== userId) {
-      return res.status(403).json({ error: 'Not your buzz' });
+    const result = await respondToBuzz(String(buzzId), response, userId);
+    if (!result) {
+      return res.status(404).json({ error: 'Buzz not found' });
     }
+    const buzz = result.buzz;
     const otherId = buzz.fromUserId === userId ? buzz.toUserId : buzz.fromUserId;
 
     if ((response === 'accepted' || response === 'talk_later') && otherId) {
@@ -309,7 +306,7 @@ export const locateByIp = async (req: Request, res: Response) => {
 
 export const updateLocation = async (req: Request, res: Response) => {
   try {
-    const userId = (req as any).userId || req.body.userId;
+    const userId = (req as any).userId as string | undefined;
     if (!userId) {
       return res.status(401).json({ error: 'Unauthorized' });
     }
@@ -384,7 +381,7 @@ export const patchConnectionVisibility = async (req: Request, res: Response) => 
 
 export const getNearby = async (req: Request, res: Response) => {
   try {
-    const userId = (req as any).userId || req.query.userId as string;
+    const userId = (req as any).userId as string | undefined;
     if (!userId) {
       return res.status(400).json({ error: 'User ID is required' });
     }
@@ -399,7 +396,7 @@ export const getNearby = async (req: Request, res: Response) => {
       return res.status(400).json({ error: 'Latitude and longitude are required' });
     }
 
-    const nearby = await runWithSystem(() => getNearbyUsers(userId, lat, lon, radius, accuracy));
+    const nearby = await getNearbyUsers(userId, lat, lon, radius, accuracy);
     res.json({ users: nearby });
   } catch (error) {
     console.error('Get nearby users error:', error);
@@ -410,7 +407,7 @@ export const getNearby = async (req: Request, res: Response) => {
 
 export const getVenues = async (req: Request, res: Response) => {
   try {
-    const userId = (req as any).userId || req.query.userId as string;
+    const userId = (req as any).userId as string | undefined;
     if (!userId) {
       return res.status(400).json({ error: 'User ID is required' });
     }

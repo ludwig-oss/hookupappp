@@ -41,8 +41,8 @@ export async function sendInterest(
   if (reverse.rows[0]) {
     const rev = reverse.rows[0];
     await query(
-      `UPDATE activity_interests SET status = 'accepted', responded_at = NOW() WHERE id = $1`,
-      [rev.id]
+      `UPDATE activity_interests SET status = 'accepted', responded_at = NOW() WHERE id = $1 AND to_user_id = $2`,
+      [rev.id, fromUserId]
     );
     const id = `${Date.now()}-r`;
     await query(
@@ -112,8 +112,8 @@ export async function acceptInterest(interestId: string, toUserId: string): Prom
   if (!row) throw new Error('Interest not found');
   if (row.status !== 'pending') throw new Error('Already responded');
   await query(
-    `UPDATE activity_interests SET status = 'accepted', responded_at = NOW() WHERE id = $1`,
-    [interestId]
+    `UPDATE activity_interests SET status = 'accepted', responded_at = NOW() WHERE id = $1 AND to_user_id = $2`,
+    [interestId, toUserId]
   );
   return { fromUserId: row.from_user_id };
 }
@@ -126,8 +126,8 @@ export async function rejectInterest(interestId: string, toUserId: string): Prom
   if (!res.rows[0]) throw new Error('Interest not found');
   if (res.rows[0].status !== 'pending') throw new Error('Already responded');
   await query(
-    `UPDATE activity_interests SET status = 'rejected', responded_at = NOW() WHERE id = $1`,
-    [interestId]
+    `UPDATE activity_interests SET status = 'rejected', responded_at = NOW() WHERE id = $1 AND to_user_id = $2`,
+    [interestId, toUserId]
   );
 }
 

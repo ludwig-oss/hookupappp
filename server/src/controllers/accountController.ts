@@ -20,6 +20,12 @@ export async function deleteAccount(req: AuthRequest, res: Response) {
   try {
     const userId = req.userId;
     if (!userId) return res.status(401).json({ error: 'Sign in required' });
+    if (req.body?.confirm !== 'DELETE') {
+      return res.status(400).json({
+        error: 'Confirm account deletion by sending confirm: "DELETE".',
+        confirmationRequired: true,
+      });
+    }
     await purgeAccount(userId);
     return res.json({ ok: true });
   } catch (err) {

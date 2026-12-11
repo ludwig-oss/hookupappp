@@ -12,7 +12,6 @@ import {
 } from '../models/posts.js';
 import { getUserById } from '../models/user.js';
 import { sendPushToUser } from '../realtime/push.js';
-import { runWithSystem } from '../db/context.js';
 import { checkContent, checkLoveFeedSubmission, LOVE_FEED_SUPPRESSED_OFF_TOPIC } from '../utils/moderation.js';
 import { sanitizeMessageContent, sanitizeForStorage, sanitizeTags, LIMITS } from '../utils/sanitize.js';
 import { uploadMedia, uploadMediaBuffer } from '../utils/storage.js';
@@ -134,16 +133,16 @@ export const createDatingPost = async (req: Request, res: Response) => {
       });
     }
 
-    const post = await runWithSystem(() => createPost({
+    const post = await createPost({
       userId,
       type,
       contentType,
       content,
       title,
       tags: storedTags,
-    }));
+    });
 
-    const user = await runWithSystem(() => getUserById(userId));
+    const user = await getUserById(userId);
     if (user) {
       (post as any).user = {
         id: user.id,

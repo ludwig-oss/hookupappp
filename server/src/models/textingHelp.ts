@@ -128,10 +128,12 @@ export async function saveTextingHelpSession(session: TextingHelpSession): Promi
 export async function markTextingHelpPaid(
   sessionId: string,
   method: TextingHelpSession['paymentMethod'],
-  extras?: { paypalOrderId?: string; stripePaymentIntentId?: string }
+  extras?: { paypalOrderId?: string; stripePaymentIntentId?: string },
+  actorUserId?: string
 ): Promise<TextingHelpSession | null> {
   const session = await getTextingHelpSession(sessionId);
   if (!session) return null;
+  if (actorUserId && session.userId !== actorUserId) return null;
   if (session.status === 'pending_payment') session.status = 'paid';
   session.paidAt = session.paidAt || new Date().toISOString();
   session.paymentMethod = method;

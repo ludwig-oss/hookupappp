@@ -14,7 +14,6 @@ import {
   pruneExpiredStories,
 } from '../models/user.js';
 import { getActiveRelationship } from '../models/relationship.js';
-import { runWithSystem } from '../db/context.js';
 import type { AuthRequest } from '../middleware/auth.js';
 import { readFile, writeFile } from 'fs/promises';
 import { join } from 'path';
@@ -67,11 +66,10 @@ function mediaPayload(raw: string): string {
 /** JWT user id can miss under RLS; recover the same way /me does. */
 async function resolveOwnUser(authUserId: string, authEmail?: string) {
   let user = await getUserById(authUserId);
-  if (!user) user = await runWithSystem(() => getUserById(authUserId));
-  if (!user && authEmail) user = await runWithSystem(() => getUserByEmail(authEmail));
+  if (!user && authEmail) user = await getUserByEmail(authEmail);
   if (!user && authEmail?.endsWith('@noreply.local')) {
     const uname = authEmail.split('@')[0]?.trim();
-    if (uname) user = await runWithSystem(() => getUserByUsername(uname));
+    if (uname) user = await getUserByUsername(uname);
   }
   return user;
 }
@@ -214,14 +212,14 @@ export const getUserProfile = async (req: Request, res: Response) => {
       ? await resolveOwnUser(profileUserId, authEmail)
       : await getUserById(profileUserId);
     if (!user && !isOwnProfileRequest) {
-      user = await runWithSystem(() => getUserById(profileUserId));
+      user = await getUserById(profileUserId);
     }
     if (!user) {
       return res.status(404).json({ error: 'User not found' });
     }
     const ownerId = user.id;
-    await runWithSystem(() => pruneExpiredStories(ownerId));
-    const fresh = await runWithSystem(() => getUserById(ownerId));
+    await pruneExpiredStories(ownerId);
+    const fresh = await getUserById(ownerId);
     if (fresh) user = fresh;
     if (!user) {
       return res.status(404).json({ error: 'User not found' });
@@ -236,7 +234,7 @@ export const getUserProfile = async (req: Request, res: Response) => {
       (chosenGender === 'female' || chosenGender === 'male' || Boolean(String(user.city || '').trim()))
     ) {
       const healId = user.id;
-      const healed = await runWithSystem(() => updateUserProfile(healId, { profileSetupComplete: true }));
+      const healed = await updateUserProfile(healId, { profileSetupComplete: true });
       if (healed) user = healed;
     }
     const now = Date.now();
@@ -311,7 +309,7 @@ export const addUserHighlight = async (req: Request, res: Response) => {
 
     const mediaUrl = await uploadMedia(mediaPayload(raw), 'highlights');
     const mediaType = inferMediaTypeFromUrl(mediaUrl);
-    const highlight = await runWithSystem(() => addHighlight(existing.id, mediaUrl, highlightId, mediaType));
+    const highlight = await addHighlight(existing.id, mediaUrl, highlightId, mediaType);
 
     if (!highlight) {
       return res.status(404).json({ error: 'User not found' });
@@ -345,7 +343,7 @@ export const addUserStory = async (req: Request, res: Response) => {
     const aud = audience === 'closeFriends' ? 'closeFriends' : 'all';
     const mediaUrl = await uploadMedia(mediaPayload(raw), 'stories');
     const mediaType = inferMediaTypeFromUrl(mediaUrl);
-    const story = await runWithSystem(() => addStory(existing.id, mediaUrl, mediaType, aud));
+    const story = await addStory(existing.id, mediaUrl, mediaType, aud);
     if (!story) {
       return res.status(404).json({ error: 'User not found' });
     }
@@ -369,7 +367,7 @@ export const deleteUserStory = async (req: Request, res: Response) => {
     if (!storyId) {
       return res.status(400).json({ error: 'Story ID is required' });
     }
-    const ok = await runWithSystem(() => removeStory(existing.id, storyId));
+    const ok = await removeStory(existing.id, storyId);
     if (!ok) {
       return res.status(404).json({ error: 'Story not found' });
     }
@@ -392,7 +390,7 @@ export const reorderUserHighlights = async (req: Request, res: Response) => {
     if (!Array.isArray(orderedIds) || !orderedIds.every((id: unknown) => typeof id === 'string')) {
       return res.status(400).json({ error: 'orderedIds must be an array of highlight id strings' });
     }
-    await runWithSystem(() => reorderHighlights(existing.id, orderedIds));
+    await reorderHighlights(existing.id, orderedIds);
     res.json({ message: 'Highlights reordered' });
   } catch (error) {
     console.error('Reorder highlights error:', error);
@@ -412,12 +410,12 @@ export const addHighlightFromStory = async (req: Request, res: Response) => {
     if (!storyId || typeof storyId !== 'string') {
       return res.status(400).json({ error: 'storyId is required' });
     }
-    const owner = await runWithSystem(() => getUserById(existing.id));
+    const owner = await getUserById(existing.id);
     const story = owner?.stories?.find((s) => s.id === storyId);
     if (!story || new Date(story.expiresAt).getTime() <= Date.now()) {
       return res.status(404).json({ error: 'Story not found or expired' });
     }
-    const highlight = await runWithSystem(() => addHighlight(existing.id, story.mediaUrl, highlightId, story.mediaType));
+    const highlight = await addHighlight(existing.id, story.mediaUrl, highlightId, story.mediaType);
     if (!highlight) {
       return res.status(404).json({ error: 'Could not add highlight' });
     }
@@ -447,7 +445,7 @@ export const deleteUserHighlight = async (req: Request, res: Response) => {
       return res.status(400).json({ error: 'Highlight ID is required' });
     }
 
-    const success = await runWithSystem(() => removeHighlight(existing.id, highlightId, itemId));
+    const success = await removeHighlight(existing.id, highlightId, itemId);
     if (!success) {
       return res.status(404).json({ error: 'Highlight not found' });
     }
@@ -538,7 +536,7 @@ export const completeProfileSetup = async (req: Request, res: Response) => {
     }
     updates.profilePicture = await uploadImage(profilePicture, 'profile');
 
-    const user = await runWithSystem(() => updateUserProfile(existing.id, updates));
+    const user = await updateUserProfile(existing.id, updates);
     if (!user) {
       return res.status(401).json({
         error: 'This session is no longer valid. Sign in again.',
@@ -682,7 +680,7 @@ export const updateUserProfileInfo = async (req: Request, res: Response) => {
       )];
     }
 
-    const user = await runWithSystem(() => updateUserProfile(existing.id, updates));
+    const user = await updateUserProfile(existing.id, updates);
     if (!user) {
       return res.status(404).json({ error: 'User not found' });
     }

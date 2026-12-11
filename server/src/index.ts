@@ -74,7 +74,7 @@ import intimacyRoutes from './routes/intimacy.js';
 import guideHelpRoutes from './routes/guideHelp.js';
 import stripeRoutes from './routes/stripe.js';
 import { runSchema } from './db/index.js';
-import { runWithSystem } from './db/context.js';
+import { dbContext, getDbContext, runWithSystem } from './db/context.js';
 import { apiLimiter } from './middleware/rateLimit.js';
 
 const app = express();
@@ -144,6 +144,12 @@ app.use(
 );
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
+
+/** Anonymous requests may read public rows only. Signed-in and admin middleware replace this context. */
+app.use((_req, _res, next) => {
+  if (getDbContext()) return next();
+  dbContext.run({ mode: 'public' }, () => next());
+});
 
 /** Auth first so signup/login are not starved by the general /api bucket during onboarding. */
 app.use('/api/auth', authRoutes);
@@ -271,8 +277,8 @@ async function bootAfterListen() {
   }
   void import('./models/dateMatch.js').then(({ settleGuideLawyerCuts, closeExpiredLawyerRooms }) => {
     const settle = () => {
-      closeExpiredLawyerRooms().catch(() => {});
-      settleGuideLawyerCuts().catch((err) => console.error('Lawyer cut settle:', err));
+      void runWithSystem(() => closeExpiredLawyerRooms()).catch(() => {});
+      void runWithSystem(() => settleGuideLawyerCuts()).catch((err) => console.error('Lawyer cut settle:', err));
     };
     settle();
     setInterval(settle, 6 * 60 * 60 * 1000);

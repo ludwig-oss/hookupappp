@@ -40,22 +40,25 @@ export async function createCheckoutSessionHandler(req: Request, res: Response) 
     if (!userId) return res.status(401).json({ error: 'Unauthorized' });
 
     const body = req.body || {};
-    const kind = String(body.kind || body.type || 'generic') as CheckoutKind;
+    const kind = String(body.kind || body.type || '') as CheckoutKind;
+    const allowedKinds: CheckoutKind[] = [
+      'ai_guide_help',
+      'confession',
+      'texting_help',
+      'guide_request',
+      'dating_battle',
+    ];
+    if (!allowedKinds.includes(kind)) {
+      return res.status(400).json({ error: 'Unknown checkout kind' });
+    }
     const base = stripeFrontendBase(req);
 
     let amountEur = Number(body.amountEur);
     let productName = String(body.productName || body.description || 'Hook Up payment');
     let successPath = String(body.successPath || '/home?stripe=success');
     let cancelPath = String(body.cancelPath || '/home?stripe=cancel');
-    const metadata: Record<string, string> = {
-      kind,
-      userId,
-      ...(body.metadata && typeof body.metadata === 'object'
-        ? Object.fromEntries(
-            Object.entries(body.metadata as Record<string, unknown>).map(([k, v]) => [k, String(v)])
-          )
-        : {}),
-    };
+    // Client metadata cannot set kind, userId, or the object being paid for.
+    const metadata: Record<string, string> = { kind, userId };
 
     if (kind === 'ai_guide_help') {
       amountEur = AI_HELP_PRICE_EUR;
@@ -106,8 +109,6 @@ export async function createCheckoutSessionHandler(req: Request, res: Response) 
       productName = 'Speed dating battles — 5 more rounds';
       successPath = '/home?datingBattle=success&session_id={CHECKOUT_SESSION_ID}';
       cancelPath = '/home?datingBattle=cancel';
-    } else if (!Number.isFinite(amountEur) || amountEur < 0.5) {
-      return res.status(400).json({ error: 'amountEur is required (min €0.50)' });
     }
 
     const success_url = `${base}${successPath.startsWith('/') ? successPath : `/${successPath}`}`;
@@ -212,7 +213,10 @@ export async function confirmCheckoutSessionHandler(req: Request, res: Response)
 
     if (kind === 'texting_help') {
       const sessionId = String(checkout.metadata?.sessionId || '');
-      const paid = await markTextingHelpPaid(sessionId, 'stripe', { stripePaymentIntentId: checkoutSessionId });
+      const existing = await getTextingHelpSession(sessionId);
+      if (!existing || existing.userId !== userId) return res.status(404).json({ error: 'Session not found' });
+      const paid = await markTextingHelpPaid(sessionId, 'stripe', { stripePaymentIntentId: checkoutSessionId }, userId);
+      if (!paid) return res.status(404).json({ error: 'Session not found' });
       return res.json({ paid: true, kind, session: paid });
     }
 
@@ -239,7 +243,7 @@ export async function confirmCheckoutSessionHandler(req: Request, res: Response)
       return res.json({ paid: true, kind, ...granted });
     }
 
-    res.json({ paid: true, kind, checkoutSessionId });
+    return res.status(400).json({ error: 'This payment cannot be applied' });
   } catch (error: any) {
     console.error('Stripe confirm-session error:', error);
     res.status(500).json({ error: error.message || 'Confirm failed' });

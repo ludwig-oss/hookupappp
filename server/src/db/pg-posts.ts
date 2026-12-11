@@ -84,8 +84,8 @@ export async function getBlowingUpCount(): Promise<number> {
 }
 
 export async function sharePost(postId: string): Promise<boolean> {
-  const res = await query('UPDATE dating_posts SET shares = shares + 1 WHERE id = $1', [postId]);
-  return (res.rowCount ?? 0) > 0;
+  const res = await query<{ ok: boolean }>('SELECT app_increment_post_shares($1) AS ok', [postId]);
+  return Boolean(res.rows[0]?.ok);
 }
 
 export async function createPost(post: Omit<DatingPost, 'id' | 'createdAt' | 'likes' | 'shares' | 'comments'>): Promise<DatingPost> {
@@ -135,21 +135,21 @@ export async function getPostById(postId: string): Promise<DatingPost | null> {
 }
 
 export async function likePost(postId: string): Promise<boolean> {
-  const res = await query('UPDATE dating_posts SET likes = likes + 1 WHERE id = $1', [postId]);
-  return (res.rowCount ?? 0) > 0;
+  const res = await query<{ ok: boolean }>('SELECT app_increment_post_likes($1) AS ok', [postId]);
+  return Boolean(res.rows[0]?.ok);
 }
 
 export async function addComment(postId: string, comment: Omit<DatingPost['comments'][0], 'id' | 'createdAt'>): Promise<boolean> {
-  const post = await getPostById(postId);
-  if (!post) return false;
   const newComment = {
     id: Date.now().toString(),
     ...comment,
-    createdAt: new Date(),
+    createdAt: new Date().toISOString(),
   };
-  const comments = [...(post.comments || []), newComment];
-  await query('UPDATE dating_posts SET comments = $1 WHERE id = $2', [JSON.stringify(comments), postId]);
-  return true;
+  const res = await query<{ ok: boolean }>('SELECT app_append_post_comment($1, $2::jsonb) AS ok', [
+    postId,
+    JSON.stringify(newComment),
+  ]);
+  return Boolean(res.rows[0]?.ok);
 }
 
 export async function deletePostsByUser(userId: string): Promise<string[]> {

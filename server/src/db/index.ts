@@ -45,16 +45,19 @@ async function execQuery<T extends pg.QueryResultRow>(
   }
 }
 
-function resolveRlsSettings(): Record<string, string> | undefined {
+function resolveRlsSettings(): Record<string, string> {
   const ctx = getDbContext();
   if (ctx?.mode === 'user' && ctx.userId) {
-    return { current_user_id: ctx.userId, bypass_rls: 'false' };
+    return { current_user_id: ctx.userId, bypass_rls: 'false', public_read: 'false' };
   }
   if (ctx?.mode === 'system') {
-    return { bypass_rls: 'true' };
+    return { current_user_id: '', bypass_rls: 'true', public_read: 'false' };
   }
-  // No middleware context (startup, legacy) — bypass so migrations/auth still work
-  return { bypass_rls: 'true' };
+  if (ctx?.mode === 'public') {
+    return { current_user_id: '', bypass_rls: 'false', public_read: 'true' };
+  }
+  // No request context: fail closed. Auth, admin, and startup call runWithSystem explicitly.
+  return { current_user_id: '', bypass_rls: 'false', public_read: 'false' };
 }
 
 export async function query<T extends pg.QueryResultRow = Record<string, any>>(
@@ -290,4 +293,5 @@ export async function runSchema(): Promise<void> {
   await p.query(loadClosetSchemaSql());
   await p.query(loadSqlFile('migrations/001_user_age_segments.sql'));
   await p.query(loadSqlFile('migrations/002_ingested_trends.sql'));
+  await p.query(loadSqlFile('migrations/003_rls_hardening.sql'));
 }

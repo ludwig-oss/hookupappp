@@ -68,7 +68,17 @@ export async function completePaypalOnboarding(_req: Request, res: Response) {
 export async function createWithdrawal(req: Request, res: Response) {
   try {
     const userId = (req as any).userId as string;
-    const { amountEur, paypalEmail } = req.body as { amountEur?: number; paypalEmail?: string };
+    const { amountEur, paypalEmail, confirm } = req.body as {
+      amountEur?: number;
+      paypalEmail?: string;
+      confirm?: boolean;
+    };
+    if (confirm !== true) {
+      return res.status(400).json({
+        error: 'Confirm this withdrawal before it is submitted.',
+        confirmationRequired: true,
+      });
+    }
     if (!amountEur || amountEur <= 0) return res.status(400).json({ error: 'amountEur is required' });
     const result = await withdrawAndReleaseHolds(userId, amountEur, paypalEmail);
     const captured = result.capturedAuthorizationIds.length;

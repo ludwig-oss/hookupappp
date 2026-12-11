@@ -96,20 +96,30 @@ export async function findPendingBetween(fromUserId: string, toUserId: string): 
   return res.rows[0] ? rowToBuzz(res.rows[0]) : null;
 }
 
-export async function deleteBuzz(id: string): Promise<void> {
-  await query('DELETE FROM connection_buzzes WHERE id = $1', [id]);
+export async function deleteBuzz(id: string, actorId: string): Promise<void> {
+  await query('DELETE FROM connection_buzzes WHERE id = $1 AND from_user_id = $2', [id, actorId]);
 }
 
 export async function respondToBuzz(
   buzzId: string,
-  status: Exclude<BuzzStatus, 'pending'>
+  status: Exclude<BuzzStatus, 'pending'>,
+  actorId: string
 ): Promise<Buzz | null> {
-  await query(
-    `UPDATE connection_buzzes SET status = $2, responded_at = NOW() WHERE id = $1`,
-    [buzzId, status]
+  const updated = await query<BuzzRow>(
+    `UPDATE connection_buzzes
+     SET status = $2, responded_at = NOW()
+     WHERE id = $1 AND to_user_id = $3 AND status = 'pending'
+     RETURNING *`,
+    [buzzId, status, actorId]
   );
-  const res = await query<BuzzRow>('SELECT * FROM connection_buzzes WHERE id = $1', [buzzId]);
-  return res.rows[0] ? rowToBuzz(res.rows[0]) : null;
+  if (updated.rows[0]) return rowToBuzz(updated.rows[0]);
+  const existing = await query<BuzzRow>(
+    'SELECT * FROM connection_buzzes WHERE id = $1 AND to_user_id = $2',
+    [buzzId, actorId]
+  );
+  if (!existing.rows[0]) return null;
+  if (existing.rows[0].status === status) return rowToBuzz(existing.rows[0]);
+  throw new Error('Buzz already responded');
 }
 
 export async function tryMutualBuzzMatch(

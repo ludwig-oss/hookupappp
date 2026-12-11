@@ -48,9 +48,14 @@ export const authenticateToken = async (req: AuthRequest, res: Response, next: N
 
     req.userId = uid;
     req.userEmail = decoded.email ? String(decoded.email).toLowerCase() : undefined;
+    // Identity is the verified token. Client-supplied user ids are overwritten so fallbacks cannot impersonate.
     if (req.body && typeof req.body === 'object') {
-      if ('userId' in req.body) req.body.userId = uid;
-      if ('fromUserId' in req.body) req.body.fromUserId = uid;
+      req.body.userId = uid;
+      req.body.fromUserId = uid;
+      if ('viewerId' in req.body) req.body.viewerId = uid;
+    }
+    if (req.query && typeof req.query === 'object') {
+      if ('userId' in req.query) (req.query as { userId?: string }).userId = uid;
     }
     dbContext.run({ mode: 'user', userId: uid }, () => next());
   } catch {

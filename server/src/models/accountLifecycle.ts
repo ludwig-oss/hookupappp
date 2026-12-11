@@ -1,6 +1,7 @@
 import { readFile, writeFile } from 'fs/promises';
 import { join } from 'path';
 import { query, usePostgres } from '../db/index.js';
+import { getDbContext, runWithSystem } from '../db/context.js';
 import { deletePostsByUser } from './posts.js';
 import { deleteUserSettings } from './settings.js';
 import { deleteUserRecord, getUserById, updateUserProfile, type User } from './user.js';
@@ -119,6 +120,20 @@ export async function setAccountPaused(userId: string, paused: boolean): Promise
 }
 
 export async function purgeAccount(userId: string): Promise<void> {
+  const ctx = getDbContext();
+  if (ctx?.mode === 'user') {
+    if (ctx.userId !== userId) {
+      const err = new Error('Forbidden');
+      (err as Error & { status?: number }).status = 403;
+      throw err;
+    }
+    return runWithSystem(() => purgeAccount(userId));
+  }
+  if (ctx?.mode !== 'system') {
+    const err = new Error('Forbidden');
+    (err as Error & { status?: number }).status = 403;
+    throw err;
+  }
   const user = await getUserById(userId);
   if (!user) {
     const err = new Error('Account not found');

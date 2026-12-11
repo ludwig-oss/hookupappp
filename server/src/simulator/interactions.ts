@@ -7,6 +7,7 @@ import { getUserPreference } from '../models/discover.js';
 import { readFile, writeFile, mkdir } from 'fs/promises';
 import { join } from 'path';
 import { areOrientationCompatible, genderBucket } from '../utils/orientationMatch.js';
+import { runWithSystem } from '../db/context.js';
 
 const OPENERS = [
   'Hey! Simulator hello from {city} 👋',
@@ -178,14 +179,16 @@ export function startSimulatorInteractions(): void {
   if (!isSimulatorEnabled()) return;
   if (timer) return;
   console.log('🧪 Simulator interactions ON — mocks will send interest, messages, buzzes to real accounts.');
-  void purgeIncompatibleSimThreads().catch(() => {});
-  void interactOnce();
-  void import('./contentSeed.js').then(async ({ seedSimulatorSocialContent, mockEngageLoveFeedOnce }) => {
+  void runWithSystem(() => purgeIncompatibleSimThreads()).catch(() => {});
+  void runWithSystem(() => interactOnce());
+  void import('./contentSeed.js').then(async ({ seedSimulatorSocialContent }) => {
     await seedSimulatorSocialContent();
   });
   timer = setInterval(() => {
-    void interactOnce();
-    void import('./contentSeed.js').then(({ mockEngageLoveFeedOnce }) => mockEngageLoveFeedOnce());
+    void runWithSystem(() => interactOnce());
+    void runWithSystem(() =>
+      import('./contentSeed.js').then(({ mockEngageLoveFeedOnce }) => mockEngageLoveFeedOnce())
+    );
   }, 55_000);
 }
 

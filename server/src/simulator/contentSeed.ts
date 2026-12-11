@@ -109,6 +109,10 @@ function delay(ms: number) {
 /** Fill Dating Advice + Love Feed so the simulator feels alive immediately. */
 export async function seedSimulatorSocialContent(): Promise<void> {
   if (!isSimulatorEnabled()) return;
+  const { getDbContext, runWithSystem } = await import('../db/context.js');
+  if (getDbContext()?.mode !== 'system') {
+    return runWithSystem(() => seedSimulatorSocialContent());
+  }
   if (!seeded) {
     seeded = true;
     try {

@@ -443,6 +443,10 @@ export async function withdrawAndReleaseHolds(
   capturedAuthorizationIds: string[];
   leftoverWithdrawal: WithdrawalRequest | null;
 }> {
+  const ctx = (await import('../db/context.js')).getDbContext();
+  if (ctx?.mode !== 'system' && ctx?.userId !== userId) {
+    throw new Error('Forbidden');
+  }
   if (!amountEur || amountEur <= 0) throw new Error('amountEur is required');
   if (amountEur < MIN_WITHDRAWAL_EUR) {
     throw new Error(`Minimum withdrawal is €${MIN_WITHDRAWAL_EUR}`);

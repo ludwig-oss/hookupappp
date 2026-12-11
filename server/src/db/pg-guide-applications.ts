@@ -1,8 +1,9 @@
 import { query } from './index.js';
+import { getDbContext } from './context.js';
 import type { GuideApplication, GuideWidgetAnswer } from '../models/improvement.js';
 
 function rowToApp(row: Record<string, any>): GuideApplication {
-  return {
+  const app: GuideApplication = {
     id: row.id,
     userId: row.user_id,
     categories: Array.isArray(row.categories) ? (row.categories as string[]) : [],
@@ -21,6 +22,15 @@ function rowToApp(row: Record<string, any>): GuideApplication {
     reviewedAt: row.reviewed_at || null,
     reviewedBy: row.reviewed_by || null,
   };
+  const ctx = getDbContext();
+  const own = ctx?.mode === 'user' && ctx.userId === app.userId;
+  if (ctx?.mode !== 'system' && !own) {
+    app.identificationUrl = '';
+    app.widgetAnswers = [];
+    app.proofPerCategory = {};
+    app.reviewedBy = null;
+  }
+  return app;
 }
 
 export async function listApplications(): Promise<GuideApplication[]> {

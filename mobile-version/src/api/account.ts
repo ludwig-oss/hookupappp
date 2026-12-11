@@ -9,7 +9,7 @@ export const accountAPI = {
     return response.data;
   },
   deleteAccount: async (): Promise<{ ok: boolean }> => {
-    const response = await axios.delete(API_URL);
+    const response = await axios.delete(API_URL, { data: { confirm: 'DELETE' } });
     return response.data;
   },
 };

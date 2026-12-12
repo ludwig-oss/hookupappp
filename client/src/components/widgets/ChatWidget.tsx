@@ -1,7 +1,7 @@
 import { useState, useEffect, useContext, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
-import { chatAPI, Conversation, Message, ReplyDeadlineStatus, User, ChatIntent } from '../../api/chat';
+import { chatAPI, Conversation, Message, ReplyDeadlineStatus, User, ChatIntent, icebreakerMatchId, type IcebreakerPrompt } from '../../api/chat';
 import { relationshipAPI, RelationshipState } from '../../api/relationship';
 import { profileAPI } from '../../api/profile';
 import { activityAPI } from '../../api/activity';
@@ -26,6 +26,7 @@ import { parseChatGif, previewChatContent } from '../../lib/chatGif';
 import { voiceRecordingAPI } from '../../api/voiceRecording';
 import CommunicationsTutorial, { commsTutorialSeen } from '../CommunicationsTutorial';
 import DisinterestAnalyzer from '../DisinterestAnalyzer';
+import ButtonHostCard from '../chat/ButtonHostCard';
 import TextingHelpWheel from '../TextingHelpWheel';
 import { disinterestAPI, type DisinterestReport } from '../../api/disinterest';
 import '../../pages/Dashboard.css';
@@ -166,6 +167,9 @@ const ChatWidget = ({
   const chatInputRef = useRef<HTMLInputElement>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [buttonPrompt, setButtonPrompt] = useState<IcebreakerPrompt | null>(null);
+  const [buttonBusy, setButtonBusy] = useState(false);
+  const [buttonNote, setButtonNote] = useState('');
   const [success, setSuccess] = useState('');
   const [replyDeadline, setReplyDeadline] = useState<ReplyDeadlineStatus | null>(null);
   const [deadlineNow, setDeadlineNow] = useState(() => Date.now());
@@ -315,6 +319,7 @@ const ChatWidget = ({
   ];
   const [convoPrompt, setConvoPrompt] = useState<string | null>(null);
   const convoPromptRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const buttonStallRef = useRef<string | null>(null);
 
   const [showGifPicker, setShowGifPicker] = useState(false);
   const [gifPickerTab, setGifPickerTab] = useState<'gifs' | 'emojis'>('gifs');
@@ -598,6 +603,8 @@ const ChatWidget = ({
     setSelectedAvatar(profilePicture);
     setView('thread');
     setLoading(true);
+    setButtonPrompt(null);
+    setButtonNote('');
     setError('');
     setRouletteHold(false);
     setRouletteChat(false);
@@ -621,6 +628,7 @@ const ChatWidget = ({
       setMessages(data.messages);
       await chatAPI.markAsRead(otherUserId, user.id);
       await loadConversations();
+      void syncButtonHost(otherUserId, data.messages.length);
       if (!meetupDismissedForChat && data.messages.some((m: Message) => MEETUP_KEYWORDS.test(m.content))) {
         if (!boundariesDismissedForChat) setShowBoundariesModal(true);
         else offerDateGuideTips(true);
@@ -629,6 +637,50 @@ const ChatWidget = ({
       setError(e.response?.data?.error || 'Failed to load messages');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const syncButtonHost = async (otherUserId: string, messageCount: number) => {
+    if (!user?.id) return;
+    const matchId = icebreakerMatchId(user.id, otherUserId);
+    try {
+      const current = await chatAPI.getIcebreaker(matchId);
+      if (!current.prompt && messageCount === 0) {
+        const created = await chatAPI.askTheButton(matchId);
+        setButtonPrompt(created.prompt);
+        setButtonNote('');
+        return;
+      }
+      setButtonPrompt(current.prompt);
+      setButtonNote('');
+    } catch (err: any) {
+      if (err?.response?.data?.prompt) setButtonPrompt(err.response.data.prompt);
+      setButtonNote(err?.response?.data?.error || '');
+    }
+  };
+
+  const refreshButtonAnswers = async (otherUserId: string) => {
+    if (!user?.id) return;
+    try {
+      const current = await chatAPI.getIcebreaker(icebreakerMatchId(user.id, otherUserId));
+      setButtonPrompt(current.prompt);
+    } catch {
+      /* keep the card already on screen */
+    }
+  };
+
+  const spinButton = async () => {
+    if (!user?.id || !selectedUserId || buttonBusy) return;
+    setButtonBusy(true);
+    setButtonNote('');
+    try {
+      const created = await chatAPI.askTheButton(icebreakerMatchId(user.id, selectedUserId));
+      setButtonPrompt(created.prompt);
+    } catch (err: any) {
+      if (err?.response?.data?.prompt) setButtonPrompt(err.response.data.prompt);
+      setButtonNote(err?.response?.data?.error || 'The Button is quiet for a moment.');
+    } finally {
+      setButtonBusy(false);
     }
   };
 
@@ -653,6 +705,53 @@ const ChatWidget = ({
     }, 30000);
     return () => { if (convoPromptRef.current) clearInterval(convoPromptRef.current); };
   }, [view, messages]);
+
+  useEffect(() => {
+    if (view !== 'thread' || !selectedUserId || !user?.id) return;
+    const matchId = icebreakerMatchId(user.id, selectedUserId);
+    const pull = () => {
+      chatAPI.getIcebreaker(matchId).then((r) => {
+        setButtonPrompt((prev) => {
+          if (!r.prompt) return prev;
+          if (prev && prev.createdAt > r.prompt.createdAt) return prev;
+          return r.prompt;
+        });
+      }).catch(() => {});
+    };
+    const id = setInterval(pull, 20000);
+    return () => clearInterval(id);
+  }, [view, selectedUserId, user?.id]);
+
+  useEffect(() => {
+    if (view !== 'thread' || !selectedUserId || !user?.id) return;
+    if (!buttonPrompt?.youAnswered || !buttonPrompt.theyAnswered) return;
+    const last = messages[messages.length - 1];
+    if (!last?.createdAt) return;
+    if (buttonStallRef.current === buttonPrompt.id) return;
+    const age = Date.now() - new Date(last.createdAt).getTime();
+    if (age >= 90_000) return;
+    const wait = 90_000 - age;
+    const matchId = icebreakerMatchId(user.id, selectedUserId);
+    const promptId = buttonPrompt.id;
+    const t = window.setTimeout(() => {
+      buttonStallRef.current = promptId;
+      void chatAPI.askTheButton(matchId).then((r) => {
+        setButtonPrompt(r.prompt);
+        setButtonNote('');
+      }).catch((err: { response?: { data?: { prompt?: IcebreakerPrompt } } }) => {
+        if (err?.response?.data?.prompt) setButtonPrompt(err.response.data.prompt);
+      });
+    }, wait);
+    return () => window.clearTimeout(t);
+  }, [
+    view,
+    selectedUserId,
+    user?.id,
+    messages,
+    buttonPrompt?.id,
+    buttonPrompt?.youAnswered,
+    buttonPrompt?.theyAnswered,
+  ]);
 
   // Relationship: load tip of day and topic when in relationship thread with partner
   const isRelationshipThread = relationship?.status === 'active' && selectedUserId === relationship?.partnerUserId;
@@ -720,6 +819,7 @@ const ChatWidget = ({
       setMessages((prev) => [...prev, message]);
       if (nextDeadline) setReplyDeadline(nextDeadline);
       await loadConversations();
+      void refreshButtonAnswers(selectedUserId);
       if (!content.startsWith('data:') && !parseChatGif(content) && !meetupDismissedForChat && MEETUP_KEYWORDS.test(content)) {
         if (!boundariesDismissedForChat) setShowBoundariesModal(true);
         else offerDateGuideTips(true);
@@ -2357,8 +2457,11 @@ const ChatWidget = ({
             </div>
           )}
           <div className="comm-scrollable chat-thread">
+            <ButtonHostCard prompt={buttonPrompt} busy={buttonBusy} note={buttonNote} onSpin={() => void spinButton()} />
             {messages.length === 0 && !loading && (
-              <div className="chat-thread-empty">No messages yet. Say hi!</div>
+              <div className="chat-thread-empty">
+                {buttonPrompt ? 'Answer The Button above, in this chat.' : 'No messages yet. Say hi!'}
+              </div>
             )}
             {messages.map((msg) => {
               const isMe = msg.fromUserId === user?.id;
@@ -2641,6 +2744,14 @@ const ChatWidget = ({
             </div>
           )}
           <div className="chat-input-wrap">
+            <button
+              type="button"
+              className="chat-ask-button"
+              onClick={() => void spinButton()}
+              disabled={buttonBusy || Boolean(dateLock?.locked) || (rouletteHold && !rouletteOwner)}
+            >
+              Ask The Button
+            </button>
             <input
               ref={chatInputRef}
               type="text"

@@ -3460,6 +3460,72 @@ img.celeb-blur-img {
   cursor: pointer;
 }
 
+.button-host-card {
+  margin: 0 0 12px;
+  padding: 14px 14px 12px;
+  background: linear-gradient(160deg, rgba(255, 0, 128, 0.16), rgba(0, 0, 0, 0.55));
+  border: 1px solid rgba(255, 0, 128, 0.45);
+  border-radius: 12px;
+  font-family: 'Orbitron', monospace;
+}
+
+.button-host-kicker {
+  color: #ff4fa3;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.button-host-category {
+  margin-top: 6px;
+  color: #00d4ff;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.button-host-question {
+  margin: 8px 0 0;
+  color: #fff;
+  font-size: 14px;
+  line-height: 1.45;
+  font-family: inherit;
+}
+
+.button-host-status,
+.button-host-note {
+  margin: 8px 0 0;
+  color: #d1d5db;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.button-host-spin,
+.chat-ask-button {
+  margin-top: 10px;
+  padding: 8px 12px;
+  background: rgba(255, 0, 128, 0.2);
+  border: 1px solid #ff4fa3;
+  border-radius: 8px;
+  color: #ffd0e6;
+  font-family: 'Orbitron', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.chat-ask-button {
+  margin-top: 0;
+  white-space: nowrap;
+}
+
+.button-host-spin:disabled,
+.chat-ask-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .chat-convo-prompt {
   padding: 10px 12px;
   margin-top: 8px;

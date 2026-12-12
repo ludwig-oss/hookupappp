@@ -151,6 +151,7 @@ export async function callOpenAiChat(params: {
   presence_penalty?: number;
   frequency_penalty?: number;
   max_tokens?: number;
+  response_format?: { type: 'json_object' };
 }): Promise<string | null> {
   const key = process.env.OPENAI_API_KEY;
   if (!key) return null;
@@ -168,6 +169,7 @@ export async function callOpenAiChat(params: {
         frequency_penalty: params.frequency_penalty ?? CHARACTER_AI_SAMPLING.frequency_penalty,
         max_tokens: params.max_tokens ?? 220,
         messages: params.messages,
+        ...(params.response_format ? { response_format: params.response_format } : {}),
       }),
     });
     if (!res.ok) return null;

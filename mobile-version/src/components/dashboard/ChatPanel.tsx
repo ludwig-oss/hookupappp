@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import { chatAPI, type ChatIntent, type Conversation, type Message } from '../../api/chat';
+import { chatAPI, icebreakerMatchId, type ChatIntent, type Conversation, type IcebreakerPrompt, type Message } from '../../api/chat';
 import { formatAxiosError } from '../../lib/apiError';
 import { UgcSafetyActions } from '../UgcSafetyActions';
 import { Field, Hint, NeonButton, Notice, PanelTitle, StageFrame, shell } from './chrome';
@@ -32,6 +32,9 @@ export function ChatPanel({
   const [search, setSearch] = useState('');
   const [results, setResults] = useState<Array<{ id: string; name: string; username: string }>>([]);
   const [finding, setFinding] = useState(false);
+  const [buttonPrompt, setButtonPrompt] = useState<IcebreakerPrompt | null>(null);
+  const [buttonBusy, setButtonBusy] = useState(false);
+  const [buttonNote, setButtonNote] = useState('');
 
   const loadList = useCallback(async () => {
     setLoading(true);
@@ -55,6 +58,19 @@ export function ChatPanel({
       try {
         const res = await chatAPI.getConversation(otherId, userId);
         setMessages(res.messages || []);
+        try {
+          const matchId = icebreakerMatchId(userId, otherId);
+          const current = await chatAPI.getIcebreaker(matchId);
+          if (!current.prompt && (res.messages || []).length === 0) {
+            const created = await chatAPI.askTheButton(matchId);
+            setButtonPrompt(created.prompt);
+          } else {
+            setButtonPrompt(current.prompt);
+          }
+          setButtonNote('');
+        } catch (err) {
+          setButtonNote(formatAxiosError(err, 'The Button is quiet for a moment.'));
+        }
       } catch (err) {
         setError(formatAxiosError(err, 'Could not open that chat.'));
       }
@@ -89,6 +105,8 @@ export function ChatPanel({
       await chatAPI.sendMessage(threadId, content, userId);
       const fresh = await chatAPI.getConversation(threadId, userId);
       setMessages(fresh.messages || []);
+      const current = await chatAPI.getIcebreaker(icebreakerMatchId(userId, threadId));
+      setButtonPrompt(current.prompt);
     } catch (err) {
       setError(formatAxiosError(err, 'Could not send that message.'));
     }
@@ -138,7 +156,43 @@ export function ChatPanel({
           ))}
         </View>
         {error ? <Notice tone="danger">{error}</Notice> : null}
-        {messages.length === 0 ? <Hint>No messages yet. Say hello.</Hint> : null}
+        <View style={styles.hostCard}>
+          <Text style={styles.hostKicker}>The Button</Text>
+          <Text style={styles.hostQuestion}>
+            {buttonPrompt?.question || 'Tap Ask The Button for a question built from both profiles.'}
+          </Text>
+          {buttonPrompt ? (
+            <Text style={styles.hostStatus}>
+              {buttonPrompt.youAnswered && buttonPrompt.theyAnswered
+                ? 'Both of you answered.'
+                : buttonPrompt.youAnswered
+                  ? 'You answered. Waiting on them.'
+                  : buttonPrompt.theyAnswered
+                    ? 'They answered. Your turn.'
+                    : 'Both of you answer this one.'}
+            </Text>
+          ) : null}
+          {buttonNote ? <Text style={styles.hostStatus}>{buttonNote}</Text> : null}
+          <NeonButton
+            label={buttonBusy ? 'Asking…' : 'Ask The Button'}
+            tone="ghost"
+            disabled={buttonBusy}
+            onPress={() => {
+              if (!threadId) return;
+              setButtonBusy(true);
+              setButtonNote('');
+              void chatAPI.askTheButton(icebreakerMatchId(userId, threadId))
+                .then((r) => setButtonPrompt(r.prompt))
+                .catch((err) => {
+                  const prompt = err?.response?.data?.prompt as IcebreakerPrompt | undefined;
+                  if (prompt) setButtonPrompt(prompt);
+                  setButtonNote(formatAxiosError(err, 'The Button is quiet for a moment.'));
+                })
+                .finally(() => setButtonBusy(false));
+            }}
+          />
+        </View>
+        {messages.length === 0 ? <Hint>Answer The Button, then send it in this chat.</Hint> : null}
         {messages.map((message) => {
           const mine = message.fromUserId === userId;
           return (
@@ -318,4 +372,15 @@ const styles = StyleSheet.create({
   bubbleMine: { alignSelf: 'flex-end', backgroundColor: 'rgba(0, 212, 255, 0.2)' },
   bubbleTheirs: { alignSelf: 'flex-start', backgroundColor: '#1a1a1a' },
   bubbleText: { color: shell.text, fontSize: 15, lineHeight: 20 },
+  hostCard: {
+    borderWidth: 1,
+    borderColor: 'rgba(255, 79, 163, 0.6)',
+    backgroundColor: 'rgba(255, 0, 128, 0.12)',
+    borderRadius: 12,
+    padding: 12,
+    gap: 6,
+  },
+  hostKicker: { color: '#ff4fa3', fontSize: 11, fontWeight: '700', letterSpacing: 1.2 },
+  hostQuestion: { color: shell.white, fontSize: 15, lineHeight: 21 },
+  hostStatus: { color: shell.muted, fontSize: 12 },
 });

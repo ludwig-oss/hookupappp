@@ -3,6 +3,21 @@ import { API_BASE } from './config';
 
 const API_URL = API_BASE + '/api/chat';
 
+export interface IcebreakerPrompt {
+  id: string;
+  matchId: string;
+  question: string;
+  category: 'playful' | 'deep' | 'debate';
+  youAnswered: boolean;
+  theyAnswered: boolean;
+  createdAt: string;
+}
+
+export function icebreakerMatchId(a: string, b: string): string {
+  const [left, right] = [a, b].sort((x, y) => (x < y ? -1 : x > y ? 1 : 0));
+  return `${left}~${right}`;
+}
+
 export interface Message {
   id: string;
   fromUserId: string;
@@ -151,6 +166,16 @@ export const chatAPI = {
 
   endFocus: async (): Promise<{ focus: null }> => {
     const response = await axios.delete(`${API_URL}/focus`);
+    return response.data;
+  },
+
+  getIcebreaker: async (matchId: string): Promise<{ prompt: IcebreakerPrompt | null }> => {
+    const response = await axios.get(`${API_BASE}/api/matches/${encodeURIComponent(matchId)}/icebreaker`);
+    return response.data;
+  },
+
+  askTheButton: async (matchId: string): Promise<{ prompt: IcebreakerPrompt }> => {
+    const response = await axios.post(`${API_BASE}/api/matches/${encodeURIComponent(matchId)}/icebreaker`);
     return response.data;
   },
 };

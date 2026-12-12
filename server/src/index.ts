@@ -33,6 +33,7 @@ if (process.env.npm_lifecycle_event === 'dev:sim' || process.env.npm_lifecycle_e
 import profileRoutes from './routes/profile.js';
 import accountRoutes from './routes/account.js';
 import chatRoutes from './routes/chat.js';
+import matchRoutes from './routes/matches.js';
 import improvementRoutes from './routes/improvement.js';
 import nearbyRoutes from './routes/nearby.js';
 import discoverRoutes from './routes/discover.js';
@@ -157,6 +158,7 @@ app.use('/api', apiLimiter);
 app.use('/api/profile', profileRoutes);
 app.use('/api/account', accountRoutes);
 app.use('/api/chat', chatRoutes);
+app.use('/api/matches', matchRoutes);
 app.use('/api/improvement', improvementRoutes);
 app.use('/api/nearby', nearbyRoutes);
 app.use('/api/discover', discoverRoutes);

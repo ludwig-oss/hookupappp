@@ -357,4 +357,5 @@ export async function runSchema(): Promise<void> {
   await p.query(loadSqlFile('migrations/004_chat_icebreakers.sql'));
   await p.query(loadSqlFile('migrations/005_wrapped_recaps.sql'));
   await p.query(loadSqlFile('migrations/006_connection_mechanics.sql'));
+  await p.query(loadSqlFile('migrations/007_support_concierge.sql'));
 }

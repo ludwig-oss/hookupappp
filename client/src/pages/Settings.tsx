@@ -40,6 +40,7 @@ const Settings = () => {
         )}
         <Link to="/home" className="dashboard-back-link">← {t('backToHome')}</Link>
         <Link to="/profile" className="dashboard-back-link">👤 {t('profile')}</Link>
+        <Link to="/home" state={{ openWidget: 'help' }} className="dashboard-back-link">Help & Concierge</Link>
         {isAdmin && (
           <Link to="/admin/safety" className="dashboard-back-link" style={{ color: '#fbbf24' }}>
             🛡 Safety review

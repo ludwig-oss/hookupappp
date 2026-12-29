@@ -1,0 +1,131 @@
+.concierge-chat {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  color: #fff;
+}
+
+.concierge-welcome h2 {
+  margin: 0 0 6px;
+  font-size: 22px;
+}
+
+.concierge-kicker {
+  margin: 0 0 4px;
+  color: #ff8fab;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.concierge-welcome p {
+  margin: 0 0 12px;
+  color: #f3d5de;
+}
+
+.concierge-chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 10px;
+}
+
+.concierge-chips button,
+.concierge-actions button,
+.concierge-human,
+.concierge-input button {
+  border: 0;
+  border-radius: 999px;
+  padding: 8px 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.concierge-chips button {
+  background: rgba(255, 143, 171, 0.16);
+  color: #fff;
+  border: 1px solid rgba(255, 143, 171, 0.35);
+}
+
+.concierge-thread {
+  flex: 1;
+  min-height: 180px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px 0 12px;
+}
+
+.concierge-bubble {
+  max-width: 92%;
+  border-radius: 16px;
+  padding: 10px 12px;
+}
+
+.concierge-bubble p {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.concierge-bubble.user {
+  align-self: flex-end;
+  background: #ff8fab;
+  color: #1a1018;
+}
+
+.concierge-bubble.assistant {
+  align-self: flex-start;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.concierge-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.concierge-actions button {
+  background: #fff;
+  color: #1a1018;
+  font-weight: 700;
+}
+
+.concierge-human {
+  margin-top: 8px;
+  background: #fbbf24;
+  color: #1a1018;
+  font-weight: 700;
+}
+
+.concierge-input {
+  display: flex;
+  gap: 8px;
+  padding-top: 8px;
+}
+
+.concierge-input input {
+  flex: 1;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 143, 171, 0.35);
+  background: rgba(0, 0, 0, 0.25);
+  color: #fff;
+  padding: 10px 12px;
+}
+
+.concierge-input button {
+  background: #ff8fab;
+  color: #1a1018;
+  font-weight: 700;
+}
+
+.concierge-error,
+.concierge-ticket {
+  font-size: 13px;
+  margin: 6px 0;
+}
+
+.concierge-error { color: #ffb3c6; }
+.concierge-ticket { color: #fde68a; }

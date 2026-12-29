@@ -27,9 +27,30 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 12px;
   margin-bottom: 14px;
   padding-bottom: 12px;
   border-bottom: 1px solid rgba(255, 143, 171, 0.3);
+}
+
+.help-mode-tabs {
+  display: flex;
+  gap: 6px;
+}
+
+.help-mode-tabs button {
+  border: 1px solid rgba(255, 143, 171, 0.35);
+  background: transparent;
+  color: #fff;
+  border-radius: 999px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+
+.help-mode-tabs button.is-on {
+  background: #ff8fab;
+  color: #1a1018;
+  font-weight: 700;
 }
 
 .help-header-left {

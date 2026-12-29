@@ -32,6 +32,10 @@ const JSON_STORES = [
   'conversation-states.json',
   'referrals.json',
   'referral-redemptions.json',
+  'review-gate.json',
+  'support-chat.json',
+  'support-tickets.json',
+  'app-feedback.json',
 ];
 
 function mentionsUser(row: unknown, userId: string): boolean {
@@ -109,6 +113,10 @@ async function deletePostgresRows(userId: string): Promise<void> {
     'DELETE FROM paypal_authorizations WHERE user_id = $1 OR payer_user_id = $1',
     'DELETE FROM guide_wallets WHERE user_id = $1',
     'DELETE FROM reserved_usernames WHERE user_id = $1',
+    'DELETE FROM review_gate_states WHERE user_id = $1',
+    'DELETE FROM app_feedback WHERE user_id = $1',
+    'DELETE FROM support_chat_messages WHERE user_id = $1',
+    'DELETE FROM support_tickets WHERE user_id = $1',
   ];
   for (const sql of statements) {
     await query(sql, [userId]).catch((err) => {

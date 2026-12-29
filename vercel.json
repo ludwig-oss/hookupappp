@@ -10,7 +10,7 @@
   "outputDirectory": "client/dist",
   "functions": {
     "api/[...path].js": {
-      "maxDuration": 10
+      "maxDuration": 30
     },
     "api/oauth-google-form.js": {
       "maxDuration": 10

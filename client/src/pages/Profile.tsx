@@ -772,7 +772,10 @@ const Profile = ({ embedded = false }: { embedded?: boolean }) => {
           <Link to="/home" className="dashboard-back-link">← {t('backToHome')}</Link>
         ))}
         {isOwnProfile && (
-          <Link to="/settings" className="dashboard-back-link">⚙️ {t('settings')}</Link>
+          <>
+            <Link to="/home" state={{ openWidget: 'help' }} className="dashboard-back-link">Help & Concierge</Link>
+            <Link to="/settings" className="dashboard-back-link">⚙️ {t('settings')}</Link>
+          </>
         )}
       </div>
 

@@ -11,6 +11,7 @@ import {
   type HelpMatch,
   type HelpNavTarget,
 } from '../../data/helpFaq';
+import ConciergeChat from './ConciergeChat';
 import './HelpWidget.css';
 
 const HELP_STORAGE_KEY = 'help_history';
@@ -26,6 +27,8 @@ export interface HelpWidgetProps {
   onOpenChat?: () => void;
   onOpenLoveFeed?: () => void;
   onNavigate?: (target: HelpNavTarget) => void;
+  onConciergeAction?: (actionId: string) => void;
+  conciergePreload?: string;
 }
 
 function HelpAnswerRich({
@@ -77,7 +80,8 @@ function matchFromFaq(item: HelpFaqItem, asked?: string): HelpMatch {
   };
 }
 
-export default function HelpWidget({ onOpenChat, onOpenLoveFeed, onNavigate }: HelpWidgetProps) {
+export default function HelpWidget({ onOpenChat, onOpenLoveFeed, onNavigate, onConciergeAction, conciergePreload }: HelpWidgetProps) {
+  const [mode, setMode] = useState<'concierge' | 'faq'>('concierge');
   const [bannerDismissed, setBannerDismissed] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const [history, setHistory] = useState<HelpEntry[]>([]);
@@ -158,11 +162,26 @@ export default function HelpWidget({ onOpenChat, onOpenLoveFeed, onNavigate }: H
         <div className="help-header-left">
           <div className="help-avatar">💬</div>
           <div>
-            <h1 className="help-title">Help</h1>
-            <p className="help-subtitle">Ask anything — I answer in baby steps, and shortcuts light up</p>
+            <h1 className="help-title">Help & Concierge</h1>
+            <p className="help-subtitle">A warm guide for matching, chats, dates, and safety</p>
           </div>
         </div>
+        <div className="help-mode-tabs">
+          <button type="button" className={mode === 'concierge' ? 'is-on' : ''} onClick={() => setMode('concierge')}>
+            Concierge
+          </button>
+          <button type="button" className={mode === 'faq' ? 'is-on' : ''} onClick={() => setMode('faq')}>
+            FAQ
+          </button>
+        </div>
       </div>
+
+      {mode === 'concierge' && (
+        <ConciergeChat preload={conciergePreload} onAction={onConciergeAction} />
+      )}
+
+      {mode === 'faq' && (
+      <>
 
       <div className="help-scroll" ref={listRef}>
         {!bannerDismissed && (
@@ -322,6 +341,8 @@ export default function HelpWidget({ onOpenChat, onOpenLoveFeed, onNavigate }: H
           </button>
         </div>
       </div>
+      </>
+      )}
     </div>
   );
 }

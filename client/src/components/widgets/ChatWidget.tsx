@@ -30,6 +30,7 @@ import ButtonHostCard from '../chat/ButtonHostCard';
 import TextingHelpWheel from '../TextingHelpWheel';
 import { disinterestAPI, type DisinterestReport } from '../../api/disinterest';
 import { mechanicsAPI, type ConversationMechanics, type IcebreakerOption } from '../../api/mechanics';
+import { requestReviewMilestone } from '../../api/support';
 import '../../pages/Dashboard.css';
 import '../ChatCapacityBanner.css';
 
@@ -167,6 +168,14 @@ const ChatWidget = ({
   const [showCommsTutorial, setShowCommsTutorial] = useState(() => !commsTutorialSeen());
   const [inputText, setInputText] = useState('');
   const [chatTab, setChatTab] = useState<'active' | 'archived'>('active');
+  useEffect(() => {
+    const showArchived = () => {
+      setChatTab('archived');
+      setView('list');
+    };
+    window.addEventListener('chat:show-archived', showArchived);
+    return () => window.removeEventListener('chat:show-archived', showArchived);
+  }, []);
   const [mechanics, setMechanics] = useState<ConversationMechanics | null>(null);
   const [icebreakerOptions, setIcebreakerOptions] = useState<IcebreakerOption[]>([]);
   const [selectedIcebreaker, setSelectedIcebreaker] = useState<IcebreakerOption | null>(null);
@@ -846,6 +855,7 @@ const ChatWidget = ({
       setSelectedIcebreaker(null);
       setMechanics((prev) => (prev ? { ...prev, needsIcebreaker: false } : prev));
       setMessages((prev) => [...prev, message]);
+      if (messages.length + 1 >= 4) requestReviewMilestone('chat');
       if (nextDeadline) setReplyDeadline(nextDeadline);
       await loadConversations();
       void refreshButtonAnswers(selectedUserId);
@@ -2552,7 +2562,10 @@ const ChatWidget = ({
                       <div>{String(invite.activity || '')} · {String(invite.windowLabel || '')}</div>
                       {!isMe && invite.status === 'pending' && (
                         <>
-                          <button type="button" onClick={() => selectedUserId && mechanicsAPI.respondDateInvite(selectedUserId, msg.id, 'accept').then(() => openThreadWithUser({ id: selectedUserId, name: selectedName || '', username: '', profilePicture: selectedAvatar }))}>Accept</button>
+                          <button type="button" onClick={() => selectedUserId && mechanicsAPI.respondDateInvite(selectedUserId, msg.id, 'accept').then(() => {
+                            requestReviewMilestone('date_invite');
+                            openThreadWithUser({ id: selectedUserId, name: selectedName || '', username: '', profilePicture: selectedAvatar });
+                          })}>Accept</button>
                           <button type="button" onClick={() => {
                             const next = prompt('Suggest another day/time window') || '';
                             if (next && selectedUserId) mechanicsAPI.respondDateInvite(selectedUserId, msg.id, 'suggest_another', next).then(() => openThreadWithUser({ id: selectedUserId, name: selectedName || '', username: '', profilePicture: selectedAvatar }));

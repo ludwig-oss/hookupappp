@@ -307,6 +307,42 @@ CREATE POLICY referral_redemptions_party ON referral_redemptions FOR ALL USING (
   app_rls_bypass() OR referee_id = app_current_user_id()
 );
 
+ALTER TABLE review_gate_states ENABLE ROW LEVEL SECURITY;
+ALTER TABLE review_gate_states FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS review_gate_states_own ON review_gate_states;
+CREATE POLICY review_gate_states_own ON review_gate_states FOR ALL USING (
+  app_rls_bypass() OR user_id = app_current_user_id()
+) WITH CHECK (
+  app_rls_bypass() OR user_id = app_current_user_id()
+);
+
+ALTER TABLE app_feedback ENABLE ROW LEVEL SECURITY;
+ALTER TABLE app_feedback FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS app_feedback_own ON app_feedback;
+CREATE POLICY app_feedback_own ON app_feedback FOR ALL USING (
+  app_rls_bypass() OR user_id = app_current_user_id()
+) WITH CHECK (
+  app_rls_bypass() OR user_id = app_current_user_id()
+);
+
+ALTER TABLE support_chat_messages ENABLE ROW LEVEL SECURITY;
+ALTER TABLE support_chat_messages FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS support_chat_messages_own ON support_chat_messages;
+CREATE POLICY support_chat_messages_own ON support_chat_messages FOR ALL USING (
+  app_rls_bypass() OR user_id = app_current_user_id()
+) WITH CHECK (
+  app_rls_bypass() OR user_id = app_current_user_id()
+);
+
+ALTER TABLE support_tickets ENABLE ROW LEVEL SECURITY;
+ALTER TABLE support_tickets FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS support_tickets_own ON support_tickets;
+CREATE POLICY support_tickets_own ON support_tickets FOR ALL USING (
+  app_rls_bypass() OR user_id = app_current_user_id()
+) WITH CHECK (
+  app_rls_bypass() OR user_id = app_current_user_id()
+);
+
 -- Likes, shares, and comments must not use a general UPDATE on dating_posts.
 CREATE OR REPLACE FUNCTION app_increment_post_likes(p_post_id TEXT) RETURNS BOOLEAN AS $$
 DECLARE

@@ -168,8 +168,22 @@ module.exports = async function handler(req, res) {
       );
       return;
     }
-    const body = Buffer.from(await upstream.arrayBuffer());
     const ct = upstream.headers.get('content-type') || '';
+    if (/text\/event-stream/i.test(ct) && upstream.body) {
+      res.status(upstream.status);
+      res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-cache, no-transform');
+      res.setHeader('Connection', 'keep-alive');
+      const reader = upstream.body.getReader();
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        res.write(Buffer.from(value));
+      }
+      res.end();
+      return;
+    }
+    const body = Buffer.from(await upstream.arrayBuffer());
     const sniff = body.slice(0, 500).toString('utf8');
     const redirectStatus = upstream.status >= 300 && upstream.status < 400;
     const hostSplash = !redirectStatus && (/text\/html/i.test(ct) || /<html|onrender\.com/i.test(sniff));

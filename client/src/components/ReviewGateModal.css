@@ -1,0 +1,86 @@
+.review-gate-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(10, 6, 12, 0.62);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 16px;
+}
+
+.review-gate-card {
+  width: min(440px, 100%);
+  background: #1a1018;
+  color: #fff;
+  border: 1px solid rgba(255, 143, 171, 0.35);
+  border-radius: 18px;
+  padding: 20px 18px 16px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+}
+
+.review-gate-card h2 {
+  margin: 0 0 8px;
+  font-size: 20px;
+}
+
+.review-gate-card p {
+  margin: 0 0 14px;
+  color: #f3d5de;
+  font-size: 14px;
+}
+
+.review-gate-choices {
+  display: grid;
+  gap: 8px;
+}
+
+.review-gate-choices button,
+.review-gate-actions button,
+.review-gate-skip {
+  border: 0;
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.review-gate-choices button {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  text-align: left;
+}
+
+.review-gate-card textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 143, 171, 0.35);
+  background: rgba(0, 0, 0, 0.25);
+  color: #fff;
+  padding: 10px;
+  margin-bottom: 12px;
+  resize: vertical;
+}
+
+.review-gate-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.review-gate-primary {
+  background: #ff8fab;
+  color: #1a1018;
+  font-weight: 700;
+}
+
+.review-gate-skip {
+  margin-top: 10px;
+  background: transparent;
+  color: #f3d5de;
+}
+
+.review-gate-error {
+  color: #ffb3c6 !important;
+}

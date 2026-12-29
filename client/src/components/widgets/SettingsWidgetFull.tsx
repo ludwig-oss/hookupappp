@@ -1,6 +1,6 @@
 import { useState, useEffect, useContext, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import { profileAPI } from '../../api/profile';
 import { prepareAndUploadFile } from '../../lib/uploadMedia';
@@ -1555,6 +1555,10 @@ const SettingsWidgetFull = () => {
       {activeTab === 'account' && (
         <div className="settings-section">
           <h3 style={{ marginBottom: '20px', fontSize: '20px' }}>Account Management</h3>
+          <p style={{ marginBottom: 20 }}>
+            <Link to="/home" state={{ openWidget: 'help' }}>Help & Concierge</Link>
+            {' '}— ask about matching, verification, safety, or billing.
+          </p>
 
           <div style={{ marginBottom: '30px', padding: '20px', background: '#fff', border: '2px solid #e5e7eb', borderRadius: '12px' }}>
             <h4 style={{ marginBottom: '8px' }}>Stay logged in</h4>

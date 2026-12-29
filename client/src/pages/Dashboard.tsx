@@ -17,6 +17,8 @@ import WheelOutcomeFlow from '../components/widgets/WheelOutcomeFlow.tsx';
 import LoveFeedWidget from '../components/widgets/LoveFeedWidget';
 import EventsWidget from '../components/widgets/EventsWidget';
 import HelpWidget from '../components/widgets/HelpWidget';
+import ReviewGateModal from '../components/ReviewGateModal';
+import { supportAPI, type MilestoneType } from '../api/support';
 import DateMatchWidget from '../components/widgets/DateMatchWidget';
 import ScoutWidget from '../components/widgets/scout/ScoutWidget';
 import InterestPitchPopup from '../components/InterestPitchPopup';
@@ -113,6 +115,8 @@ const Dashboard = () => {
   const [openChatWithUserId, setOpenChatWithUserId] = useState<string | null>(bootState?.openChatWithUserId || null);
 
   const [mustPickGuide, setMustPickGuide] = useState(false);
+  const [reviewGateOpen, setReviewGateOpen] = useState(false);
+  const [conciergePreload, setConciergePreload] = useState('');
 
   const openWidgetFromHome = (id: Exclude<WidgetId, null>) => {
     if (mustPickGuide && id !== 'compatibility') return;
@@ -179,6 +183,50 @@ const Dashboard = () => {
     }
     setReturnToWidget('help');
     setOpenWidget(target);
+  };
+
+  const handleConciergeAction = (actionId: string) => {
+    if (actionId === 'verification') {
+      setShowPhotoVerification(true);
+      return;
+    }
+    if (actionId === 'premium') {
+      navigate('/settings', { state: { openTab: 'premium', fromHelp: true } });
+      return;
+    }
+    if (actionId === 'settings') {
+      navigate('/settings', { state: { fromHelp: true } });
+      return;
+    }
+    if (actionId === 'profile') {
+      navigate('/profile', { state: { fromHelp: true } });
+      return;
+    }
+    if (actionId === 'safety') {
+      setReturnToWidget('help');
+      setOpenWidget('safety');
+      return;
+    }
+    if (actionId === 'activity') {
+      setReturnToWidget('help');
+      setOpenWidget('activity');
+      return;
+    }
+    if (actionId === 'wrapped') {
+      setReturnToWidget('help');
+      setOpenWidget(null);
+      return;
+    }
+    if (actionId === 'archived_chats') {
+      setReturnToWidget('help');
+      setOpenWidget('chat');
+      window.setTimeout(() => window.dispatchEvent(new Event('chat:show-archived')), 50);
+      return;
+    }
+    if (actionId === 'chat') {
+      setReturnToWidget('help');
+      setOpenWidget('chat');
+    }
   };
   const [openDisinterestUserId, setOpenDisinterestUserId] = useState<string | null>(null);
   const [resumeTextingHelpId, setResumeTextingHelpId] = useState<string | null>(null);
@@ -418,6 +466,23 @@ const Dashboard = () => {
     window.addEventListener('chat:open', onOpen);
     return () => window.removeEventListener('chat:open', onOpen);
   }, [mustPickGuide]);
+
+  useEffect(() => {
+    if (!user?.id || mustPickGuide) return;
+    const onMilestone = (e: Event) => {
+      const type = ((e as CustomEvent).detail as { type?: MilestoneType } | undefined)?.type;
+      if (!type) return;
+      if (openWidget === 'help' || openWidget === 'safety') return;
+      supportAPI
+        .milestone(type)
+        .then((result) => {
+          if (result.show) setReviewGateOpen(true);
+        })
+        .catch(() => undefined);
+    };
+    window.addEventListener('review-gate:milestone', onMilestone);
+    return () => window.removeEventListener('review-gate:milestone', onMilestone);
+  }, [user?.id, mustPickGuide, openWidget]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -664,6 +729,8 @@ const Dashboard = () => {
             {openWidget === 'safety' && <PersonalSafetyShield visible />}
             {openWidget === 'help' && (
               <HelpWidget
+                conciergePreload={conciergePreload}
+                onConciergeAction={handleConciergeAction}
                 onOpenChat={() => {
                   setReturnToWidget('help');
                   setOpenWidget('chat');
@@ -725,7 +792,7 @@ const Dashboard = () => {
               {sideItem('highlights', '✨', 'Highlights')}
               <p className="app-side-label">Support</p>
               {sideItem('safety', '🛡️', 'Safety Shield')}
-              {sideItem('help', '❓', 'Help Center')}
+              {sideItem('help', '❓', 'Help & Concierge')}
             </>
           ) : activeTab === 'Communications' ? (
             <>
@@ -806,6 +873,16 @@ const Dashboard = () => {
           </p>
         </button>
       )}
+
+      <ReviewGateModal
+        open={reviewGateOpen}
+        onClose={() => setReviewGateOpen(false)}
+        onOpenSupport={(preload) => {
+          setReviewGateOpen(false);
+          setConciergePreload(preload);
+          setOpenWidget('help');
+        }}
+      />
 
       <AddPasswordPrompt />
 

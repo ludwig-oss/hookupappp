@@ -1,6 +1,7 @@
 import { useContext, useEffect, useState } from 'react';
 import { AuthContext } from '../../context/AuthContext';
 import { wrappedAPI, type WrappedPeriodType, type WrappedStats } from '../../api/wrapped';
+import { requestReviewMilestone } from '../../api/support';
 import WrappedStory from './WrappedStory';
 import './WrappedStory.css';
 
@@ -85,6 +86,7 @@ export default function WrappedBanner() {
           onClose={() => {
             setOpen(false);
             dismiss();
+            requestReviewMilestone('wrapped');
           }}
         />
       )}

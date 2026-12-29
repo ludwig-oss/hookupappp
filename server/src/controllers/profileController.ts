@@ -288,6 +288,8 @@ export const getUserProfile = async (req: Request, res: Response) => {
       growthNeedsHelp: Array.isArray((user as any).growthNeedsHelp) ? (user as any).growthNeedsHelp : [],
       lifeChapters: Array.isArray((user as any).lifeChapters) ? (user as any).lifeChapters : [],
       comfortViewEnabled: Boolean((user as any).comfortViewEnabled),
+      partnershipStyle: (user as any).partnershipStyle || null,
+      roadmapGoals: Array.isArray((user as any).roadmapGoals) ? (user as any).roadmapGoals : [],
       freeTonightUntil: (user as any).freeTonightUntil ?? null,
       freeTonightActivity: (user as any).freeTonightActivity ?? null,
       role: (user as any).role === 'GUIDE' || (user as any).role === 'ADMIN' ? (user as any).role : 'USER',
@@ -344,6 +346,25 @@ export const getUserProfile = async (req: Request, res: Response) => {
       } catch {
         (profile as any).helpBanner = null;
       }
+    }
+    try {
+      const { alignmentSummary, effortBadges, normalizePartnershipStyle, normalizeRoadmapGoals, PARTNERSHIP_STYLE_LABELS } = await import('../models/partnershipBlueprint.js');
+      const style = normalizePartnershipStyle((user as any).partnershipStyle);
+      (profile as any).partnershipStyle = style;
+      (profile as any).partnershipStyleLabel = style ? PARTNERSHIP_STYLE_LABELS[style] : null;
+      (profile as any).roadmapGoals = normalizeRoadmapGoals((user as any).roadmapGoals);
+      (profile as any).effortBadges = effortBadges({
+        photoVerifiedAt: user.photoVerifiedAt,
+        isVerified: Boolean((user as any).isVerified || user.photoVerifiedAt),
+        roadmapGoals: (profile as any).roadmapGoals,
+        connectionStreak: (user as any).connectionStreak,
+      });
+      if (!viewingOwnProfile) {
+        const viewer = await getUserById(authUserId);
+        (profile as any).alignment = viewer ? alignmentSummary(viewer, user) : null;
+      }
+    } catch {
+      (profile as any).effortBadges = [];
     }
 
     res.json(profile);
@@ -709,6 +730,14 @@ export const updateUserProfileInfo = async (req: Request, res: Response) => {
     if (['no', 'yes', 'open', null].includes(body.hasKids)) updates.hasKids = body.hasKids;
     if (typeof body.discoverVerifiedOnly === 'boolean') updates.discoverVerifiedOnly = body.discoverVerifiedOnly;
     if (body.voicePrompt !== undefined) updates.voicePrompt = body.voicePrompt;
+    if (body.partnershipStyle !== undefined) {
+      const { normalizePartnershipStyle } = await import('../models/partnershipBlueprint.js');
+      updates.partnershipStyle = body.partnershipStyle ? normalizePartnershipStyle(body.partnershipStyle) : null;
+    }
+    if (body.roadmapGoals !== undefined) {
+      const { normalizeRoadmapGoals } = await import('../models/partnershipBlueprint.js');
+      updates.roadmapGoals = normalizeRoadmapGoals(body.roadmapGoals);
+    }
     // Always persist country and city when present in body (required for profile save)
     if ('country' in body) updates.country = sanitizeForStorage(body.country, LIMITS.COUNTRY);
     if ('city' in body) updates.city = sanitizeForStorage(body.city, LIMITS.CITY);

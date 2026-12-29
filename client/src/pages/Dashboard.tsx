@@ -49,6 +49,9 @@ import ChatCapacityBanner from '../components/ChatCapacityBanner';
 import DailyMomentumBar from '../components/DailyMomentumBar';
 import LiveScenePanel from '../components/LiveScenePanel';
 import NearbyHintBanner from '../components/NearbyHintBanner';
+import AppNavDrawer, { type DrawerAction } from '../components/AppNavDrawer';
+import PartnershipRoadmapPanel from '../components/PartnershipRoadmapPanel';
+import CoupleBlueprintPanel from '../components/CoupleBlueprintPanel';
 import ComfortViewBoot from '../components/ComfortViewBoot';
 import DateCheckinBanner from '../components/DateCheckinBanner';
 import FeaturePulseCard from '../components/FeaturePulseCard';
@@ -64,7 +67,7 @@ import { relationshipAPI } from '../api/relationship';
 import { datingBattleAPI } from '../api/datingBattle';
 import './Dashboard.css';
 
-type WidgetId = 'activity' | 'compatibility' | 'connections' | 'highlights' | 'lovefeed' | 'advice' | 'confession' | 'chat' | 'events' | 'help' | 'safety' | 'datematch' | 'scout' | null;
+type WidgetId = 'activity' | 'compatibility' | 'connections' | 'highlights' | 'lovefeed' | 'advice' | 'confession' | 'chat' | 'events' | 'help' | 'safety' | 'datematch' | 'scout' | 'blueprint' | 'roadmap' | null;
 type MainTab = 'Studio' | 'Connections' | 'Feed' | 'Communications' | 'Profile';
 
 function tabForWidget(id: Exclude<WidgetId, null>): MainTab {
@@ -80,6 +83,8 @@ function tabForWidget(id: Exclude<WidgetId, null>): MainTab {
     case 'highlights':
     case 'safety':
     case 'help':
+    case 'blueprint':
+    case 'roadmap':
       return 'Profile';
     default:
       return 'Connections';
@@ -174,6 +179,20 @@ const Dashboard = () => {
 
   const openSidebarFeature = (id: Exclude<WidgetId, null>) => {
     openWidgetFromHome(id);
+  };
+
+  const handleDrawerAction = (action: DrawerAction) => {
+    if (action.type === 'route') {
+      navigate(action.path);
+      return;
+    }
+    if (action.type === 'tab') {
+      selectTab(action.tab);
+      return;
+    }
+    if (action.type === 'widget') {
+      openSidebarFeature(action.id as Exclude<WidgetId, null>);
+    }
   };
 
   const navigateFromHelp = (target: HelpNavTarget) => {
@@ -591,32 +610,17 @@ const Dashboard = () => {
     const onUnlock = () => setMustPickGuide(false);
     window.addEventListener('guide-program:lock-guides', onLock);
     window.addEventListener('guide-program:updated', onUnlock);
+    const openBlueprint = () => openWidgetFromHome('blueprint');
+    window.addEventListener('blueprint:open', openBlueprint);
     return () => {
       window.removeEventListener('guide-program:lock-guides', onLock);
       window.removeEventListener('guide-program:updated', onUnlock);
+      window.removeEventListener('blueprint:open', openBlueprint);
     };
   }, []);
 
   const homeWidget = tabHomeWidget(activeTab, inRelationship);
   const showHeaderBack = Boolean(returnToWidget) || (openWidget != null && openWidget !== homeWidget);
-  const relationshipLocked = (id: Exclude<WidgetId, null>) => inRelationship && RELATIONSHIP_LOCKED.includes(id);
-
-  const sideItem = (id: Exclude<WidgetId, null>, icon: string, label: string) => {
-    const locked = (mustPickGuide && id !== 'compatibility') || relationshipLocked(id);
-    return (
-      <button
-        key={id}
-        type="button"
-        className={`app-side-item ${openWidget === id ? 'is-active' : ''}`}
-        disabled={locked}
-        title={relationshipLocked(id) ? 'In a relationship – focus on your partner' : undefined}
-        onClick={() => openSidebarFeature(id)}
-      >
-        <span className="app-side-icon" aria-hidden>{icon}</span>
-        {label}
-      </button>
-    );
-  };
 
   return (
     <div className="dashboard-container app-shell">
@@ -786,6 +790,16 @@ const Dashboard = () => {
                 onTextingHelpResumed={() => setResumeTextingHelpId(null)}
               />
             )}
+            {openWidget === 'blueprint' && <CoupleBlueprintPanel />}
+            {openWidget === 'roadmap' && (
+              <PartnershipRoadmapPanel
+                isOwnProfile
+                profile={{ partnershipStyle: (user as any)?.partnershipStyle, roadmapGoals: (user as any)?.roadmapGoals }}
+                onSaved={() => {
+                  void profileAPI.getCurrentUser().then((me) => updateUser(me)).catch(() => undefined);
+                }}
+              />
+            )}
           </div>
         </div>
       ) : activeTab === 'Profile' ? (
@@ -803,52 +817,16 @@ const Dashboard = () => {
       )}
       </main>
 
-      {isSidebarOpen && (
-        <button type="button" className="app-sidebar-backdrop" aria-label="Close menu" onClick={() => setIsSidebarOpen(false)} />
-      )}
-      <aside className={`app-sidebar ${isSidebarOpen ? 'is-open' : ''}`} aria-hidden={!isSidebarOpen}>
-        <div className="app-sidebar-inner">
-          {activeTab === 'Profile' ? (
-            <>
-              <p className="app-side-label">Workspace</p>
-              {sideItem('compatibility', '🧬', 'Compatibility')}
-              {sideItem('highlights', '✨', 'Highlights')}
-              <p className="app-side-label">Support</p>
-              {sideItem('safety', '🛡️', 'Safety Shield')}
-              {sideItem('help', '❓', 'Help & Concierge')}
-            </>
-          ) : activeTab === 'Communications' ? (
-            <>
-              <p className="app-side-label">Integrations</p>
-              {sideItem('advice', '💡', 'Dating Advice')}
-              {sideItem('confession', '🤫', 'Confession Booth')}
-              {sideItem('activity', '📈', 'Activity Stream')}
-            </>
-          ) : activeTab === 'Connections' ? (
-            <>
-              <p className="app-side-label">Meet</p>
-              {sideItem('scout', '🔭', 'Scout')}
-              {sideItem('datematch', '⚔️', 'Date Arena')}
-              {sideItem('events', '📅', 'Events')}
-              <p className="app-side-label">International</p>
-              {sideItem('activity', '🌍', 'Search a city')}
-            </>
-          ) : (
-            <p className="app-side-hint">Select main panel feature</p>
-          )}
-          <button
-            type="button"
-            className="app-side-item app-side-logout"
-            onClick={() => {
-              setIsSidebarOpen(false);
-              handleLogout();
-            }}
-          >
-            <span className="app-side-icon" aria-hidden>↩</span>
-            {t('logout')}
-          </button>
-        </div>
-      </aside>
+      <AppNavDrawer
+        open={isSidebarOpen}
+        activeId={openWidget}
+        onClose={() => setIsSidebarOpen(false)}
+        onAction={handleDrawerAction}
+        onLogout={() => {
+          setIsSidebarOpen(false);
+          handleLogout();
+        }}
+      />
 
       <nav className="app-dock" aria-label="Main">
         <button type="button" className={`app-dock-tab ${activeTab === 'Studio' ? 'is-active' : ''}`} onClick={() => selectTab('Studio')}>

@@ -12,7 +12,9 @@ export type WidgetId =
   | 'safety'
   | 'datematch'
   | 'scout'
-  | 'settings';
+  | 'settings'
+  | 'blueprint'
+  | 'roadmap';
 
 export type MainTab = 'Connections' | 'Feed' | 'Communications' | 'Profile';
 
@@ -32,6 +34,8 @@ export function tabForWidget(id: WidgetId): MainTab {
     case 'safety':
     case 'help':
     case 'settings':
+    case 'blueprint':
+    case 'roadmap':
       return 'Profile';
     default:
       return 'Connections';

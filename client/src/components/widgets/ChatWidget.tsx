@@ -2504,6 +2504,15 @@ const ChatWidget = ({
           <div className="comm-scrollable chat-thread">
             <ButtonHostCard prompt={buttonPrompt} busy={buttonBusy} note={buttonNote} onSpin={() => void spinButton()} />
             {selectedUserId ? <GrowthIcebreakerBar otherUserId={String(selectedUserId)} /> : null}
+            {selectedUserId && messages.length >= 10 && (
+              <button
+                type="button"
+                className="app-side-item"
+                onClick={() => window.dispatchEvent(new CustomEvent('blueprint:open'))}
+              >
+                Explore Our Future Blueprint
+              </button>
+            )}
             {mechanics?.icebreaker && (
               <div className="icebreaker-context">
                 Replying to {mechanics.icebreaker.kind}: <strong>{mechanics.icebreaker.label}</strong>

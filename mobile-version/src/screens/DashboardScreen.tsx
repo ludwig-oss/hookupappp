@@ -28,6 +28,7 @@ import { ScoutPanel } from '../components/dashboard/ScoutPanel';
 import { AiGuideStudio, guidePortraitUri } from '../components/dashboard/AiGuideStudio';
 import { shell } from '../components/dashboard/chrome';
 import { RELATIONSHIP_LOCKED, tabForWidget, tabHomeWidget, type MainTab, type WidgetId } from '../components/dashboard/types';
+import { BlueprintPanel, RoadmapPanel } from '../components/dashboard/BlueprintPanels';
 import { isDemoMode } from '../demo/mode';
 
 const DOCK: Array<{ id: MainTab; icon: string; label: string }> = [
@@ -37,36 +38,55 @@ const DOCK: Array<{ id: MainTab; icon: string; label: string }> = [
   { id: 'Profile', icon: '👤', label: 'Profile' },
 ];
 
-type SideEntry =
-  | { kind: 'label'; text: string }
-  | { kind: 'hint'; text: string }
-  | { kind: 'item'; id: WidgetId; icon: string; label: string };
-
-const SIDE: Record<MainTab, SideEntry[]> = {
-  Connections: [
-    { kind: 'label', text: 'Meet' },
-    { kind: 'item', id: 'scout', icon: '🔭', label: 'Scout' },
-    { kind: 'item', id: 'datematch', icon: '📅', label: 'Weekly date' },
-    { kind: 'item', id: 'events', icon: '📅', label: 'Events' },
-    { kind: 'label', text: 'International' },
-    { kind: 'item', id: 'activity', icon: '🌍', label: 'Search a city' },
-  ],
-  Feed: [{ kind: 'hint', text: 'Select main panel feature' }],
-  Communications: [
-    { kind: 'label', text: 'Integrations' },
-    { kind: 'item', id: 'advice', icon: '💡', label: 'Dating Advice' },
-    { kind: 'item', id: 'confession', icon: '🤫', label: 'Confession Booth' },
-    { kind: 'item', id: 'activity', icon: '📈', label: 'Activity Stream' },
-  ],
-  Profile: [
-    { kind: 'label', text: 'Workspace' },
-    { kind: 'item', id: 'compatibility', icon: '🧬', label: 'Compatibility' },
-    { kind: 'item', id: 'highlights', icon: '✨', label: 'Highlights' },
-    { kind: 'label', text: 'Support' },
-    { kind: 'item', id: 'safety', icon: '🛡️', label: 'Safety Shield' },
-    { kind: 'item', id: 'help', icon: '❓', label: 'Help Center' },
-  ],
-};
+const DRAWER: Array<{ id: string; title: string; items: Array<{ id: WidgetId | 'account'; label: string }> }> = [
+  {
+    id: 'discover',
+    title: 'Discover & Connect',
+    items: [
+      { id: 'connections', label: 'Main Discovery Feed' },
+      { id: 'connections', label: 'Vibe Radio Search' },
+      { id: 'connections', label: 'Matchmaker DJ' },
+      { id: 'connections', label: 'Your Type Nearby Radar' },
+    ],
+  },
+  {
+    id: 'scenes',
+    title: 'Live Scenes & Social',
+    items: [
+      { id: 'events', label: 'Club & Nightlife Challenges' },
+      { id: 'events', label: 'Study & Campus Mode' },
+      { id: 'connections', label: 'Gym & Workout Partners' },
+      { id: 'connections', label: 'Growth & Goal Allies (Friends)' },
+    ],
+  },
+  {
+    id: 'dates',
+    title: 'Dates & Blueprints',
+    items: [
+      { id: 'chat', label: 'Active Chats (5-Slot Limit)' },
+      { id: 'safety', label: 'Date Invites & Safety Toolkit' },
+      { id: 'blueprint', label: 'Couple Blueprint & Future Simulator' },
+    ],
+  },
+  {
+    id: 'insights',
+    title: 'Insights & Progress',
+    items: [
+      { id: 'connections', label: 'Daily Momentum Streak' },
+      { id: 'lovefeed', label: 'Monthly & Year-End Recap' },
+      { id: 'roadmap', label: 'My Ambition Roadmap' },
+    ],
+  },
+  {
+    id: 'support',
+    title: 'Support & Safety',
+    items: [
+      { id: 'help', label: 'AI Concierge Chat' },
+      { id: 'settings', label: 'Suggest a Feature' },
+      { id: 'account', label: 'Account, Privacy & Pause/Delete' },
+    ],
+  },
+];
 
 export function DashboardScreen() {
   const insets = useSafeAreaInsets();
@@ -74,6 +94,7 @@ export function DashboardScreen() {
   const [activeTab, setActiveTab] = useState<MainTab>(isDemoMode() ? 'Communications' : 'Connections');
   const [openWidget, setOpenWidget] = useState<WidgetId | null>(isDemoMode() ? 'chat' : 'connections');
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [openSection, setOpenSection] = useState('discover');
   const [returnTo, setReturnTo] = useState<'help' | null>(null);
   const [inRelationship, setInRelationship] = useState(false);
   const [blowingUp, setBlowingUp] = useState(0);
@@ -221,7 +242,7 @@ export function DashboardScreen() {
     setNearbyPulse((value) => value + 1);
   };
 
-  const sideEntries = SIDE[activeTab];
+  const sideEntries = DRAWER;
   const stage = useMemo(() => {
     if (!user?.id) return null;
     if (openWidget === 'connections') {
@@ -244,6 +265,8 @@ export function DashboardScreen() {
     if (openWidget === 'datematch') return <DateArenaPanel onOpenGuides={openCrew} />;
     if (openWidget === 'scout') return <ScoutPanel onOpenChat={openChat} />;
     if (openWidget === 'settings') return <SettingsPanel />;
+    if (openWidget === 'blueprint') return <BlueprintPanel />;
+    if (openWidget === 'roadmap') return <RoadmapPanel />;
     if (activeTab === 'Profile') {
       return <ProfilePanel onSignOut={logout} onOpenSettings={() => openFeature('settings')} />;
     }
@@ -315,33 +338,42 @@ export function DashboardScreen() {
           style={[styles.sidebar, { width: sidebarWidth, transform: [{ translateX: slide }] }]}
         >
           <ScrollView contentContainerStyle={styles.sideInner} keyboardShouldPersistTaps="handled">
-            {sideEntries.map((entry, index) => {
-              if (entry.kind === 'label') {
-                return (
-                  <Text key={`label-${entry.text}-${index}`} style={[styles.sideLabel, index === 0 && styles.sideLabelFirst]}>
-                    {entry.text}
-                  </Text>
-                );
-              }
-              if (entry.kind === 'hint') {
-                return (
-                  <Text key="hint" style={styles.sideHint}>
-                    {entry.text}
-                  </Text>
-                );
-              }
-              const isLocked = locked(entry.id);
-              const active = openWidget === entry.id;
+            {sideEntries.map((section) => {
+              const expanded = openSection === section.id;
               return (
-                <Pressable
-                  key={entry.id}
-                  disabled={isLocked}
-                  onPress={() => openFeature(entry.id)}
-                  style={[styles.sideItem, active && styles.sideItemOn, isLocked && styles.locked]}
-                >
-                  <Text style={styles.sideIcon}>{entry.icon}</Text>
-                  <Text style={styles.sideItemText}>{entry.label}</Text>
-                </Pressable>
+                <View key={section.id}>
+                  <Pressable
+                    onPress={() => setOpenSection(expanded ? '' : section.id)}
+                    accessibilityRole="button"
+                    accessibilityState={{ expanded }}
+                    style={styles.sectionToggle}
+                  >
+                    <Text style={styles.sideLabel}>{section.title}</Text>
+                    <Text style={styles.sideIcon}>{expanded ? '▾' : '▸'}</Text>
+                  </Pressable>
+                  {expanded
+                    ? section.items.map((item) => {
+                        if (item.id === 'account') {
+                          return (
+                            <Pressable key={item.label} onPress={() => openFeature('settings')} style={styles.sideItem}>
+                              <Text style={styles.sideItemText}>{item.label}</Text>
+                            </Pressable>
+                          );
+                        }
+                        const isLocked = locked(item.id);
+                        return (
+                          <Pressable
+                            key={item.label}
+                            disabled={isLocked}
+                            onPress={() => openFeature(item.id)}
+                            style={[styles.sideItem, openWidget === item.id && styles.sideItemOn, isLocked && styles.locked]}
+                          >
+                            <Text style={styles.sideItemText}>{item.label}</Text>
+                          </Pressable>
+                        );
+                      })
+                    : null}
+                </View>
               );
             })}
             <Pressable
@@ -466,6 +498,7 @@ const styles = StyleSheet.create({
     letterSpacing: 1.5,
     textTransform: 'uppercase',
   },
+  sectionToggle: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   sideLabelFirst: { marginTop: 0 },
   sideHint: { color: shell.text, fontSize: 14, fontWeight: '500', marginTop: 8 },
   sideItem: {

@@ -257,6 +257,8 @@ export interface User {
   growthNeedsHelp?: string[];
   lifeChapters?: string[];
   comfortViewEnabled?: boolean;
+  partnershipStyle?: 'traditional_provider' | 'proportional_teamwork' | 'equal_partnership' | 'ambition_growth' | null;
+  roadmapGoals?: Array<{ title: string; progress: number }>;
 }
 
 const DB_PATH = join(__dirname, '..', 'data', 'users.json');
@@ -396,6 +398,10 @@ async function readUsers(): Promise<User[]> {
       growthNeedsHelp: Array.isArray((user as any).growthNeedsHelp) ? (user as any).growthNeedsHelp : [],
       lifeChapters: Array.isArray((user as any).lifeChapters) ? (user as any).lifeChapters : [],
       comfortViewEnabled: (user as any).comfortViewEnabled === true,
+      partnershipStyle: ['traditional_provider', 'proportional_teamwork', 'equal_partnership', 'ambition_growth'].includes((user as any).partnershipStyle)
+        ? (user as any).partnershipStyle
+        : null,
+      roadmapGoals: Array.isArray((user as any).roadmapGoals) ? (user as any).roadmapGoals : [],
     }));
     const { mergeUsersWithSimulator } = await import('../simulator/runtime.js');
     lastGoodUsers = mapped as User[];

@@ -33,8 +33,8 @@ self.addEventListener('push', (event) => {
   event.waitUntil(
     self.registration.showNotification(payload.title, {
       body: payload.body || undefined,
-      icon: '/vite.svg',
-      badge: '/vite.svg',
+      icon: '/icon-192.png',
+      badge: '/icon-192.png',
       tag,
       renotify: true,
       silent,

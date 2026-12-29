@@ -223,6 +223,10 @@ function rowToUser(row: { id: string; email: string; password: string; name: str
     growthNeedsHelp: Array.isArray(data.growthNeedsHelp) ? (data.growthNeedsHelp as string[]) : [],
     lifeChapters: Array.isArray(data.lifeChapters) ? (data.lifeChapters as string[]) : [],
     comfortViewEnabled: data.comfortViewEnabled === true,
+    partnershipStyle: ['traditional_provider', 'proportional_teamwork', 'equal_partnership', 'ambition_growth'].includes(String(data.partnershipStyle || ''))
+      ? (data.partnershipStyle as User['partnershipStyle'])
+      : null,
+    roadmapGoals: Array.isArray(data.roadmapGoals) ? (data.roadmapGoals as User['roadmapGoals']) : [],
   } as User;
 }
 
@@ -255,7 +259,7 @@ function userToData(u: Partial<User>): Record<string, unknown> {
     'connectionStreak', 'streakFreezeUntil', 'lastMomentumCompleteDay', 'campusVerified', 'campusEmail',
     'tokenVersion', 'extraChatSlotUntil', 'reviveTokens',
     'nearbyHintsEnabled', 'hideFromMyCircle', 'connectionMode', 'growthGoals', 'growthCanHelp',
-    'growthNeedsHelp', 'lifeChapters', 'comfortViewEnabled'] as const;
+    'growthNeedsHelp', 'lifeChapters', 'comfortViewEnabled', 'partnershipStyle', 'roadmapGoals'] as const;
   for (const k of keys) {
     if ((u as any)[k] !== undefined) data[k] = (u as any)[k];
   }

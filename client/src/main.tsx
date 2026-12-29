@@ -6,6 +6,8 @@ import App from './App';
 import { RouteErrorBoundary } from './ErrorBoundary';
 import './index.css';
 import './components/CircleHub.css';
+import './components/PartnershipSuite.css';
+import './components/AppNavDrawer.css';
 import './ui/craft.css';
 
 function showLoadError(message: string, err?: unknown) {

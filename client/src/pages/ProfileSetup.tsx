@@ -7,6 +7,7 @@ import { discoverAPI } from '../api/discover';
 import { walkMatchAPI } from '../api/walkMatch';
 import LookingForChips from '../components/LookingForChips';
 import { RELATIONSHIP_INTENT_OPTIONS, type RelationshipIntent } from '../api/mechanics';
+import { PARTNERSHIP_STYLE_OPTIONS } from '../lib/partnership';
 import { DATING_GENDERS, datingGender, orientationFitsGender, orientationsForGender } from '../lib/genderOrientation';
 import { formatAxiosError } from '../lib/apiError';
 import { prepareAndUploadFile } from '../lib/uploadMedia';
@@ -60,6 +61,7 @@ const ProfileSetup = () => {
   const [orientation, setOrientation] = useState<'' | 'straight' | 'gay' | 'lesbian' | 'bisexual' | 'pansexual'>('');
   const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [relationshipIntent, setRelationshipIntent] = useState<RelationshipIntent | ''>('');
+  const [partnershipStyle, setPartnershipStyle] = useState('');
   const [checkingFace, setCheckingFace] = useState(false);
   const [faceOk, setFaceOk] = useState(false);
   const [capturingSelfie, setCapturingSelfie] = useState(false);
@@ -169,6 +171,7 @@ const ProfileSetup = () => {
           ? discoverAPI.setPreference({ orientation, userId: user.id }).catch(() => {})
           : Promise.resolve(),
         lookingFor.length > 0 ? dateMatchAPI.saveLookingFor(lookingFor).catch(() => {}) : Promise.resolve(),
+        partnershipStyle ? profileAPI.updateProfile({ partnershipStyle }).catch(() => {}) : Promise.resolve(),
       ]);
       const response = await profileAPI.completeProfileSetup(pictureUrl, user.id, relationshipIntent);
       const token = getAuthToken() || '';
@@ -487,6 +490,25 @@ const ProfileSetup = () => {
                   type="button"
                   className={`looking-for-chip${relationshipIntent === opt.id ? ' is-on' : ''}`}
                   onClick={() => setRelationshipIntent(opt.id)}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="setup-section" aria-labelledby="setup-partnership-heading">
+          <h2 id="setup-partnership-heading" className="setup-section-title">Partnership style</h2>
+          <p className="setup-section-hint">Optional. This badge shows how you imagine sharing a future.</p>
+          <div className="looking-for-chips looking-for-chips-setup">
+            <div className="looking-for-chips-row">
+              {PARTNERSHIP_STYLE_OPTIONS.map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  className={`looking-for-chip${partnershipStyle === opt.id ? ' is-on' : ''}`}
+                  onClick={() => setPartnershipStyle(partnershipStyle === opt.id ? '' : opt.id)}
                 >
                   {opt.label}
                 </button>

@@ -193,6 +193,7 @@ export function ChatPanel({
           />
         </View>
         {messages.length === 0 ? <Hint>Answer The Button, then send it in this chat.</Hint> : null}
+        {messages.length >= 10 ? <Hint>Explore Our Future Blueprint from the menu under Dates & Blueprints.</Hint> : null}
         {messages.map((message) => {
           const mine = message.fromUserId === userId;
           return (

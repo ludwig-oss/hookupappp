@@ -224,6 +224,8 @@ export const profileAPI = {
     celebChatDisappearSeconds?: number;
     celebMessagesOnlyWhenOpened?: boolean;
     closeFriendIds?: string[];
+    partnershipStyle?: string | null;
+    roadmapGoals?: Array<{ title: string; progress: number }>;
   }): Promise<{ user: any; celebrityVerification?: any; message?: string }> => {
     const response = await axios.put(`${API_URL}/me`, updates, { headers: getAuthHeaders() });
     return response.data;

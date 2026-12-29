@@ -1,0 +1,75 @@
+.partnership-suite {
+  margin: 12px 0;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 143, 171, 0.35);
+  background: rgba(12, 8, 24, 0.72);
+  color: #fff;
+}
+
+.partnership-suite h3,
+.partnership-suite h4 { margin: 0 0 8px; }
+
+.partnership-badge,
+.effort-badges span {
+  display: inline-block;
+  margin: 4px 6px 4px 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 107, 157, 0.18);
+  border: 1px solid rgba(255, 143, 171, 0.45);
+  font-size: 12px;
+}
+
+.alignment-bar,
+.roadmap-row,
+.bucket-card { margin-top: 8px; }
+
+.meter {
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.12);
+  overflow: hidden;
+  margin: 6px 0;
+}
+
+.meter span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #ff6b9d, #c084fc);
+}
+
+.partnership-suite label { display: block; margin-top: 8px; font-size: 13px; }
+.partnership-suite input,
+.partnership-suite select {
+  width: 100%;
+  margin-top: 4px;
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,0.2);
+  background: rgba(0,0,0,0.35);
+  color: #fff;
+}
+
+.partnership-suite button {
+  margin-top: 8px;
+  border: 1px solid rgba(255, 143, 171, 0.6);
+  background: rgba(255, 107, 157, 0.16);
+  color: #fff;
+  border-radius: 999px;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+
+.roadmap-row { display: grid; grid-template-columns: 1fr 120px 42px; gap: 8px; align-items: center; }
+.roadmap-view { list-style: none; padding: 0; }
+.blueprint-grid, .bucket-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; }
+.blueprint-note { font-size: 12px; color: #f9a8d4; }
+.mode-switch { display: flex; flex-wrap: wrap; gap: 8px; }
+.mode-switch button.is-active { background: rgba(192, 132, 252, 0.35); }
+.breach-toggle { display: flex; gap: 8px; align-items: center; }
+
+html.comfort-view .partnership-suite { font-size: 1.05em; }
+html.comfort-view .partnership-suite button,
+html.comfort-view .partnership-suite input,
+html.comfort-view .partnership-suite select { min-height: 48px; }

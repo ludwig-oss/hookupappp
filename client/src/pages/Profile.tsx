@@ -22,6 +22,7 @@ import ProfileMechanicsPanel from '../components/ProfileMechanicsPanel';
 import ProfileReactionBar from '../components/ProfileReactionBar';
 import DoubleDatePanel from '../components/DoubleDatePanel';
 import CircleOverlapModal from '../components/CircleOverlapModal';
+import PartnershipRoadmapPanel from '../components/PartnershipRoadmapPanel';
 import { endSession } from '../lib/endSession';
 import { prepareAndUploadFile } from '../lib/uploadMedia';
 import { MEDIA_FILE_ACCEPT, isProbablyImageFile, isProbablyVideoFile } from '../lib/compressVideo';
@@ -882,6 +883,13 @@ const Profile = ({ embedded = false }: { embedded?: boolean }) => {
               {Array.isArray((profile as any).lifeChapters) && (profile as any).lifeChapters.length > 0 && (
                 <p>Life chapter: {(profile as any).lifeChapters.join(', ').replace(/_/g, ' ')}</p>
               )}
+              <PartnershipRoadmapPanel
+                isOwnProfile={isOwnProfile}
+                profile={profile as any}
+                onSaved={() => {
+                  if (profile?.id) profileAPI.getUserProfile(profile.id).then((p) => setProfile(p)).catch(() => {});
+                }}
+              />
               {isOwnProfile ? <DoubleDatePanel /> : null}
               {isOwnProfile ? (
               <div className="profile-details-editable">

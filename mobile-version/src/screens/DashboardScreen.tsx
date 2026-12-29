@@ -360,13 +360,14 @@ export function DashboardScreen() {
                             </Pressable>
                           );
                         }
-                        const isLocked = locked(item.id);
+                        const widgetId = item.id;
+                        const isLocked = locked(widgetId);
                         return (
                           <Pressable
                             key={item.label}
                             disabled={isLocked}
-                            onPress={() => openFeature(item.id)}
-                            style={[styles.sideItem, openWidget === item.id && styles.sideItemOn, isLocked && styles.locked]}
+                            onPress={() => openFeature(widgetId)}
+                            style={[styles.sideItem, openWidget === widgetId && styles.sideItemOn, isLocked && styles.locked]}
                           >
                             <Text style={styles.sideItemText}>{item.label}</Text>
                           </Pressable>

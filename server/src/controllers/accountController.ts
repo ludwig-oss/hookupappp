@@ -1,6 +1,9 @@
 import { Response } from 'express';
 import { purgeAccount, setAccountPaused } from '../models/accountLifecycle.js';
+import { recordExitReason, type ExitReason } from '../models/productExtras.js';
 import type { AuthRequest } from '../middleware/auth.js';
+
+const EXIT_REASONS: ExitReason[] = ['met_someone', 'taking_a_break', 'overwhelming', 'other'];
 
 export async function pauseAccount(req: AuthRequest, res: Response) {
   try {
@@ -25,6 +28,10 @@ export async function deleteAccount(req: AuthRequest, res: Response) {
         error: 'Confirm account deletion by sending confirm: "DELETE".',
         confirmationRequired: true,
       });
+    }
+    const reason = String(req.body?.reason || '');
+    if (EXIT_REASONS.includes(reason as ExitReason)) {
+      await recordExitReason(reason as ExitReason).catch(() => undefined);
     }
     await purgeAccount(userId);
     return res.json({ ok: true });

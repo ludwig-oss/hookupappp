@@ -77,6 +77,10 @@ type DiscoveryUser = Pick<
   | 'profileImpressionCount'
   | 'discoverVerifiedOnly'
   | 'discoverRelationshipIntent'
+  | 'dealbreakers'
+  | 'smoking'
+  | 'drinking'
+  | 'hasKids'
 >;
 
 export function isVerifiedUser(user: Pick<User, 'photoVerifiedAt'> & { isVerified?: boolean }): boolean {
@@ -375,6 +379,18 @@ export function matchesDiscoveryFilters(
   if (viewer.discoverVerifiedOnly && !isVerifiedUser(candidate)) return false;
   const savedIntent = normalizeRelationshipIntent(viewer.discoverRelationshipIntent);
   if (savedIntent && normalizeRelationshipIntent(candidate.relationshipIntent) !== savedIntent) return false;
+  const bars = Array.isArray((viewer as { dealbreakers?: string[] }).dealbreakers)
+    ? ((viewer as { dealbreakers?: string[] }).dealbreakers as string[])
+    : [];
+  if (bars.includes('verified') && !isVerifiedUser(candidate)) return false;
+  if (bars.includes('intent')) {
+    const mine = normalizeRelationshipIntent(viewer.relationshipIntent);
+    const theirs = normalizeRelationshipIntent(candidate.relationshipIntent);
+    if (mine && theirs && mine !== theirs) return false;
+  }
+  if (bars.includes('smoking') && (candidate as { smoking?: string | null }).smoking === 'yes') return false;
+  if (bars.includes('drinking') && (candidate as { drinking?: string | null }).drinking === 'yes') return false;
+  if (bars.includes('kids') && (candidate as { hasKids?: string | null }).hasKids === 'yes') return false;
   return true;
 }
 

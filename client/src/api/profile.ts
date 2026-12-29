@@ -40,6 +40,11 @@ export interface ProfileData {
   isVerified?: boolean;
   relationshipIntent?: string | null;
   voicePrompt?: { url: string; durationSec: number; promptText: string } | null;
+  interests?: string[];
+  greenFlags?: Array<{ friendName: string; note: string }>;
+  smoking?: string | null;
+  drinking?: string | null;
+  hasKids?: string | null;
   blindVibeEnabled?: boolean;
   createdAt?: string | null;
   photoLock?: PhotoLockStatus | null;
@@ -235,6 +240,10 @@ export const profileAPI = {
     celebChatDisappearSeconds?: number;
     celebMessagesOnlyWhenOpened?: boolean;
     closeFriendIds?: string[];
+    interests?: string[];
+    smoking?: 'no' | 'sometimes' | 'yes' | null;
+    drinking?: 'no' | 'sometimes' | 'yes' | null;
+    hasKids?: 'no' | 'yes' | 'open' | null;
   }): Promise<{ user: any; celebrityVerification?: any; message?: string }> => {
     const response = await axios.put(`${API_URL}/me`, updates, { headers: getAuthHeaders() });
     return response.data;

@@ -5,6 +5,8 @@ import { activityAPI, fetchCountries, fetchCities, Interest, PreCommProfile } fr
 import { RELATIONSHIP_INTENT_OPTIONS, mechanicsAPI } from '../../api/mechanics';
 import '../ChatCapacityBanner.css';
 import { openChatWithUser } from '../../lib/openChat';
+import DiscoveryExtras, { VibeBadges } from '../DiscoveryExtras';
+import type { VibeUser } from '../../api/vibe';
 import './Widget.css';
 
 const SAFETY_WARNING = (
@@ -45,6 +47,19 @@ export default function ActivityStreamWidget({ onOpenChat }: { onOpenChat?: (use
   const [citySearch, setCitySearch] = useState('');
   const [countryDropdownOpen, setCountryDropdownOpen] = useState(false);
   const [cityDropdownOpen, setCityDropdownOpen] = useState(false);
+  const [vibeUsers, setVibeUsers] = useState<VibeUser[]>([]);
+  const [vibeLabel, setVibeLabel] = useState('');
+
+  useEffect(() => {
+    const onQueue = (e: Event) => {
+      const detail = (e as CustomEvent).detail as { users?: VibeUser[]; query?: string };
+      setVibeUsers(detail.users || []);
+      setVibeLabel(detail.query || '');
+      if (detail.users?.length) setView('list');
+    };
+    window.addEventListener('vibe:queue', onQueue);
+    return () => window.removeEventListener('vibe:queue', onQueue);
+  }, []);
 
   useEffect(() => {
     fetchCountries().then(setCountries).catch(() => setCountries([]));
@@ -348,6 +363,14 @@ export default function ActivityStreamWidget({ onOpenChat }: { onOpenChat?: (use
 
       {error && <div className="error-message" style={{ marginBottom: '12px' }}>{error}</div>}
 
+      <DiscoveryExtras
+        onQueue={(users, label) => {
+          setVibeUsers(users);
+          setVibeLabel(label);
+          if (users.length) setView('list');
+        }}
+      />
+
       {view === 'search' && (
         <>
           <div style={{ marginBottom: '18px', position: 'relative' }}>
@@ -461,16 +484,16 @@ export default function ActivityStreamWidget({ onOpenChat }: { onOpenChat?: (use
         <>
           <button onClick={() => setView('search')} style={{ marginBottom: '14px', ...style.btn() }}>← Back</button>
           <div style={{ marginBottom: '8px', color: '#00d4ff', fontSize: '13px', letterSpacing: '0.05em', wordSpacing: '0.1em' }}>
-            People in {country}{city ? `, ${city}` : ''} — send interest to connect
+            {vibeUsers.length ? `Vibe queue${vibeLabel ? ` · ${vibeLabel}` : ''}` : `People in ${country}${city ? `, ${city}` : ''} — send interest to connect`}
           </div>
           <p style={{ fontSize: '11px', color: '#9ca3af', marginBottom: '12px', lineHeight: 1.4 }}>
             They must accept before you can keep talking in Communications.
           </p>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', maxHeight: '400px', overflowY: 'auto' }}>
-            {regionUsers.length === 0 ? (
+            {(vibeUsers.length ? vibeUsers : regionUsers).length === 0 ? (
               <p style={{ color: '#9ca3af' }}>No users in this region yet. Make sure your profile has country (and city) set.</p>
             ) : (
-              regionUsers.map(u => {
+              (vibeUsers.length ? vibeUsers : regionUsers).map(u => {
                 const st = statusForUser(u.id);
                 return (
                   <div key={u.id} style={style.card}>
@@ -490,6 +513,7 @@ export default function ActivityStreamWidget({ onOpenChat }: { onOpenChat?: (use
                           )}
                         </div>
                         <div style={{ fontSize: '11px', color: '#9ca3af' }}>{u.country}{u.city ? `, ${u.city}` : ''}</div>
+                        <VibeBadges user={u as VibeUser} />
                         {u.voicePrompt?.url && (
                           <div className="voice-prompt-player">
                             <audio controls src={u.voicePrompt.url} preload="none" />

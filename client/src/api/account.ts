@@ -14,10 +14,10 @@ export const accountAPI = {
     const response = await axios.post(`${API_URL}/pause`, { paused }, { headers: authHeaders() });
     return response.data;
   },
-  deleteAccount: async (): Promise<{ ok: boolean }> => {
+  deleteAccount: async (reason?: string): Promise<{ ok: boolean }> => {
     const response = await axios.delete(API_URL, {
       headers: authHeaders(),
-      data: { confirm: 'DELETE' },
+      data: { confirm: 'DELETE', reason },
     });
     return response.data;
   },

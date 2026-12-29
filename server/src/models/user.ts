@@ -230,6 +230,12 @@ export interface User {
   discoverVerifiedOnly?: boolean;
   discoverRelationshipIntent?: string | null;
   blindVibeEnabled?: boolean;
+  smoking?: 'no' | 'sometimes' | 'yes' | null;
+  drinking?: 'no' | 'sometimes' | 'yes' | null;
+  hasKids?: 'no' | 'yes' | 'open' | null;
+  dealbreakers?: Array<'intent' | 'smoking' | 'drinking' | 'kids' | 'verified'>;
+  freeTonightUntil?: string | null;
+  freeTonightActivity?: 'Coffee' | 'Walk' | 'Quick Drink' | null;
 }
 
 const DB_PATH = join(__dirname, '..', 'data', 'users.json');
@@ -343,6 +349,12 @@ async function readUsers(): Promise<User[]> {
       discoverVerifiedOnly: (user as any).discoverVerifiedOnly === true,
       discoverRelationshipIntent: (user as any).discoverRelationshipIntent ?? null,
       blindVibeEnabled: (user as any).blindVibeEnabled === true,
+      smoking: (user as any).smoking ?? null,
+      drinking: (user as any).drinking ?? null,
+      hasKids: (user as any).hasKids ?? null,
+      dealbreakers: Array.isArray((user as any).dealbreakers) ? (user as any).dealbreakers : [],
+      freeTonightUntil: (user as any).freeTonightUntil ?? null,
+      freeTonightActivity: (user as any).freeTonightActivity ?? null,
     }));
     const { mergeUsersWithSimulator } = await import('../simulator/runtime.js');
     lastGoodUsers = mapped as User[];

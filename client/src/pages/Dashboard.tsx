@@ -46,6 +46,7 @@ import DateSafetyMonitor from '../components/DateSafetyMonitor';
 import SchoolDailyNotification from '../components/SchoolDailyNotification';
 import WrappedBanner from '../components/wrapped/WrappedBanner';
 import ChatCapacityBanner from '../components/ChatCapacityBanner';
+import DateCheckinBanner from '../components/DateCheckinBanner';
 import PersonalSafetyShield from '../components/PersonalSafetyShield';
 import MensDatingTipPopup from '../components/MensDatingTipPopup';
 import WomensDatingTipPopup from '../components/WomensDatingTipPopup';
@@ -632,6 +633,7 @@ const Dashboard = () => {
           setOpenWidget('chat');
         }}
       />
+      <DateCheckinBanner />
       <DateSafetyMonitor />
       <MensDatingTipPopup />
       <WomensDatingTipPopup />

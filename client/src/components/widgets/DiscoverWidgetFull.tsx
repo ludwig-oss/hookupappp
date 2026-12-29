@@ -4,6 +4,8 @@ import { discoverAPI, User, Interest, Place, UserPreference } from '../../api/di
 import { RELATIONSHIP_INTENT_OPTIONS, mechanicsAPI } from '../../api/mechanics';
 import '../../components/ChatCapacityBanner.css';
 import { datingGender, orientationsForGender, orientationFitsGender } from '../../lib/genderOrientation';
+import DiscoveryExtras, { VibeBadges } from '../DiscoveryExtras';
+import type { VibeUser } from '../../api/vibe';
 import './Widget.css';
 
 const DiscoverWidgetFull = () => {
@@ -24,6 +26,18 @@ const DiscoverWidgetFull = () => {
   const [intentFilter, setIntentFilter] = useState('');
   const [referralCode, setReferralCode] = useState('');
   const [redeemCode, setRedeemCode] = useState('');
+  const [vibeUsers, setVibeUsers] = useState<VibeUser[]>([]);
+  const [vibeLabel, setVibeLabel] = useState('');
+
+  useEffect(() => {
+    const onQueue = (event: Event) => {
+      const detail = (event as CustomEvent).detail as { users?: VibeUser[]; query?: string };
+      setVibeUsers(detail.users || []);
+      setVibeLabel(detail.query || '');
+    };
+    window.addEventListener('vibe:queue', onQueue);
+    return () => window.removeEventListener('vibe:queue', onQueue);
+  }, []);
 
   useEffect(() => {
     loadAllCities();
@@ -212,6 +226,25 @@ const DiscoverWidgetFull = () => {
       </div>
 
       {error && <div className="error-message">{error}</div>}
+
+      <DiscoveryExtras
+        onQueue={(users, label) => {
+          setVibeUsers(users);
+          setVibeLabel(label);
+        }}
+      />
+      {vibeUsers.length > 0 && (
+        <div style={{ marginBottom: 16 }}>
+          <h3 style={{ marginBottom: 8, fontSize: 16 }}>Vibe queue{vibeLabel ? ` · ${vibeLabel}` : ''}</h3>
+          {vibeUsers.map((person) => (
+            <div key={person.id} style={{ padding: 10, border: '1px solid #e5e7eb', borderRadius: 10, marginBottom: 8 }}>
+              <strong>{person.name}</strong>
+              <div style={{ fontSize: 12, color: '#6b7280' }}>{person.city || person.country || ''}</div>
+              <VibeBadges user={person} />
+            </div>
+          ))}
+        </div>
+      )}
 
       {view === 'cities' && (
         <div>

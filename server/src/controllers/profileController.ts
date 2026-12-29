@@ -274,6 +274,13 @@ export const getUserProfile = async (req: Request, res: Response) => {
       relationshipIntent: (user as any).relationshipIntent ?? null,
       voicePrompt: (user as any).voicePrompt ?? null,
       blindVibeEnabled: Boolean((user as any).blindVibeEnabled),
+      interests: Array.isArray((user as any).interests) ? (user as any).interests : [],
+      smoking: (user as any).smoking ?? null,
+      drinking: (user as any).drinking ?? null,
+      hasKids: (user as any).hasKids ?? null,
+      dealbreakers: Array.isArray((user as any).dealbreakers) ? (user as any).dealbreakers : [],
+      freeTonightUntil: (user as any).freeTonightUntil ?? null,
+      freeTonightActivity: (user as any).freeTonightActivity ?? null,
       createdAt: ownPhotoLock?.createdAt,
       photoLock: ownPhotoLock ?? undefined,
       hasBackupPassword: viewingOwnProfile ? Boolean(backupPasswordHash) : undefined,
@@ -289,7 +296,16 @@ export const getUserProfile = async (req: Request, res: Response) => {
     } catch (_) {
       (profile as any).inRelationship = false;
     }
-    
+    try {
+      const { listGreenFlags } = await import('../models/productExtras.js');
+      (profile as any).greenFlags = (await listGreenFlags(String(user.id))).map((flag) => ({
+        friendName: flag.friendName,
+        note: flag.note,
+      }));
+    } catch {
+      (profile as any).greenFlags = [];
+    }
+
     res.json(profile);
   } catch (error) {
     console.error('Get user profile error:', error);
@@ -645,6 +661,12 @@ export const updateUserProfileInfo = async (req: Request, res: Response) => {
       updates.relationshipIntent = intent;
     }
     if (typeof body.blindVibeEnabled === 'boolean') updates.blindVibeEnabled = body.blindVibeEnabled;
+    if (Array.isArray(body.interests)) {
+      updates.interests = body.interests.map((item: unknown) => String(item).trim()).filter(Boolean).slice(0, 12);
+    }
+    if (['no', 'sometimes', 'yes', null].includes(body.smoking)) updates.smoking = body.smoking;
+    if (['no', 'sometimes', 'yes', null].includes(body.drinking)) updates.drinking = body.drinking;
+    if (['no', 'yes', 'open', null].includes(body.hasKids)) updates.hasKids = body.hasKids;
     if (typeof body.discoverVerifiedOnly === 'boolean') updates.discoverVerifiedOnly = body.discoverVerifiedOnly;
     if (body.voicePrompt !== undefined) updates.voicePrompt = body.voicePrompt;
     // Always persist country and city when present in body (required for profile save)

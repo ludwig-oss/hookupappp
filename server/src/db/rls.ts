@@ -343,6 +343,44 @@ CREATE POLICY support_tickets_own ON support_tickets FOR ALL USING (
   app_rls_bypass() OR user_id = app_current_user_id()
 );
 
+ALTER TABLE account_exit_reasons ENABLE ROW LEVEL SECURITY;
+ALTER TABLE account_exit_reasons FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS account_exit_reasons_insert ON account_exit_reasons;
+CREATE POLICY account_exit_reasons_insert ON account_exit_reasons FOR INSERT WITH CHECK (
+  app_rls_bypass() OR app_current_user_id() IS NOT NULL
+);
+DROP POLICY IF EXISTS account_exit_reasons_select ON account_exit_reasons;
+CREATE POLICY account_exit_reasons_select ON account_exit_reasons FOR SELECT USING (app_rls_bypass());
+
+ALTER TABLE green_flag_invites ENABLE ROW LEVEL SECURITY;
+ALTER TABLE green_flag_invites FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS green_flag_invites_own ON green_flag_invites;
+CREATE POLICY green_flag_invites_own ON green_flag_invites FOR ALL USING (
+  app_rls_bypass() OR user_id = app_current_user_id() OR app_public_read()
+) WITH CHECK (
+  app_rls_bypass() OR user_id = app_current_user_id()
+);
+
+ALTER TABLE green_flags ENABLE ROW LEVEL SECURITY;
+ALTER TABLE green_flags FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS green_flags_read ON green_flags;
+CREATE POLICY green_flags_read ON green_flags FOR SELECT USING (
+  app_rls_bypass() OR app_public_read() OR app_current_user_id() IS NOT NULL
+);
+DROP POLICY IF EXISTS green_flags_write ON green_flags;
+CREATE POLICY green_flags_write ON green_flags FOR INSERT WITH CHECK (
+  app_rls_bypass() OR app_public_read() OR user_id = app_current_user_id()
+);
+
+ALTER TABLE date_checkins ENABLE ROW LEVEL SECURITY;
+ALTER TABLE date_checkins FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS date_checkins_own ON date_checkins;
+CREATE POLICY date_checkins_own ON date_checkins FOR ALL USING (
+  app_rls_bypass() OR user_a = app_current_user_id() OR user_b = app_current_user_id()
+) WITH CHECK (
+  app_rls_bypass() OR user_a = app_current_user_id() OR user_b = app_current_user_id()
+);
+
 -- Likes, shares, and comments must not use a general UPDATE on dating_posts.
 CREATE OR REPLACE FUNCTION app_increment_post_likes(p_post_id TEXT) RETURNS BOOLEAN AS $$
 DECLARE

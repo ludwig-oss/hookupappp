@@ -75,6 +75,25 @@ export async function query<T extends pg.QueryResultRow = Record<string, any>>(
   }
 }
 
+export async function withTransaction<T>(fn: (client: pg.PoolClient) => Promise<T>): Promise<T> {
+  const p = getPool();
+  if (!p) throw new Error('DATABASE_URL not set');
+  const client = await p.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query('SELECT set_config($1, $2, true)', ['app.bypass_rls', 'true']);
+    await client.query('SELECT set_config($1, $2, true)', ['app.current_user_id', '']);
+    const result = await fn(client);
+    await client.query('COMMIT');
+    return result;
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 export function usePostgres(): boolean {
   return Boolean(process.env.DATABASE_URL);
 }
@@ -358,4 +377,5 @@ export async function runSchema(): Promise<void> {
   await p.query(loadSqlFile('migrations/005_wrapped_recaps.sql'));
   await p.query(loadSqlFile('migrations/006_connection_mechanics.sql'));
   await p.query(loadSqlFile('migrations/007_support_concierge.sql'));
+  await p.query(loadSqlFile('migrations/008_product_upgrades.sql'));
 }

@@ -15,6 +15,8 @@ import { localizeLine } from '../../lib/localizeCopy';
 import { hasHandledNearbyPerson, markProximityBannerShown, NEARBY_HANDLED_EVENT, takeConnectionsStartView } from '../../lib/proximitySession';
 import './Widget.css';
 import '../ChatCapacityBanner.css';
+import DiscoveryExtras, { VibeBadges } from '../DiscoveryExtras';
+import type { VibeUser } from '../../api/vibe';
 
 const locationApi = {
   getMyLocation: () => connectionsAPI.getMyLocation(),
@@ -103,6 +105,18 @@ const ConnectionsWidget = () => {
   const [personSearch, setPersonSearch] = useState('');
   const [listPage, setListPage] = useState(0);
   const [buzzPage, setBuzzPage] = useState(0);
+  const [vibeUsers, setVibeUsers] = useState<VibeUser[]>([]);
+  const [vibeLabel, setVibeLabel] = useState('');
+
+  useEffect(() => {
+    const onQueue = (event: Event) => {
+      const detail = (event as CustomEvent).detail as { users?: VibeUser[]; query?: string };
+      setVibeUsers(detail.users || []);
+      setVibeLabel(detail.query || '');
+    };
+    window.addEventListener('vibe:queue', onQueue);
+    return () => window.removeEventListener('vibe:queue', onQueue);
+  }, []);
 
   useEffect(() => {
     const onHandled = () => setHandledRev((n) => n + 1);
@@ -849,6 +863,35 @@ const ConnectionsWidget = () => {
       </h2>
 
       {error && <div className="error-message">{error}</div>}
+      <DiscoveryExtras
+        onQueue={(users, label) => {
+          setVibeUsers(users);
+          setVibeLabel(label);
+        }}
+      />
+      {vibeUsers.length > 0 && (
+        <div style={{ marginBottom: 14 }}>
+          <p style={{ margin: '0 0 8px', color: '#ff8fab', fontSize: 12, fontFamily: 'Orbitron, monospace' }}>
+            Vibe queue{vibeLabel ? ` · ${vibeLabel}` : ''}
+          </p>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {vibeUsers.map((person) => (
+              <div key={person.id} className="nearby-person" style={{ border: '2px solid rgba(255, 143, 171, 0.45)' }}>
+                <div className="nearby-person-main">
+                  <div className="user-avatar" style={{ width: 48, height: 48, borderRadius: '50%', overflow: 'hidden' }}>
+                    {person.profilePicture ? <img src={person.profilePicture} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : <span>{person.name?.[0] || '?'}</span>}
+                  </div>
+                  <div className="nearby-person-copy">
+                    <div className="nearby-person-name">{person.name}</div>
+                    <div style={{ fontSize: 11, color: '#9ca3af' }}>{person.city || person.country || ''}</div>
+                    <VibeBadges user={person} />
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
       {comfortingMessage && (
         <div className="comforting-message" style={{
           padding: '12px',

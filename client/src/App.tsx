@@ -25,6 +25,7 @@ import Home from './pages/Home';
 import AdminSafetyReview from './pages/AdminSafetyReview';
 import AdminCoachReview from './pages/AdminCoachReview';
 import Checkout from './pages/Checkout';
+import VouchFriend from './pages/VouchFriend';
 import { AuthContext } from './context/AuthContext';
 import { LanguageProvider } from './context/LanguageContext';
 import { profileAPI } from './api/profile';
@@ -299,6 +300,7 @@ function App() {
           <Route path="/signup" element={<GuestOnly><AuthEntry initialMode="signup" /></GuestOnly>} />
           <Route path="/terms" element={<TermsOfService />} />
           <Route path="/privacy" element={<PrivacyPolicy />} />
+          <Route path="/vouch/:token" element={<VouchFriend />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/forgot-pin" element={<ForgotPin />} />
           <Route path="/reset-password" element={<ResetPassword />} />

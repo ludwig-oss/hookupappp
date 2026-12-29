@@ -24,6 +24,7 @@ import { prepareAndUploadFile } from '../lib/uploadMedia';
 import { MEDIA_FILE_ACCEPT, isProbablyImageFile, isProbablyVideoFile } from '../lib/compressVideo';
 import { formatAxiosError } from '../lib/apiError';
 import { connectionsAPI } from '../api/connections';
+import { vibeAPI } from '../api/vibe';
 import { requestGpsFromUserTap, markLocationGranted } from '../lib/locationSession';
 import './Dashboard.css';
 
@@ -77,6 +78,10 @@ const Profile = ({ embedded = false }: { embedded?: boolean }) => {
   const [age, setAge] = useState('');
   const [country, setCountry] = useState('');
   const [city, setCity] = useState('');
+  const [interestsText, setInterestsText] = useState('');
+  const [smoking, setSmoking] = useState('');
+  const [drinking, setDrinking] = useState('');
+  const [hasKids, setHasKids] = useState('');
   const [viewingHighlight, setViewingHighlight] = useState<any>(null);
   const [selectedHighlightId, setSelectedHighlightId] = useState<string | null>(null);
   const [pendingStoryFile, setPendingStoryFile] = useState<File | null>(null);
@@ -219,6 +224,10 @@ const Profile = ({ embedded = false }: { embedded?: boolean }) => {
     setAge(String(profileData.age ?? ''));
     setCountry(String(profileData.country ?? ''));
     setCity(String(profileData.city ?? ''));
+    setInterestsText(Array.isArray(profileData.interests) ? profileData.interests.join(', ') : '');
+    setSmoking(String(profileData.smoking ?? ''));
+    setDrinking(String(profileData.drinking ?? ''));
+    setHasKids(String(profileData.hasKids ?? ''));
     setPublicFigureLevel(String(profileData.publicFigureLevel ?? ''));
     setPublicFigureProof(String(profileData.publicFigureProof ?? ''));
     setPublicFigureIdImage(String(profileData.publicFigureIdImage ?? ''));
@@ -912,6 +921,47 @@ const Profile = ({ embedded = false }: { embedded?: boolean }) => {
                 {saveStatus === 'saving' ? 'Saving...' : saveStatus === 'saved' ? 'Saved!' : saveStatus === 'error' ? 'Retry' : t('save')}
               </button>
               {error && <p className="profile-save-error" style={{ marginTop: 8, color: '#ff6b6b', fontSize: 14 }}>{error}</p>}
+                <input
+                  type="text"
+                  className="profile-input"
+                  placeholder="Interests: coffee, bookstores, run club"
+                  value={interestsText}
+                  onChange={(e) => setInterestsText(e.target.value)}
+                  onBlur={() => {
+                    const interests = interestsText.split(',').map((item) => item.trim()).filter(Boolean).slice(0, 12);
+                    void profileAPI.updateProfile({ interests }).then(() => loadProfile()).catch(() => undefined);
+                  }}
+                />
+                <select className="profile-input" value={smoking} onChange={(e) => {
+                  const value = e.target.value as 'no' | 'sometimes' | 'yes' | '';
+                  setSmoking(value);
+                  void profileAPI.updateProfile({ smoking: value || null }).catch(() => undefined);
+                }}>
+                  <option value="">Smoking</option>
+                  <option value="no">Doesn't smoke</option>
+                  <option value="sometimes">Smokes sometimes</option>
+                  <option value="yes">Smokes</option>
+                </select>
+                <select className="profile-input" value={drinking} onChange={(e) => {
+                  const value = e.target.value as 'no' | 'sometimes' | 'yes' | '';
+                  setDrinking(value);
+                  void profileAPI.updateProfile({ drinking: value || null }).catch(() => undefined);
+                }}>
+                  <option value="">Drinking</option>
+                  <option value="no">Doesn't drink</option>
+                  <option value="sometimes">Drinks sometimes</option>
+                  <option value="yes">Drinks</option>
+                </select>
+                <select className="profile-input" value={hasKids} onChange={(e) => {
+                  const value = e.target.value as 'no' | 'yes' | 'open' | '';
+                  setHasKids(value);
+                  void profileAPI.updateProfile({ hasKids: value || null }).catch(() => undefined);
+                }}>
+                  <option value="">Kids</option>
+                  <option value="no">No kids</option>
+                  <option value="yes">Has kids</option>
+                  <option value="open">Open to kids</option>
+                </select>
               </div>
               ) : (
               <div className="profile-visitor-details">
@@ -926,12 +976,37 @@ const Profile = ({ embedded = false }: { embedded?: boolean }) => {
                   </div>
                 )}
                 {inRelationship && <div className="profile-detail" style={{ color: '#ff00ff', fontWeight: 'bold' }}>💑 In a relationship</div>}
+                {Array.isArray(profile.interests) && profile.interests.length > 0 && (
+                  <div className="profile-detail">{profile.interests.join(' · ')}</div>
+                )}
                 <button type="button" className="profile-save-btn profile-message-btn" onClick={openTheirChat}>
                   Message
                 </button>
               </div>
               )}
               {isOwnProfile && city && <div className="profile-detail">📍 {city}</div>}
+              {(profile as any).greenFlags?.length > 0 && (
+                <div className="profile-detail">
+                  {(profile as any).greenFlags.slice(0, 3).map((flag: { friendName: string; note: string }) => (
+                    <p key={flag.note} style={{ margin: '6px 0', color: '#86efac' }}>Green flag from {flag.friendName}: {flag.note}</p>
+                  ))}
+                </div>
+              )}
+              {isOwnProfile && (
+                <button
+                  type="button"
+                  className="profile-save-btn"
+                  onClick={() => {
+                    void vibeAPI.greenFlagInvite().then((invite) => {
+                      const url = `${window.location.origin}${invite.path}`;
+                      void navigator.clipboard?.writeText(url);
+                      alert('Friend vouch link copied.');
+                    });
+                  }}
+                >
+                  Invite a friend to vouch
+                </button>
+              )}
             </div>
 
             {isOwnProfile && (

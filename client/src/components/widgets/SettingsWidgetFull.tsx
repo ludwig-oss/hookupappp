@@ -977,6 +977,9 @@ const SettingsWidgetFull = () => {
               <span style={{ fontWeight: 600 }}>Active Users Only</span>
             </label>
           </div>
+          <p style={{ fontSize: 13, color: '#6b7280' }}>
+            Free dealbreakers (intent, smoking, drinking, kids, verified) live on Discovery. You can keep up to 3.
+          </p>
         </>
           )}
         </div>
@@ -1554,7 +1557,7 @@ const SettingsWidgetFull = () => {
       {/* ACCOUNT TAB */}
       {activeTab === 'account' && (
         <div className="settings-section">
-          <h3 style={{ marginBottom: '20px', fontSize: '20px' }}>Account Management</h3>
+          <h3 style={{ marginBottom: '20px', fontSize: '20px' }}>Account & Privacy</h3>
           <p style={{ marginBottom: 20 }}>
             <Link to="/home" state={{ openWidget: 'help' }}>Help & Concierge</Link>
             {' '}— ask about matching, verification, safety, or billing.
@@ -1883,10 +1886,10 @@ const SettingsWidgetFull = () => {
           <div style={{ marginTop: 64, paddingTop: 32, borderTop: '1px solid #e5e7eb' }}>
             <h4 style={{ marginBottom: '12px' }}>Danger Zone</h4>
             <button onClick={() => window.dispatchEvent(new Event('hookup:confirm-delete-account'))} className="danger-btn" disabled={loading} style={{ width: '100%', padding: '12px' }}>
-              Delete Account
+              Delete Account Permanently
             </button>
             <small style={{ color: '#6b7280', fontSize: '12px', display: 'block', marginTop: '8px' }}>
-              This will permanently delete your account and all associated data.
+              Pause keeps matches and chats. Permanent delete erases photos, messages, and Wrapped.
             </small>
           </div>
         </div>

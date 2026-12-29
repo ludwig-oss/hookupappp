@@ -1,0 +1,120 @@
+.discovery-extras {
+  margin-bottom: 14px;
+  color: #fff;
+}
+
+.discovery-search,
+.discovery-actions,
+.dj-pivots,
+.dealbreakers div,
+.vibe-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.discovery-search input,
+.discovery-actions select {
+  flex: 1;
+  min-width: 160px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 143, 171, 0.4);
+  background: rgba(0, 0, 0, 0.25);
+  color: #fff;
+  padding: 10px 12px;
+}
+
+.discovery-search button,
+.dj-btn,
+.vouch-btn,
+.dealbreakers button,
+.dj-pivots button,
+.more-like {
+  border: 0;
+  border-radius: 999px;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+
+.dj-btn {
+  background: #ff8fab;
+  color: #1a1018;
+  font-weight: 700;
+}
+
+.vibe-banner {
+  width: 100%;
+  margin: 10px 0;
+  border: 1px solid rgba(255, 143, 171, 0.45);
+  background: rgba(255, 143, 171, 0.16);
+  color: #fff;
+  border-radius: 999px;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+
+.dj-card {
+  margin: 10px 0;
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.dj-kicker {
+  color: #ff8fab;
+  font-size: 12px;
+  text-transform: uppercase;
+}
+
+.dj-wave {
+  display: flex;
+  gap: 4px;
+  height: 22px;
+  align-items: flex-end;
+  margin-bottom: 8px;
+}
+
+.dj-wave span {
+  width: 4px;
+  background: #ff8fab;
+  animation: dj-bar 0.9s ease-in-out infinite;
+}
+
+.dj-wave span:nth-child(2) { animation-delay: 0.1s; height: 16px; }
+.dj-wave span:nth-child(3) { animation-delay: 0.2s; height: 22px; }
+.dj-wave span:nth-child(4) { animation-delay: 0.15s; height: 12px; }
+.dj-wave span:nth-child(5) { animation-delay: 0.05s; height: 18px; }
+
+@keyframes dj-bar {
+  50% { transform: scaleY(0.45); }
+}
+
+.dealbreakers p,
+.vouch-url,
+.discovery-error {
+  font-size: 12px;
+  color: #f3d5de;
+}
+
+.dealbreakers button.is-on,
+.free-badge,
+.green-flag {
+  background: #ff8fab;
+  color: #1a1018;
+}
+
+.vibe-badges span,
+.more-like {
+  font-size: 11px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  border-radius: 999px;
+  padding: 3px 8px;
+}
+
+.free-tonight {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}

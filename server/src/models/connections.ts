@@ -3,6 +3,7 @@ import { join } from 'path';
 import { getUserById, getAllUsers } from './user.js';
 import { inferAccountCreatedAt } from './photoVerification.js';
 import { getUserPreference } from './discover.js';
+import { matchesDiscoveryFilters } from './connectionMechanics.js';
 import { usersMatchPreferences } from '../utils/preferenceMatch.js';
 import { fetchNearbyVenues, fetchVenuesByType, OsmVenue } from '../utils/overpass.js';
 import { usePostgres } from '../db/index.js';
@@ -297,6 +298,7 @@ export async function getNearbyUsers(
     try {
       if (otherUser.id === userId) continue;
       if (otherUser.isPaused === true) continue;
+      if (!matchesDiscoveryFilters(user, otherUser, {})) continue;
       if (interactedIds.has(otherUser.id)) continue;
       if (!isConnectionsVisible(otherUser)) continue;
       if (user.blockedUsers?.includes(otherUser.id)) continue;
@@ -412,6 +414,7 @@ export async function getVenueCounts(
     for (const otherUser of allUsers) {
       if (otherUser.id === userId) continue;
       if (otherUser.isPaused === true) continue;
+      if (!matchesDiscoveryFilters(user, otherUser, {})) continue;
       if (user.blockedUsers?.includes(otherUser.id)) continue;
       if (!otherUser.location) continue;
 

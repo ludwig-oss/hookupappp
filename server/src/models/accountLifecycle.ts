@@ -1,6 +1,7 @@
 import { readFile, writeFile } from 'fs/promises';
 import { join } from 'path';
-import { query, usePostgres } from '../db/index.js';
+import { query, usePostgres, withTransaction } from '../db/index.js';
+import { deleteProductExtrasForUser } from './productExtras.js';
 import { getDbContext, runWithSystem } from '../db/context.js';
 import { deletePostsByUser } from './posts.js';
 import { deleteUserSettings } from './settings.js';
@@ -36,6 +37,9 @@ const JSON_STORES = [
   'support-chat.json',
   'support-tickets.json',
   'app-feedback.json',
+  'green-flag-invites.json',
+  'green-flags.json',
+  'date-checkins.json',
 ];
 
 function mentionsUser(row: unknown, userId: string): boolean {
@@ -117,12 +121,20 @@ async function deletePostgresRows(userId: string): Promise<void> {
     'DELETE FROM app_feedback WHERE user_id = $1',
     'DELETE FROM support_chat_messages WHERE user_id = $1',
     'DELETE FROM support_tickets WHERE user_id = $1',
+    'DELETE FROM conversation_states WHERE user_a = $1 OR user_b = $1',
+    'DELETE FROM wrapped_recaps WHERE user_id = $1',
+    'DELETE FROM referrals WHERE owner_user_id = $1',
+    'DELETE FROM referral_redemptions WHERE referrer_id = $1 OR referee_id = $1',
+    'DELETE FROM green_flag_invites WHERE user_id = $1',
+    'DELETE FROM green_flags WHERE user_id = $1',
+    'DELETE FROM date_checkins WHERE user_a = $1 OR user_b = $1',
+    'DELETE FROM users WHERE id = $1',
   ];
-  for (const sql of statements) {
-    await query(sql, [userId]).catch((err) => {
-      console.error('Account purge step failed:', err);
-    });
-  }
+  await withTransaction(async (client) => {
+    for (const sql of statements) {
+      await client.query(sql, [userId]);
+    }
+  });
 }
 
 export async function setAccountPaused(userId: string, paused: boolean): Promise<User | null> {
@@ -157,6 +169,7 @@ export async function purgeAccount(userId: string): Promise<void> {
   await destroyRemoteMedia([...mediaUrls(user), ...postUrls]);
   await deletePostgresRows(id);
   await deleteUserSettings(id).catch(() => undefined);
+  await deleteProductExtrasForUser(id).catch(() => undefined);
   if (user.username) await releaseUsername(user.username, id).catch(() => undefined);
   for (const fileName of JSON_STORES) {
     await stripJsonStore(fileName, id);

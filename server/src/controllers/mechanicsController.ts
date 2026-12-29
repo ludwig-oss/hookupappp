@@ -186,6 +186,10 @@ export async function postDateInviteRespond(req: Request, res: Response) {
     });
     const { recordMessageOnState } = await import('../models/connectionMechanics.js');
     await recordMessageOnState(userId, otherUserId, reply);
+    if (action === 'accept') {
+      const { recordAcceptedDate } = await import('../models/productExtras.js');
+      await recordAcceptedDate(messageId, userId, otherUserId).catch(() => undefined);
+    }
     notifyNewMessage(otherUserId, { fromUserId: userId, conversationId: userId, messageId: reply.id });
     res.json({ message: reply });
   } catch (error: any) {

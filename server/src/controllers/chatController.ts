@@ -186,6 +186,7 @@ export const sendMessage = async (req: Request, res: Response) => {
     } else if (icebreaker || isThoughtfulOpener(content)) {
       void recordMomentum(userId, 'opener').catch(() => undefined);
     }
+    void import('../models/circlePrivacy.js').then(({ recordInteraction }) => recordInteraction(userId, toUserId, 'chat')).catch(() => undefined);
     await recordMessageOnState(userId, toUserId, message, icebreaker);
 
     notifyNewMessage(toUserId, { fromUserId: userId, conversationId: userId, messageId: message.id });

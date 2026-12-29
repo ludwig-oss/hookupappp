@@ -39,6 +39,7 @@ export interface UserSettings {
     fontSize: 'small' | 'medium' | 'large';
     screenReader: boolean;
     highContrast: boolean;
+    comfortView?: boolean;
   };
   localization: {
     language: string;
@@ -94,6 +95,7 @@ const DEFAULT_SETTINGS: Omit<UserSettings, 'userId'> = {
     fontSize: 'medium',
     screenReader: false,
     highContrast: false,
+    comfortView: false,
   },
   localization: {
     language: 'en',

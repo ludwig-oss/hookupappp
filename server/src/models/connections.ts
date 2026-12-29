@@ -45,6 +45,7 @@ export interface NearbyUser {
   username?: string;
   profilePicture: string | null;
   isOnline: boolean;
+  circleQuiet?: boolean;
 }
 
 function isConnectionsVisible(user: { connectionsVisible?: boolean }): boolean {
@@ -303,6 +304,13 @@ export async function getNearbyUsers(
       if (!isConnectionsVisible(otherUser)) continue;
       if (user.blockedUsers?.includes(otherUser.id)) continue;
       if (user.unmatchedUsers?.includes(otherUser.id)) continue;
+      const { shouldHideFromDiscovery, shouldDeprioritize } = await import('./circlePrivacy.js');
+      if (await shouldHideFromDiscovery(user, otherUser)) continue;
+      const viewerMode = user.connectionMode === 'growth' || user.connectionMode === 'both' ? user.connectionMode : 'dating';
+      const otherMode = otherUser.connectionMode === 'growth' || otherUser.connectionMode === 'both' ? otherUser.connectionMode : 'dating';
+      if (viewerMode === 'dating' && otherMode === 'growth') continue;
+      if (viewerMode === 'growth' && otherMode === 'dating') continue;
+      const overlapQuiet = await shouldDeprioritize(user, otherUser);
       if (!otherUser.location) continue;
       const otherLat = Number(otherUser.location.lat);
       const otherLon = Number(otherUser.location.lon);
@@ -339,13 +347,17 @@ export async function getNearbyUsers(
         username: otherUser.username,
         profilePicture: otherUser.profilePicture,
         isOnline,
+        circleQuiet: overlapQuiet,
       });
     } catch (err) {
       console.error('Skip nearby candidate', otherUser?.id, err);
     }
   }
 
-  return nearby.sort((a, b) => (b.isOnline ? 1 : 0) - (a.isOnline ? 1 : 0));
+  return nearby.sort((a, b) => {
+    if (Boolean(a.circleQuiet) !== Boolean(b.circleQuiet)) return a.circleQuiet ? 1 : -1;
+    return (b.isOnline ? 1 : 0) - (a.isOnline ? 1 : 0);
+  });
 }
 
 function matchesOrientationForVenue(

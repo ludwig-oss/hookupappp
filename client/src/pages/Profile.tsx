@@ -21,6 +21,7 @@ import { getAuthToken } from '../lib/authStorage';
 import ProfileMechanicsPanel from '../components/ProfileMechanicsPanel';
 import ProfileReactionBar from '../components/ProfileReactionBar';
 import DoubleDatePanel from '../components/DoubleDatePanel';
+import CircleOverlapModal from '../components/CircleOverlapModal';
 import { endSession } from '../lib/endSession';
 import { prepareAndUploadFile } from '../lib/uploadMedia';
 import { MEDIA_FILE_ACCEPT, isProbablyImageFile, isProbablyVideoFile } from '../lib/compressVideo';
@@ -852,7 +853,7 @@ const Profile = ({ embedded = false }: { embedded?: boolean }) => {
                     ✓ Verified
                   </span>
                 )}
-                {(profile as any).relationshipIntent && (
+                {(profile as any).relationshipIntent && (profile as any).connectionMode !== 'growth' && (
                   <span className="intent-badge">{String((profile as any).relationshipIntent).replace(/_/g, ' ')}</span>
                 )}
                 {(profile as any).publicFigureVerified && (
@@ -873,6 +874,14 @@ const Profile = ({ embedded = false }: { embedded?: boolean }) => {
                 }}
               />
               {!isOwnProfile && viewingUserId ? <ProfileReactionBar userId={String(viewingUserId)} /> : null}
+              {!isOwnProfile && viewingUserId ? <CircleOverlapModal userId={String(viewingUserId)} /> : null}
+              {(profile as any).helpBanner ? <p>{String((profile as any).helpBanner)}</p> : null}
+              {Array.isArray((profile as any).growthGoals) && (profile as any).growthGoals.length > 0 && (
+                <p>Goals: {(profile as any).growthGoals.join(' · ')}</p>
+              )}
+              {Array.isArray((profile as any).lifeChapters) && (profile as any).lifeChapters.length > 0 && (
+                <p>Life chapter: {(profile as any).lifeChapters.join(', ').replace(/_/g, ' ')}</p>
+              )}
               {isOwnProfile ? <DoubleDatePanel /> : null}
               {isOwnProfile ? (
               <div className="profile-details-editable">

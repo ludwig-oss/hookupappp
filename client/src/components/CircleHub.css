@@ -1,0 +1,115 @@
+.nearby-hint-banner,
+.growth-ally-panel,
+.circle-privacy-panel,
+.circle-overlap-modal,
+.growth-icebreakers,
+.coffee-hello-card {
+  margin: 10px 12px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 143, 171, 0.35);
+  background: rgba(12, 8, 24, 0.72);
+  color: #fff;
+}
+
+.nearby-hint-banner p,
+.growth-ally-panel p,
+.circle-privacy-panel p { margin: 8px 0 0; font-size: 13px; }
+
+.nearby-hint-banner button,
+.growth-ally-panel button,
+.circle-privacy-panel button,
+.circle-overlap-actions button,
+.growth-icebreakers button,
+.mode-switch button {
+  margin-top: 8px;
+  border: 1px solid rgba(255, 143, 171, 0.6);
+  background: rgba(255, 107, 157, 0.16);
+  color: #fff;
+  border-radius: 999px;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+
+.mode-switch { display: flex; gap: 8px; flex-wrap: wrap; }
+.mode-switch button.is-active { background: rgba(192, 132, 252, 0.35); }
+
+.growth-ally-panel label,
+.circle-privacy-panel label { display: block; margin-top: 8px; font-size: 13px; }
+
+.growth-ally-panel input,
+.circle-privacy-panel input[type="text"],
+.circle-privacy-panel textarea,
+.inner-circle-row input {
+  width: 100%;
+  margin-top: 4px;
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(255,255,255,0.2);
+  background: rgba(0,0,0,0.35);
+  color: #fff;
+}
+
+.growth-ally-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+  padding: 8px;
+  border-radius: 8px;
+  background: rgba(255,255,255,0.06);
+  color: #fff;
+  text-decoration: none;
+}
+
+.help-banner { color: #f9a8d4; font-size: 12px; }
+
+.circle-overlap-modal {
+  position: sticky;
+  top: 8px;
+  z-index: 20;
+}
+
+.circle-overlap-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.chapter-grid, .inner-circle-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+.comfort-pass-connect {
+  display: none;
+  gap: 12px;
+  margin: 12px 0;
+}
+
+html.comfort-view .comfort-pass-connect {
+  display: flex;
+}
+
+html.growth-friends .intent-badge {
+  display: none;
+}
+
+.comfort-pass-connect button {
+  flex: 1;
+  min-height: 52px;
+  font-size: 18px;
+  font-weight: 700;
+  border-radius: 12px;
+  border: 2px solid #fff;
+}
+
+html.comfort-view {
+  font-size: 120%;
+}
+
+html.comfort-view button,
+html.comfort-view .send-btn,
+html.comfort-view .app-dock-tab {
+  min-height: 48px;
+  font-size: 1.05em;
+  border-width: 2px;
+}
+
+html.comfort-view .nearby-person,
+html.comfort-view .widget {
+  padding: 16px;
+}

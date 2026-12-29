@@ -48,12 +48,18 @@ const JSON_STORES = [
   'security-audit.json',
   'missed-vibes.json',
   'profile-reactions.json',
+  'hashed-contacts.json',
+  'inner-circle.json',
+  'interaction-history.json',
+  'circle-overlap-decisions.json',
+  'nearby-hints.json',
+  'vibe-waves.json',
 ];
 
 function mentionsUser(row: unknown, userId: string): boolean {
   if (!row || typeof row !== 'object') return false;
   const record = row as Record<string, unknown>;
-  const keys = ['userId', 'fromUserId', 'toUserId', 'userId1', 'userId2', 'ownerId', 'payerUserId', 'userA', 'userB', 'targetUserId'];
+  const keys = ['userId', 'fromUserId', 'toUserId', 'userId1', 'userId2', 'ownerId', 'payerUserId', 'userA', 'userB', 'targetUserId', 'friendUserId', 'viewerId', 'targetId'];
   return keys.some((key) => record[key] != null && String(record[key]) === userId);
 }
 
@@ -144,6 +150,12 @@ async function deletePostgresRows(userId: string): Promise<void> {
     'DELETE FROM security_audit_log WHERE user_id = $1',
     'DELETE FROM missed_vibes WHERE user_id = $1 OR target_user_id = $1',
     'DELETE FROM profile_reactions WHERE from_user_id = $1 OR to_user_id = $1',
+    'DELETE FROM hashed_contacts WHERE user_id = $1',
+    'DELETE FROM inner_circle_links WHERE user_id = $1 OR friend_user_id = $1',
+    'DELETE FROM interaction_history WHERE user_a = $1 OR user_b = $1',
+    'DELETE FROM vibe_waves WHERE from_user_id = $1 OR to_user_id = $1',
+    'DELETE FROM circle_overlap_decisions WHERE viewer_id = $1 OR target_id = $1',
+    'DELETE FROM nearby_hint_state WHERE user_id = $1',
     'DELETE FROM users WHERE id = $1',
   ];
   await withTransaction(async (client) => {

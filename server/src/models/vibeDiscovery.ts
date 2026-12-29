@@ -147,16 +147,27 @@ export async function rankVibeQueue(viewerId: string, query: string, seedUserId?
   const seed = seedUserId ? await getUserById(seedUserId) : null;
   const q = query.trim() || (seed ? [...(seed.interests || []), seed.relationshipIntent, seed.city].filter(Boolean).join(' ') : '');
   const users = await getAllUsers();
-  const eligible = users.filter((candidate) => {
-    if (String(candidate.id) === String(viewerId)) return false;
-    if (accountIsPaused(candidate)) return false;
-    if ((viewer.blockedUsers || []).includes(String(candidate.id))) return false;
-    if (!matchesDiscoveryFilters(viewer, candidate, {})) return false;
-    if (!passesDealbreakers(viewer, candidate)) return false;
-    return true;
-  });
+  const { shouldHideFromDiscovery, shouldDeprioritize } = await import('./circlePrivacy.js');
+  const eligible = [];
+  for (const candidate of users) {
+    if (String(candidate.id) === String(viewerId)) continue;
+    if (accountIsPaused(candidate)) continue;
+    if ((viewer.blockedUsers || []).includes(String(candidate.id))) continue;
+    if (!matchesDiscoveryFilters(viewer, candidate, {})) continue;
+    if (!passesDealbreakers(viewer, candidate)) continue;
+    if (await shouldHideFromDiscovery(viewer, candidate)) continue;
+    const viewerMode = viewer.connectionMode === 'growth' || viewer.connectionMode === 'both' ? viewer.connectionMode : 'dating';
+    const otherMode = candidate.connectionMode === 'growth' || candidate.connectionMode === 'both' ? candidate.connectionMode : 'dating';
+    if (viewerMode === 'dating' && otherMode === 'growth') continue;
+    if (viewerMode === 'growth' && otherMode === 'dating') continue;
+    eligible.push(candidate);
+  }
   const scored = await Promise.all(
-    eligible.map(async (candidate) => ({ candidate, score: await vibeScore(viewer, candidate, q, seed) }))
+    eligible.map(async (candidate) => {
+      let score = await vibeScore(viewer, candidate, q, seed);
+      if (await shouldDeprioritize(viewer, candidate)) score -= 40;
+      return { candidate, score };
+    })
   );
   const ranked = scored.sort((a, b) => b.score - a.score).slice(0, 24);
   const decorated = await Promise.all(ranked.map((row) => decorateVibeUser(viewer, row.candidate)));

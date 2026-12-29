@@ -18,6 +18,7 @@ import { chatEngagementAPI, ChatChallenge } from '../../api/chatEngagement';
 import { aiGuidesAPI } from '../../api/aiGuides';
 import RelationshipCouplePanel from './RelationshipCouplePanel';
 import VoiceSafetyPanel from '../VoiceSafetyPanel';
+import GrowthIcebreakerBar from '../GrowthIcebreakerBar';
 import { askWhatYouAreWearing } from '../AppearanceSafetyPrompt';
 import TranslateButton from '../TranslateButton';
 import GifEmojiPicker from '../GifEmojiPicker';
@@ -2502,6 +2503,7 @@ const ChatWidget = ({
           )}
           <div className="comm-scrollable chat-thread">
             <ButtonHostCard prompt={buttonPrompt} busy={buttonBusy} note={buttonNote} onSpin={() => void spinButton()} />
+            {selectedUserId ? <GrowthIcebreakerBar otherUserId={String(selectedUserId)} /> : null}
             {mechanics?.icebreaker && (
               <div className="icebreaker-context">
                 Replying to {mechanics.icebreaker.kind}: <strong>{mechanics.icebreaker.label}</strong>

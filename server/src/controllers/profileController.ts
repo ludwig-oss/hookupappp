@@ -282,6 +282,12 @@ export const getUserProfile = async (req: Request, res: Response) => {
       hasKids: (user as any).hasKids ?? null,
       dealbreakers: Array.isArray((user as any).dealbreakers) ? (user as any).dealbreakers : [],
       campusVerified: Boolean((user as any).campusVerified),
+      connectionMode: (user as any).connectionMode === 'growth' || (user as any).connectionMode === 'both' ? (user as any).connectionMode : 'dating',
+      growthGoals: Array.isArray((user as any).growthGoals) ? (user as any).growthGoals : [],
+      growthCanHelp: Array.isArray((user as any).growthCanHelp) ? (user as any).growthCanHelp : [],
+      growthNeedsHelp: Array.isArray((user as any).growthNeedsHelp) ? (user as any).growthNeedsHelp : [],
+      lifeChapters: Array.isArray((user as any).lifeChapters) ? (user as any).lifeChapters : [],
+      comfortViewEnabled: Boolean((user as any).comfortViewEnabled),
       freeTonightUntil: (user as any).freeTonightUntil ?? null,
       freeTonightActivity: (user as any).freeTonightActivity ?? null,
       role: (user as any).role === 'GUIDE' || (user as any).role === 'ADMIN' ? (user as any).role : 'USER',
@@ -302,6 +308,9 @@ export const getUserProfile = async (req: Request, res: Response) => {
       delete profile.blockedUsers;
       delete profile.mutedUsers;
       delete profile.unmatchedUsers;
+      delete profile.nearbyHintsEnabled;
+      delete profile.hideFromMyCircle;
+      delete profile.comfortViewEnabled;
       delete profile.campusEmail;
       delete profile.tokenVersion;
       delete profile.pinRecoveryToken;
@@ -326,6 +335,15 @@ export const getUserProfile = async (req: Request, res: Response) => {
       }));
     } catch {
       (profile as any).greenFlags = [];
+    }
+    if (!viewingOwnProfile) {
+      try {
+        const viewer = await getUserById(authUserId);
+        const { growthHelpBanner } = await import('../models/growthAllies.js');
+        (profile as any).helpBanner = viewer ? growthHelpBanner(viewer, user) : null;
+      } catch {
+        (profile as any).helpBanner = null;
+      }
     }
 
     res.json(profile);

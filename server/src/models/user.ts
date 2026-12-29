@@ -249,6 +249,14 @@ export interface User {
   tokenVersion?: number;
   extraChatSlotUntil?: string | null;
   reviveTokens?: number;
+  nearbyHintsEnabled?: boolean;
+  hideFromMyCircle?: boolean;
+  connectionMode?: 'dating' | 'growth' | 'both';
+  growthGoals?: string[];
+  growthCanHelp?: string[];
+  growthNeedsHelp?: string[];
+  lifeChapters?: string[];
+  comfortViewEnabled?: boolean;
 }
 
 const DB_PATH = join(__dirname, '..', 'data', 'users.json');
@@ -380,6 +388,14 @@ async function readUsers(): Promise<User[]> {
       tokenVersion: typeof (user as any).tokenVersion === 'number' ? (user as any).tokenVersion : 0,
       extraChatSlotUntil: (user as any).extraChatSlotUntil ?? null,
       reviveTokens: typeof (user as any).reviveTokens === 'number' ? (user as any).reviveTokens : 0,
+      nearbyHintsEnabled: (user as any).nearbyHintsEnabled === true,
+      hideFromMyCircle: (user as any).hideFromMyCircle !== false,
+      connectionMode: (user as any).connectionMode === 'growth' || (user as any).connectionMode === 'both' ? (user as any).connectionMode : 'dating',
+      growthGoals: Array.isArray((user as any).growthGoals) ? (user as any).growthGoals : [],
+      growthCanHelp: Array.isArray((user as any).growthCanHelp) ? (user as any).growthCanHelp : [],
+      growthNeedsHelp: Array.isArray((user as any).growthNeedsHelp) ? (user as any).growthNeedsHelp : [],
+      lifeChapters: Array.isArray((user as any).lifeChapters) ? (user as any).lifeChapters : [],
+      comfortViewEnabled: (user as any).comfortViewEnabled === true,
     }));
     const { mergeUsersWithSimulator } = await import('../simulator/runtime.js');
     lastGoodUsers = mapped as User[];

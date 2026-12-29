@@ -136,6 +136,11 @@ export async function listNearbyScenePeople(viewerId: string, mode?: LiveSceneMo
     const other = byId.get(scene.userId);
     if (!other || other.isPaused) continue;
     if (mode === 'campus' && !other.campusVerified) continue;
+    if (viewer) {
+      const { shouldHideFromDiscovery, shouldDeprioritize } = await import('./circlePrivacy.js');
+      if (await shouldHideFromDiscovery(viewer, other)) continue;
+      if (await shouldDeprioritize(viewer, other)) continue;
+    }
     let label = 'Nearby in this scene';
     if (viewer?.location && other.location) {
       const meters = calculateDistance(viewer.location.lat, viewer.location.lon, other.location.lat, other.location.lon);

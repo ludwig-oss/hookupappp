@@ -1512,6 +1512,25 @@ const SettingsWidgetFull = () => {
           </div>
 
           <div className="form-group" style={{ marginBottom: '20px' }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer' }}>
+              <input
+                type="checkbox"
+                checked={!!settings.accessibility?.comfortView}
+                onChange={(e) => {
+                  handleSaveSettings('accessibility', { ...mergeUserSettings(settings).accessibility, comfortView: e.target.checked });
+                  document.documentElement.classList.toggle('comfort-view', e.target.checked);
+                  void import('../../api/circleHub').then(({ circleHubAPI }) =>
+                    circleHubAPI.savePrefs({ comfortViewEnabled: e.target.checked })
+                  ).catch(() => undefined);
+                }}
+                style={{ width: '20px', height: '20px', cursor: 'pointer' }}
+              />
+              <span style={{ fontWeight: 600 }}>Comfort & Clarity View</span>
+            </label>
+            <p style={{ fontSize: 12, color: '#6b7280', margin: '8px 0 0' }}>Larger type, stronger contrast, and clear Pass / Connect buttons.</p>
+          </div>
+
+          <div className="form-group" style={{ marginBottom: '20px' }}>
             <label style={{ display: 'block', marginBottom: '8px', fontWeight: 600 }}>Language</label>
             <select
               value={settings.localization.language}

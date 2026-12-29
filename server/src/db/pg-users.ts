@@ -215,6 +215,14 @@ function rowToUser(row: { id: string; email: string; password: string; name: str
     tokenVersion: typeof data.tokenVersion === 'number' ? data.tokenVersion : 0,
     extraChatSlotUntil: (data.extraChatSlotUntil as string) ?? null,
     reviveTokens: typeof data.reviveTokens === 'number' ? data.reviveTokens : 0,
+    nearbyHintsEnabled: data.nearbyHintsEnabled === true,
+    hideFromMyCircle: data.hideFromMyCircle !== false,
+    connectionMode: data.connectionMode === 'growth' || data.connectionMode === 'both' ? data.connectionMode : 'dating',
+    growthGoals: Array.isArray(data.growthGoals) ? (data.growthGoals as string[]) : [],
+    growthCanHelp: Array.isArray(data.growthCanHelp) ? (data.growthCanHelp as string[]) : [],
+    growthNeedsHelp: Array.isArray(data.growthNeedsHelp) ? (data.growthNeedsHelp as string[]) : [],
+    lifeChapters: Array.isArray(data.lifeChapters) ? (data.lifeChapters as string[]) : [],
+    comfortViewEnabled: data.comfortViewEnabled === true,
   } as User;
 }
 
@@ -245,7 +253,9 @@ function userToData(u: Partial<User>): Record<string, unknown> {
     'smoking', 'drinking', 'hasKids', 'dealbreakers', 'freeTonightUntil', 'freeTonightActivity',
     'role', 'sessionCount', 'lastSessionAt', 'lastFeaturePulseAt',
     'connectionStreak', 'streakFreezeUntil', 'lastMomentumCompleteDay', 'campusVerified', 'campusEmail',
-    'tokenVersion', 'extraChatSlotUntil', 'reviveTokens'] as const;
+    'tokenVersion', 'extraChatSlotUntil', 'reviveTokens',
+    'nearbyHintsEnabled', 'hideFromMyCircle', 'connectionMode', 'growthGoals', 'growthCanHelp',
+    'growthNeedsHelp', 'lifeChapters', 'comfortViewEnabled'] as const;
   for (const k of keys) {
     if ((u as any)[k] !== undefined) data[k] = (u as any)[k];
   }

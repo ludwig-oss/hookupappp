@@ -16,6 +16,7 @@ import ResetPassword from './pages/ResetPassword';
 import VerifyEmail from './pages/VerifyEmail';
 import VerifyEmailPending from './pages/VerifyEmailPending';
 import Dashboard from './pages/Dashboard';
+import ComfortViewBoot from './components/ComfortViewBoot';
 import HairDemo from './pages/HairDemo';
 import FashionDemo from './pages/FashionDemo';
 import Profile from './pages/Profile';
@@ -295,6 +296,7 @@ function App() {
       <AuthContext.Provider value={{ user, login, logout, updateUser }}>
         <InteractiveOnboardingWrapper>
         <div className="app-workspace">
+        {user ? <ComfortViewBoot /> : null}
         <Routes>
           <Route path="/login" element={<GuestOnly><AuthEntry initialMode="login" /></GuestOnly>} />
           <Route path="/auth/callback" element={<AuthCallback />} />

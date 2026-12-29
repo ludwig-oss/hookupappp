@@ -48,6 +48,8 @@ import RecapBanner from '../components/recap/RecapBanner';
 import ChatCapacityBanner from '../components/ChatCapacityBanner';
 import DailyMomentumBar from '../components/DailyMomentumBar';
 import LiveScenePanel from '../components/LiveScenePanel';
+import NearbyHintBanner from '../components/NearbyHintBanner';
+import ComfortViewBoot from '../components/ComfortViewBoot';
 import DateCheckinBanner from '../components/DateCheckinBanner';
 import FeaturePulseCard from '../components/FeaturePulseCard';
 import AppUpdateBanners from '../components/AppUpdateBanners';
@@ -624,6 +626,8 @@ const Dashboard = () => {
       <ChatCapacityBanner />
       <DailyMomentumBar />
       <LiveScenePanel />
+      <ComfortViewBoot />
+      <NearbyHintBanner />
       <SchoolDailyNotification
         onOpenGuides={(categoryId) => {
           setOpenWidget('compatibility');

@@ -5,6 +5,7 @@ import { BrowserRouter } from 'react-router-dom';
 import App from './App';
 import { RouteErrorBoundary } from './ErrorBoundary';
 import './index.css';
+import './components/CircleHub.css';
 import './ui/craft.css';
 
 function showLoadError(message: string, err?: unknown) {

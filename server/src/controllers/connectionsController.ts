@@ -124,6 +124,7 @@ export const respondBuzz = async (req: Request, res: Response) => {
     const otherId = buzz.fromUserId === userId ? buzz.toUserId : buzz.fromUserId;
 
     if ((response === 'accepted' || response === 'talk_later') && otherId) {
+      void import('../models/circlePrivacy.js').then(({ recordInteraction }) => recordInteraction(userId, otherId, 'match')).catch(() => undefined);
       try {
         await ensureMatchConversation(userId, otherId);
       } catch (chatErr: any) {
@@ -346,6 +347,7 @@ export const updateLocation = async (req: Request, res: Response) => {
       await updateUserProfile(userId, profilePatch);
     }
 
+    void import('../models/nearbyHints.js').then(({ refreshNearbyHint }) => refreshNearbyHint(userId)).catch(() => undefined);
     res.json({ message: 'Location updated successfully' });
   } catch (error) {
     console.error('Update location error:', error);
@@ -414,9 +416,16 @@ export const getNearby = async (req: Request, res: Response) => {
           relationshipIntent: viewer.discoverRelationshipIntent,
         })) continue;
         const extra = await decorateDiscoveryUser(userId, row, full);
-        decorated.push({ ...extra, discoveryScore: await discoveryScore(full) });
+        decorated.push({
+          ...extra,
+          discoveryScore: await discoveryScore(full),
+          circleQuiet: Boolean((row as { circleQuiet?: boolean }).circleQuiet),
+        });
       }
-      decorated.sort((a, b) => (b.discoveryScore || 0) - (a.discoveryScore || 0));
+      decorated.sort((a, b) => {
+        if (Boolean(a.circleQuiet) !== Boolean(b.circleQuiet)) return a.circleQuiet ? 1 : -1;
+        return (b.discoveryScore || 0) - (a.discoveryScore || 0);
+      });
       return res.json({ users: decorated });
     } catch {
       res.json({ users: nearby });

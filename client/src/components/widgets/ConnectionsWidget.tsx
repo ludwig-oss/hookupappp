@@ -18,6 +18,8 @@ import '../ChatCapacityBanner.css';
 import DiscoveryExtras, { VibeBadges } from '../DiscoveryExtras';
 import MissedVibesDrawer from '../MissedVibesDrawer';
 import { sceneHubAPI } from '../../api/sceneHub';
+import GrowthAllyPanel from '../GrowthAllyPanel';
+import CircleOverlapModal from '../CircleOverlapModal';
 import type { VibeUser } from '../../api/vibe';
 
 const locationApi = {
@@ -797,6 +799,11 @@ const ConnectionsWidget = () => {
                     {nearbyUser.isOnline ? 'Active nearby · your type' : 'Recently nearby · your type'}
                   </div>
                   <SpotlightLines card={spotlights[nearbyUser.id]} />
+                  <CircleOverlapModal userId={String(nearbyUser.id)} />
+                  <div className="comfort-pass-connect">
+                    <button type="button" onClick={() => handlePassNearby(String(nearbyUser.id))}>Pass</button>
+                    <button type="button" onClick={() => handleSendBuzz(String(nearbyUser.id))}>Connect</button>
+                  </div>
                 </div>
               </div>
               {renderPersonActions(nearbyUser.id)}
@@ -866,6 +873,7 @@ const ConnectionsWidget = () => {
       </h2>
 
       {error && <div className="error-message">{error}</div>}
+      <GrowthAllyPanel />
       <DiscoveryExtras
         onQueue={(users, label) => {
           setVibeUsers(users);
@@ -889,6 +897,11 @@ const ConnectionsWidget = () => {
                     <div className="nearby-person-name">{person.name}</div>
                     <div style={{ fontSize: 11, color: '#9ca3af' }}>{person.city || person.country || ''}</div>
                     <VibeBadges user={person} />
+                    <CircleOverlapModal userId={String(person.id)} />
+                    <div className="comfort-pass-connect">
+                      <button type="button" onClick={() => handlePassNearby(String(person.id))}>Pass</button>
+                      <button type="button" onClick={() => handleSendBuzz(String(person.id))}>Connect</button>
+                    </div>
                   </div>
                 </div>
               </div>

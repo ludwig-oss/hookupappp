@@ -494,6 +494,52 @@ CREATE POLICY profile_reactions_rw ON profile_reactions FOR ALL USING (
   app_rls_bypass() OR from_user_id = app_current_user_id() OR to_user_id = app_current_user_id()
 ) WITH CHECK (app_rls_bypass() OR from_user_id = app_current_user_id());
 
+ALTER TABLE hashed_contacts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE hashed_contacts FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS hashed_contacts_own ON hashed_contacts;
+CREATE POLICY hashed_contacts_own ON hashed_contacts FOR ALL USING (
+  app_rls_bypass() OR user_id = app_current_user_id()
+) WITH CHECK (app_rls_bypass() OR user_id = app_current_user_id());
+
+ALTER TABLE inner_circle_links ENABLE ROW LEVEL SECURITY;
+ALTER TABLE inner_circle_links FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS inner_circle_own ON inner_circle_links;
+CREATE POLICY inner_circle_own ON inner_circle_links FOR ALL USING (
+  app_rls_bypass() OR user_id = app_current_user_id()
+) WITH CHECK (app_rls_bypass() OR user_id = app_current_user_id());
+
+ALTER TABLE interaction_history ENABLE ROW LEVEL SECURITY;
+ALTER TABLE interaction_history FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS interaction_history_own ON interaction_history;
+CREATE POLICY interaction_history_own ON interaction_history FOR SELECT USING (
+  app_rls_bypass() OR user_a = app_current_user_id() OR user_b = app_current_user_id()
+);
+DROP POLICY IF EXISTS interaction_history_write ON interaction_history;
+CREATE POLICY interaction_history_write ON interaction_history FOR INSERT WITH CHECK (
+  app_rls_bypass() OR user_a = app_current_user_id() OR user_b = app_current_user_id()
+);
+
+ALTER TABLE vibe_waves ENABLE ROW LEVEL SECURITY;
+ALTER TABLE vibe_waves FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS vibe_waves_rw ON vibe_waves;
+CREATE POLICY vibe_waves_rw ON vibe_waves FOR ALL USING (
+  app_rls_bypass() OR from_user_id = app_current_user_id() OR to_user_id = app_current_user_id()
+) WITH CHECK (app_rls_bypass() OR from_user_id = app_current_user_id());
+
+ALTER TABLE circle_overlap_decisions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE circle_overlap_decisions FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS circle_overlap_own ON circle_overlap_decisions;
+CREATE POLICY circle_overlap_own ON circle_overlap_decisions FOR ALL USING (
+  app_rls_bypass() OR viewer_id = app_current_user_id()
+) WITH CHECK (app_rls_bypass() OR viewer_id = app_current_user_id());
+
+ALTER TABLE nearby_hint_state ENABLE ROW LEVEL SECURITY;
+ALTER TABLE nearby_hint_state FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS nearby_hint_own ON nearby_hint_state;
+CREATE POLICY nearby_hint_own ON nearby_hint_state FOR ALL USING (
+  app_rls_bypass() OR user_id = app_current_user_id()
+) WITH CHECK (app_rls_bypass() OR user_id = app_current_user_id());
+
 CREATE OR REPLACE FUNCTION app_append_post_comment(p_post_id TEXT, p_comment JSONB) RETURNS BOOLEAN AS $$
 DECLARE
   actor TEXT;

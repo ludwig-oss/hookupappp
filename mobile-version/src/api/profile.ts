@@ -34,6 +34,10 @@ export interface ProfileData {
   gender?: string;
   /** ISO date when user completed selfie verification (anti-catfish). Shown as green badge. */
   photoVerifiedAt?: string | null;
+  partnershipStyle?: string | null;
+  partnershipStyleLabel?: string | null;
+  roadmapGoals?: Array<{ title: string; progress: number }>;
+  effortBadges?: string[];
   createdAt?: string | null;
   photoLock?: PhotoLockStatus | null;
   /** When viewing another user's profile: true if they are in an active relationship. */

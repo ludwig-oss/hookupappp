@@ -47,6 +47,16 @@ export interface ProfileData {
   hasKids?: string | null;
   role?: 'USER' | 'GUIDE' | 'ADMIN';
   isAppGuide?: boolean;
+  partnershipStyle?: string | null;
+  partnershipStyleLabel?: string | null;
+  roadmapGoals?: Array<{ title: string; progress: number }>;
+  effortBadges?: string[];
+  alignment?: {
+    alignment: number;
+    reliability: number;
+    label: string;
+    sharedDirection?: string[];
+  } | null;
   blindVibeEnabled?: boolean;
   createdAt?: string | null;
   photoLock?: PhotoLockStatus | null;

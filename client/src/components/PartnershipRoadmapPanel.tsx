@@ -27,6 +27,8 @@ export default function PartnershipRoadmapPanel({
   const alignment = profile?.alignment as
     | { alignment: number; reliability: number; label: string; sharedDirection?: string[] }
     | undefined;
+  const styleLabel = String(profile?.partnershipStyleLabel || partnershipLabel(style) || '');
+  const visibleGoals = (isOwnProfile ? goals : goals.filter((goal) => goal.title)).slice(0, 3);
 
   const save = async () => {
     await profileAPI.updateProfile({
@@ -39,10 +41,8 @@ export default function PartnershipRoadmapPanel({
 
   return (
     <section className="partnership-suite">
-      <h3>Partnership style & 3-year roadmap</h3>
-      {profile?.partnershipStyleLabel || partnershipLabel(style) ? (
-        <p className="partnership-badge">{String(profile?.partnershipStyleLabel || partnershipLabel(style))}</p>
-      ) : null}
+      <h3>My 3-Year Vision & Roadmap</h3>
+      {styleLabel ? <p className="partnership-badge">{styleLabel}</p> : null}
       {badges.length > 0 && (
         <div className="effort-badges">
           {badges.map((badge) => (
@@ -52,7 +52,7 @@ export default function PartnershipRoadmapPanel({
       )}
       {!isOwnProfile && alignment ? (
         <div className="alignment-bar">
-          <strong>Alignment & Potential Bar · {alignment.alignment}%</strong>
+          <strong>Partnership Alignment · {alignment.alignment}%</strong>
           <div className="meter"><span style={{ width: `${alignment.alignment}%` }} /></div>
           <p>{alignment.label}. Reliability {alignment.reliability}%.</p>
           {(alignment.sharedDirection || []).length > 0 && (
@@ -60,6 +60,19 @@ export default function PartnershipRoadmapPanel({
           )}
         </div>
       ) : null}
+      {visibleGoals.filter((goal) => goal.title).length > 0 && (
+        <ul className="roadmap-view">
+          {visibleGoals.filter((goal) => goal.title).map((goal) => (
+            <li key={goal.title}>
+              <span>{goal.title}</span>
+              <div className="meter" aria-label={`${goal.title} ${goal.progress}%`}>
+                <span style={{ width: `${goal.progress}%` }} />
+              </div>
+              <small>{goal.progress}%</small>
+            </li>
+          ))}
+        </ul>
+      )}
       {isOwnProfile ? (
         <>
           <label>
@@ -71,7 +84,7 @@ export default function PartnershipRoadmapPanel({
               ))}
             </select>
           </label>
-          <p>My 3-Year Vision & Roadmap</p>
+          <p>Milestone progress</p>
           {[0, 1, 2].map((index) => {
             const goal = goals[index] || { title: '', progress: 0 };
             return (
@@ -103,17 +116,9 @@ export default function PartnershipRoadmapPanel({
           <button type="button" onClick={() => void save()}>Save partnership roadmap</button>
           {note && <p>{note}</p>}
         </>
-      ) : (
-        <ul className="roadmap-view">
-          {goals.filter((goal) => goal.title).map((goal) => (
-            <li key={goal.title}>
-              <span>{goal.title}</span>
-              <div className="meter"><span style={{ width: `${goal.progress}%` }} /></div>
-              <small>{goal.progress}%</small>
-            </li>
-          ))}
-        </ul>
-      )}
+      ) : visibleGoals.filter((goal) => goal.title).length === 0 ? (
+        <p>No 3-year roadmap milestones yet.</p>
+      ) : null}
     </section>
   );
 }

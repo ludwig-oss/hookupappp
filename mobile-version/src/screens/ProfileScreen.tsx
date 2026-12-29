@@ -9,6 +9,8 @@ import { onPhotoLockRequired } from '../session/photoLock';
 import { useAuth } from '../state/AuthContext';
 import { useEffect } from 'react';
 import { ProfilePosts } from '../components/dashboard/ProfilePosts';
+import { PartnershipProfileBlock } from '../components/dashboard/PartnershipProfileBlock';
+import type { ProfileData } from '../api/profile';
 import { Card, ErrorText, Field, Muted, PrimaryButton, Screen, Title } from '../ui/components';
 import { colors } from '../ui/theme';
 
@@ -32,19 +34,18 @@ export function ProfileScreen({ showShortcuts = true }: { showShortcuts?: boolea
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [saving, setSaving] = useState(false);
+  const [profile, setProfile] = useState<ProfileData | null>(null);
 
   useEffect(() => onPhotoLockRequired(() => setNotice('Photo verification is required before some actions.')), []);
 
   const load = useCallback(async () => {
     try {
-      const me = (await profileAPI.getCurrentUser()) as {
-        name?: string;
+      const me = await profileAPI.getCurrentUser() as ProfileData & {
         bio?: string;
         city?: string;
         country?: string;
-        profilePicture?: string | null;
-        photoVerifiedAt?: string | null;
       };
+      setProfile(me);
       setName(me.name || '');
       setBio(me.bio || '');
       setCity(me.city || '');
@@ -92,6 +93,7 @@ export function ProfileScreen({ showShortcuts = true }: { showShortcuts?: boolea
       <Title subtitle={user?.username ? `@${user.username}` : 'Your account'}>Profile</Title>
       {user?.profilePicture ? <Image source={{ uri: user.profilePicture }} style={styles.avatar} /> : null}
       {user?.photoVerifiedAt ? <Muted>Photo verified</Muted> : null}
+      <PartnershipProfileBlock profile={profile} />
       {notice ? <Muted>{notice}</Muted> : null}
       <Field label="Name" value={name} onChangeText={setName} autoCapitalize="words" />
       <Field label="Bio" value={bio} onChangeText={setBio} multiline />

@@ -126,6 +126,7 @@ const Dashboard = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [returnToWidget, setReturnToWidget] = useState<'help' | null>(null);
   const [openChatWithUserId, setOpenChatWithUserId] = useState<string | null>(bootState?.openChatWithUserId || null);
+  const [roadmapProfile, setRoadmapProfile] = useState<Record<string, unknown> | null>(null);
 
   const [mustPickGuide, setMustPickGuide] = useState(false);
   const [reviewGateOpen, setReviewGateOpen] = useState(false);
@@ -303,6 +304,9 @@ const Dashboard = () => {
       loadHighlights();
       loadImprovementPercentage();
       postsAPI.getBlowingUpCount().then((r) => setLoveFeedBlowingUpCount(r.count)).catch(() => {});
+      void profileAPI.getCurrentUser().then((me) => {
+        setRoadmapProfile(me as unknown as Record<string, unknown>);
+      }).catch(() => undefined);
     }
   }, [user]);
 
@@ -794,9 +798,12 @@ const Dashboard = () => {
             {openWidget === 'roadmap' && (
               <PartnershipRoadmapPanel
                 isOwnProfile
-                profile={{ partnershipStyle: (user as any)?.partnershipStyle, roadmapGoals: (user as any)?.roadmapGoals }}
+                profile={roadmapProfile}
                 onSaved={() => {
-                  void profileAPI.getCurrentUser().then((me) => updateUser(me)).catch(() => undefined);
+                  void profileAPI.getCurrentUser().then((me) => {
+                    updateUser(me);
+                    setRoadmapProfile(me as unknown as Record<string, unknown>);
+                  }).catch(() => undefined);
                 }}
               />
             )}

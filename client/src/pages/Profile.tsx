@@ -23,6 +23,8 @@ import ProfileReactionBar from '../components/ProfileReactionBar';
 import DoubleDatePanel from '../components/DoubleDatePanel';
 import CircleOverlapModal from '../components/CircleOverlapModal';
 import PartnershipRoadmapPanel from '../components/PartnershipRoadmapPanel';
+import { partnershipLabel } from '../lib/partnership';
+import '../components/PartnershipSuite.css';
 import { endSession } from '../lib/endSession';
 import { prepareAndUploadFile } from '../lib/uploadMedia';
 import { MEDIA_FILE_ACCEPT, isProbablyImageFile, isProbablyVideoFile } from '../lib/compressVideo';
@@ -865,6 +867,11 @@ const Profile = ({ embedded = false }: { embedded?: boolean }) => {
                 )}
                 {(profile as any).campusVerified && (
                   <span className="profile-photo-verified-badge" title="Campus verified">Campus</span>
+                )}
+                {(profile.partnershipStyleLabel || profile.partnershipStyle) && (
+                  <span className="partnership-badge" title="Partnership style">
+                    {profile.partnershipStyleLabel || partnershipLabel(profile.partnershipStyle) || String(profile.partnershipStyle).replace(/_/g, ' ')}
+                  </span>
                 )}
               </div>
               <ProfileMechanicsPanel

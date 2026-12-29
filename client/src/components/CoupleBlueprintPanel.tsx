@@ -22,7 +22,7 @@ export default function CoupleBlueprintPanel() {
   const [breachShift, setBreachShift] = useState(20);
   const [monthsSaved, setMonthsSaved] = useState(12);
 
-  const splitA = mode === 'seventy' ? 70 : mode === 'proportional'
+  const splitA = mode === 'proportional'
     ? Math.round((incomeA / Math.max(1, incomeA + incomeB)) * 100)
     : customA;
   const splitB = 100 - splitA;
@@ -58,11 +58,11 @@ export default function CoupleBlueprintPanel() {
         <label>Partner B monthly income<input type="number" value={incomeB} onChange={(e) => setIncomeB(Number(e.target.value) || 0)} /></label>
       </div>
       <div className="mode-switch">
-        <button type="button" className={mode === 'seventy' ? 'is-active' : ''} onClick={() => setMode('seventy')}>70 / 30 split</button>
+        <button type="button" className={mode === 'seventy' ? 'is-active' : ''} onClick={() => { setMode('seventy'); setCustomA(70); }}>70 / 30 split</button>
         <button type="button" className={mode === 'proportional' ? 'is-active' : ''} onClick={() => setMode('proportional')}>Proportional income</button>
         <button type="button" className={mode === 'custom' ? 'is-active' : ''} onClick={() => setMode('custom')}>Custom</button>
       </div>
-      {mode === 'custom' && (
+      {mode !== 'proportional' && (
         <label>Partner A contribution %
           <input type="range" min={0} max={100} value={customA} onChange={(e) => setCustomA(Number(e.target.value))} />
           {customA}% / {100 - customA}%
@@ -91,6 +91,9 @@ export default function CoupleBlueprintPanel() {
       </label>
       {breach && (
         <>
+          <p className="blueprint-note">
+            Educational disclaimer: this optional clause is a conversation prompt, not a legal contract. Formal agreements need a licensed advisor and verified facts.
+          </p>
           <label>Protective reallocation {breachShift}%
             <input type="range" min={15} max={25} value={breachShift} onChange={(e) => setBreachShift(Number(e.target.value))} />
           </label>

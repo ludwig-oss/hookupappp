@@ -56,7 +56,7 @@ const SECTIONS: Array<{ id: string; title: string; items: Item[] }> = [
     items: [
       { id: 'compatibility', icon: '🧬', label: 'Compatibility', action: { type: 'widget', id: 'compatibility' }, lockId: 'compatibility' },
       { id: 'advice', icon: '💡', label: 'Dating Advice', action: { type: 'widget', id: 'advice' }, lockId: 'advice' },
-      { id: 'roadmap', icon: '🗺️', label: 'Partnership style & 3-year roadmap', action: { type: 'widget', id: 'roadmap' }, lockId: 'roadmap' },
+      { id: 'roadmap', icon: '🗺️', label: 'My 3-Year Vision & Roadmap', action: { type: 'widget', id: 'roadmap' }, lockId: 'roadmap' },
     ],
   },
   {

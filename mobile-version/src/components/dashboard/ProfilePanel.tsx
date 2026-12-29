@@ -15,6 +15,7 @@ import { connectionsAPI } from '../../api/connections';
 import { improvementAPI } from '../../api/improvement';
 import { profileAPI, type ProfileData } from '../../api/profile';
 import { ProfilePosts } from './ProfilePosts';
+import { PartnershipProfileBlock } from './PartnershipProfileBlock';
 import { formatAxiosError } from '../../lib/apiError';
 import { displayFirstName } from '../../lib/displayName';
 import { pickAndUploadLibrary } from '../../lib/uploadMedia';
@@ -257,6 +258,7 @@ export function ProfilePanel({ onSignOut, onOpenSettings }: Props) {
           ) : null}
         </View>
         {email ? <Text style={styles.email}>{email}</Text> : null}
+        <PartnershipProfileBlock profile={profile} />
 
         <TextInput
           value={nameDraft}

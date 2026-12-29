@@ -69,7 +69,7 @@ const DRAWER: Array<{
     items: [
       { id: 'chat', icon: '💬', label: 'Communication' },
       { id: 'datematch', icon: '⚔️', label: 'Weekly date' },
-      { id: 'blueprint', icon: '💞', label: 'Couple Blueprint & Future Simulator' },
+      { id: 'blueprint', icon: '💞', label: 'Couple Blueprint & Financial Split Simulator' },
     ],
   },
   {

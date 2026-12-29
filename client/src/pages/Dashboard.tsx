@@ -820,6 +820,10 @@ const Dashboard = () => {
       <AppNavDrawer
         open={isSidebarOpen}
         activeId={openWidget}
+        activeTab={activeTab}
+        isLocked={(id) => (mustPickGuide && id !== 'compatibility') || (inRelationship && RELATIONSHIP_LOCKED.includes(id as Exclude<WidgetId, null>))}
+        tabsLocked={mustPickGuide}
+        logoutLabel={t('logout')}
         onClose={() => setIsSidebarOpen(false)}
         onAction={handleDrawerAction}
         onLogout={() => {

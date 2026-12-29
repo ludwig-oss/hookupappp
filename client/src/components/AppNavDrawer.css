@@ -1,25 +1,45 @@
-.drawer-section { margin-bottom: 8px; }
+.drawer-section {
+  margin-bottom: 4px;
+}
 
 .drawer-section-toggle {
   width: 100%;
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
   min-height: 44px;
-  padding: 10px 8px;
+  padding: 10px 4px;
   border: 0;
   border-bottom: 1px solid #2a2a2a;
   background: transparent;
   color: #f8fafc;
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
+  text-align: left;
   cursor: pointer;
+}
+
+.drawer-section .app-side-item {
+  padding-left: 8px;
+}
+
+.drawer-section .app-side-item span:last-child,
+.drawer-section .app-side-item {
+  line-height: 1.35;
 }
 
 html.comfort-view .drawer-section-toggle,
 html.comfort-view .app-side-item {
   min-height: 52px;
   font-size: 1.05em;
+}
+
+@media (max-width: 420px) {
+  .drawer-section-toggle {
+    font-size: 11px;
+    letter-spacing: 0.03em;
+  }
 }

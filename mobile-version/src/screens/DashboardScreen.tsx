@@ -38,52 +38,57 @@ const DOCK: Array<{ id: MainTab; icon: string; label: string }> = [
   { id: 'Profile', icon: '👤', label: 'Profile' },
 ];
 
-const DRAWER: Array<{ id: string; title: string; items: Array<{ id: WidgetId | 'account'; label: string }> }> = [
+const DRAWER: Array<{
+  id: string;
+  title: string;
+  items: Array<{ id: WidgetId | 'profile'; icon: string; label: string }>;
+}> = [
   {
     id: 'discover',
     title: 'Discover & Connect',
     items: [
-      { id: 'connections', label: 'Main Discovery Feed' },
-      { id: 'connections', label: 'Vibe Radio Search' },
-      { id: 'connections', label: 'Matchmaker DJ' },
-      { id: 'connections', label: 'Your Type Nearby Radar' },
+      { id: 'connections', icon: '🔗', label: 'Connection' },
+      { id: 'scout', icon: '🔭', label: 'Scout' },
+      { id: 'activity', icon: '📈', label: 'Activity Stream' },
+      { id: 'activity', icon: '🌍', label: 'Search a city' },
+      { id: 'highlights', icon: '✨', label: 'Highlights' },
     ],
   },
   {
     id: 'scenes',
     title: 'Live Scenes & Social',
     items: [
-      { id: 'events', label: 'Club & Nightlife Challenges' },
-      { id: 'events', label: 'Study & Campus Mode' },
-      { id: 'connections', label: 'Gym & Workout Partners' },
-      { id: 'connections', label: 'Growth & Goal Allies (Friends)' },
+      { id: 'events', icon: '📅', label: 'Events' },
+      { id: 'lovefeed', icon: '♥', label: 'Love Life Feed' },
+      { id: 'confession', icon: '🤫', label: 'Confession Booth' },
     ],
   },
   {
     id: 'dates',
     title: 'Dates & Blueprints',
     items: [
-      { id: 'chat', label: 'Active Chats (5-Slot Limit)' },
-      { id: 'safety', label: 'Date Invites & Safety Toolkit' },
-      { id: 'blueprint', label: 'Couple Blueprint & Future Simulator' },
+      { id: 'chat', icon: '💬', label: 'Communication' },
+      { id: 'datematch', icon: '⚔️', label: 'Weekly date' },
+      { id: 'blueprint', icon: '💞', label: 'Couple Blueprint & Future Simulator' },
     ],
   },
   {
     id: 'insights',
     title: 'Insights & Progress',
     items: [
-      { id: 'connections', label: 'Daily Momentum Streak' },
-      { id: 'lovefeed', label: 'Monthly & Year-End Recap' },
-      { id: 'roadmap', label: 'My Ambition Roadmap' },
+      { id: 'compatibility', icon: '🧬', label: 'Compatibility' },
+      { id: 'advice', icon: '💡', label: 'Dating Advice' },
+      { id: 'roadmap', icon: '🗺️', label: 'My 3-Year Vision & Roadmap' },
     ],
   },
   {
     id: 'support',
     title: 'Support & Safety',
     items: [
-      { id: 'help', label: 'AI Concierge Chat' },
-      { id: 'settings', label: 'Suggest a Feature' },
-      { id: 'account', label: 'Account, Privacy & Pause/Delete' },
+      { id: 'safety', icon: '🛡️', label: 'Safety Shield' },
+      { id: 'help', icon: '❓', label: 'Help Center' },
+      { id: 'settings', icon: '⚙️', label: 'Settings' },
+      { id: 'profile', icon: '👤', label: 'Profile' },
     ],
   },
 ];
@@ -353,9 +358,19 @@ export function DashboardScreen() {
                   </Pressable>
                   {expanded
                     ? section.items.map((item) => {
-                        if (item.id === 'account') {
+                        if (item.id === 'profile') {
                           return (
-                            <Pressable key={item.label} onPress={() => openFeature('settings')} style={styles.sideItem}>
+                            <Pressable
+                              key={item.label}
+                              onPress={() => {
+                                setSidebarOpen(false);
+                                setReturnTo(null);
+                                setActiveTab('Profile');
+                                setOpenWidget(null);
+                              }}
+                              style={[styles.sideItem, activeTab === 'Profile' && openWidget == null && styles.sideItemOn]}
+                            >
+                              <Text style={styles.sideIcon}>{item.icon}</Text>
                               <Text style={styles.sideItemText}>{item.label}</Text>
                             </Pressable>
                           );
@@ -369,6 +384,7 @@ export function DashboardScreen() {
                             onPress={() => openFeature(widgetId)}
                             style={[styles.sideItem, openWidget === widgetId && styles.sideItemOn, isLocked && styles.locked]}
                           >
+                            <Text style={styles.sideIcon}>{item.icon}</Text>
                             <Text style={styles.sideItemText}>{item.label}</Text>
                           </Pressable>
                         );
@@ -491,15 +507,23 @@ const styles = StyleSheet.create({
   },
   sideInner: { padding: 20, paddingBottom: 32 },
   sideLabel: {
-    marginTop: 25,
-    marginBottom: 12,
+    marginTop: 0,
+    marginBottom: 0,
     color: shell.muted,
     fontSize: 11,
     fontWeight: '700',
     letterSpacing: 1.5,
     textTransform: 'uppercase',
+    flex: 1,
   },
-  sectionToggle: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  sectionToggle: {
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: shell.sideLine,
+  },
   sideLabelFirst: { marginTop: 0 },
   sideHint: { color: shell.text, fontSize: 14, fontWeight: '500', marginTop: 8 },
   sideItem: {

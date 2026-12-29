@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import {
   streamSupportChat,
   supportAPI,
@@ -6,6 +6,8 @@ import {
   type QuickChip,
   type SupportChatMessage,
 } from '../../api/support';
+import { Link } from 'react-router-dom';
+import { AuthContext } from '../../context/AuthContext';
 import './ConciergeChat.css';
 
 export interface ConciergeChatProps {
@@ -14,6 +16,7 @@ export interface ConciergeChatProps {
 }
 
 export default function ConciergeChat({ preload, onAction }: ConciergeChatProps) {
+  const { user } = useContext(AuthContext);
   const [messages, setMessages] = useState<SupportChatMessage[]>([]);
   const [chips, setChips] = useState<QuickChip[]>([]);
   const [input, setInput] = useState(preload || '');
@@ -94,6 +97,13 @@ export default function ConciergeChat({ preload, onAction }: ConciergeChatProps)
         <p className="concierge-kicker">Help & Concierge</p>
         <h2>Hey — I’m here with you.</h2>
         <p>Ask about matching, chats, verification, dates, or safety. I’ll keep it practical.</p>
+        {(user?.role === 'GUIDE' || user?.role === 'ADMIN') && (
+          <p>
+            <span className="profile-photo-verified-badge">App Guide</span>
+            {' '}
+            <Link to="/guide">Open Guide portal</Link>
+          </p>
+        )}
       </div>
 
       {chips.length > 0 && (

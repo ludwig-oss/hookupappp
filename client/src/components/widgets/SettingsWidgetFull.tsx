@@ -1889,7 +1889,7 @@ const SettingsWidgetFull = () => {
               Delete Account Permanently
             </button>
             <small style={{ color: '#6b7280', fontSize: '12px', display: 'block', marginTop: '8px' }}>
-              Pause keeps matches and chats. Permanent delete erases photos, messages, and Wrapped.
+              Pause keeps matches and chats. Permanent delete erases photos, messages, and Recap.
             </small>
           </div>
         </div>

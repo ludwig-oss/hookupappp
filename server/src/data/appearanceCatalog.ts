@@ -584,7 +584,7 @@ export const WELLNESS_HABITS: WellnessHabit[] = [
     step: 44,
     pillar: 'eye-brow',
     title: 'Fill the brow in the gap only',
-    action: 'Hair-like strokes. Match the root, not the Instagram block.',
+    action: 'Hair-like strokes. Match the root, not a solid filled block.',
     why: 'The frame does more than any highlighter.',
     weekly: 'daily if sparse',
     targets: ['sparse-brow', 'heavy-lid-frame'],

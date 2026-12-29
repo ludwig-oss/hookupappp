@@ -1,28 +1,28 @@
 import { useContext, useEffect, useState } from 'react';
 import { AuthContext } from '../../context/AuthContext';
-import { wrappedAPI, type WrappedPeriodType, type WrappedStats } from '../../api/wrapped';
+import { recapAPI, type RecapPeriodType, type RecapStats } from '../../api/recap';
 import { requestReviewMilestone } from '../../api/support';
-import WrappedStory from './WrappedStory';
-import './WrappedStory.css';
+import RecapStory from './RecapStory';
+import './RecapStory.css';
 
 function dismissKey(userId: string, periodKey: string) {
-  return `wrapped-dismiss-${userId}-${periodKey}`;
+  return `recap-dismiss-${userId}-${periodKey}`;
 }
 
-export default function WrappedBanner() {
+export default function RecapBanner() {
   const { user } = useContext(AuthContext);
   const [label, setLabel] = useState('');
-  const [period, setPeriod] = useState<WrappedPeriodType | null>(null);
+  const [period, setPeriod] = useState<RecapPeriodType | null>(null);
   const [periodKey, setPeriodKey] = useState('');
   const [visible, setVisible] = useState(false);
-  const [stats, setStats] = useState<WrappedStats | null>(null);
+  const [stats, setStats] = useState<RecapStats | null>(null);
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (!user?.id) return;
     let cancelled = false;
-    wrappedAPI
+    recapAPI
       .status()
       .then((status) => {
         if (cancelled || !status.featured) return;
@@ -34,7 +34,7 @@ export default function WrappedBanner() {
         setVisible(true);
       })
       .catch(() => {
-        /* Wrapped stays hidden if status cannot load */
+        /* Recap stays hidden if status cannot load */
       });
     return () => {
       cancelled = true;
@@ -45,7 +45,7 @@ export default function WrappedBanner() {
     if (!period) return;
     setLoading(true);
     try {
-      const recap = await wrappedAPI.recap(period);
+      const recap = await recapAPI.recap(period);
       setStats(recap.stats);
       setOpen(true);
     } catch {
@@ -65,28 +65,28 @@ export default function WrappedBanner() {
   return (
     <>
       {visible && (
-        <div className="wrapped-banner">
-          <div className="wrapped-banner-copy">
-            <p className="wrapped-banner-kicker">Now unlocked</p>
-            <p className="wrapped-banner-title">{label} is ready</p>
+        <div className="recap-banner">
+          <div className="recap-banner-copy">
+            <p className="recap-banner-kicker">Now unlocked</p>
+            <p className="recap-banner-title">{label} is ready</p>
           </div>
-          <div className="wrapped-banner-actions">
-            <button type="button" className="wrapped-banner-open" onClick={openStory} disabled={loading}>
+          <div className="recap-banner-actions">
+            <button type="button" className="recap-banner-open" onClick={openStory} disabled={loading}>
               {loading ? 'Opening…' : 'Watch'}
             </button>
-            <button type="button" className="wrapped-banner-dismiss" onClick={dismiss}>
+            <button type="button" className="recap-banner-dismiss" onClick={dismiss}>
               Later
             </button>
           </div>
         </div>
       )}
       {open && stats && (
-        <WrappedStory
+        <RecapStory
           stats={stats}
           onClose={() => {
             setOpen(false);
             dismiss();
-            requestReviewMilestone('wrapped');
+            requestReviewMilestone('recap');
           }}
         />
       )}

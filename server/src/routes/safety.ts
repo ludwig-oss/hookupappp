@@ -106,7 +106,7 @@ router.post('/meetup-plan/:planId/end-date', endDateSessionHandler);
 router.get('/emergency-trail/:planId', getEmergencyTrailHandler);
 router.post('/date-safe-word', setDateSafeWordHandler);
 
-// Date voice recording (Twitch-style VOD safety) + relationship gathering guard
+// Date voice recording (rolling safety clip) + relationship gathering guard
 router.get('/voice-recording/poll', pollVoiceHandler);
 router.get('/voice-recording/date/:planId', getDateRecordingHandler);
 router.post('/voice-recording/date/:planId/create', createDateRecordingHandler);

@@ -206,7 +206,7 @@ export const TEXTING_COACH_GUIDES: AiGuideCharacter[] = [
     },
   },
   {
-    id: 'tinder-elo',
+    id: 'elo-match-engine',
     name: 'Elo Match Engine',
     specialty: 'High-tier reply routing & priority',
     tagline: 'Boost premium matches. Suppress low effort.',

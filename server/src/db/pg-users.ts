@@ -203,6 +203,10 @@ function rowToUser(row: { id: string; email: string; password: string; name: str
     dealbreakers: Array.isArray(data.dealbreakers) ? (data.dealbreakers as User['dealbreakers']) : [],
     freeTonightUntil: (data.freeTonightUntil as string) ?? null,
     freeTonightActivity: (data.freeTonightActivity as User['freeTonightActivity']) ?? null,
+    role: data.role === 'GUIDE' || data.role === 'ADMIN' ? data.role : 'USER',
+    sessionCount: typeof data.sessionCount === 'number' ? data.sessionCount : 0,
+    lastSessionAt: (data.lastSessionAt as string) ?? null,
+    lastFeaturePulseAt: (data.lastFeaturePulseAt as string) ?? null,
   } as User;
 }
 
@@ -230,7 +234,8 @@ function userToData(u: Partial<User>): Record<string, unknown> {
     'qualifiedCoach', 'coachStarRating', 'loginCode', 'loginCodeExpiry',
     'isVerified', 'relationshipIntent', 'voicePrompt', 'referralCode', 'referredBy', 'visibilityBoostUntil',
     'discoverVerifiedOnly', 'discoverRelationshipIntent', 'blindVibeEnabled',
-    'smoking', 'drinking', 'hasKids', 'dealbreakers', 'freeTonightUntil', 'freeTonightActivity'] as const;
+    'smoking', 'drinking', 'hasKids', 'dealbreakers', 'freeTonightUntil', 'freeTonightActivity',
+    'role', 'sessionCount', 'lastSessionAt', 'lastFeaturePulseAt'] as const;
   for (const k of keys) {
     if ((u as any)[k] !== undefined) data[k] = (u as any)[k];
   }

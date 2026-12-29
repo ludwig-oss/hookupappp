@@ -75,7 +75,7 @@ assert.equal(pairAllowed({
   girlTopTier: false,
   girlRarelyRejected: false,
 }), true);
-assert.equal(isWorkingOnSelf({ futurePlans: 'Starting a YouTube channel' }), true);
+assert.equal(isWorkingOnSelf({ futurePlans: 'Starting a video channel' }), true);
 assert.equal(isWorkingOnSelf({ futurePlans: 'Teaching high school' }), false);
 assert.equal(isTopTierAccount(96, 40, 2), true);
 assert.equal(isTopTierAccount(90, 90, 4), false);

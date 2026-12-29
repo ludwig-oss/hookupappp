@@ -79,7 +79,7 @@ const SESSIONS_PATH = join(process.cwd(), 'server', 'data', 'voice-recording-ses
 const POLICE_PATH = join(process.cwd(), 'server', 'data', 'voice-recording-police-requests.json');
 const GUARD_PATH = join(process.cwd(), 'server', 'data', 'relationship-voice-guard.json');
 
-/** Twitch-style VOD retention — auto-expire after 7 days. */
+/** Rolling safety-clip retention — auto-expire after 7 days. */
 export const VOD_RETENTION_DAYS = 7;
 const REQUIRED_CONSENT_STEPS = 3;
 
@@ -335,7 +335,7 @@ export async function tryDeleteRecording(sessionId: string, userId: string): Pro
   if (s.userId === userId && s.mode === 'date_safety') {
     return {
       ok: false,
-      message: 'Date safety recordings cannot be deleted by you. Only your emergency contact can access them in an emergency (with PIN). They expire automatically like Twitch VODs.',
+      message: 'Date safety recordings cannot be deleted by you. Only your emergency contact can access them in an emergency (with PIN). They expire automatically after 7 days.',
     };
   }
   return { ok: false, message: 'Use home review with your partner to request deletion.' };

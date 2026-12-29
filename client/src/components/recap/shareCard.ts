@@ -1,4 +1,4 @@
-import type { WrappedStats } from '../../api/wrapped';
+import type { RecapStats } from '../../api/recap';
 
 function roundRect(
   ctx: CanvasRenderingContext2D,
@@ -17,7 +17,7 @@ function roundRect(
   ctx.closePath();
 }
 
-export async function renderWrappedShareCard(stats: WrappedStats): Promise<Blob> {
+export async function renderRecapShareCard(stats: RecapStats): Promise<Blob> {
   const canvas = document.createElement('canvas');
   canvas.width = 1080;
   canvas.height = 1920;
@@ -41,7 +41,7 @@ export async function renderWrappedShareCard(stats: WrappedStats): Promise<Blob>
 
   ctx.fillStyle = '#ffb3c6';
   ctx.font = '700 42px Orbitron, Segoe UI, sans-serif';
-  ctx.fillText('HOOK UP WRAPPED', 90, 180);
+  ctx.fillText('HOOK UP RECAP', 90, 180);
 
   ctx.fillStyle = '#ffffff';
   ctx.font = '700 64px Orbitron, Segoe UI, sans-serif';
@@ -118,9 +118,9 @@ function wrapText(
   if (line) ctx.fillText(line, x, yy);
 }
 
-export async function shareOrDownloadCard(stats: WrappedStats): Promise<'shared' | 'downloaded'> {
-  const blob = await renderWrappedShareCard(stats);
-  const file = new File([blob], `hookup-wrapped-${stats.periodKey}.png`, { type: 'image/png' });
+export async function shareOrDownloadCard(stats: RecapStats): Promise<'shared' | 'downloaded'> {
+  const blob = await renderRecapShareCard(stats);
+  const file = new File([blob], `hookup-recap-${stats.periodKey}.png`, { type: 'image/png' });
   const nav = navigator as Navigator & {
     canShare?: (data: ShareData) => boolean;
     share?: (data: ShareData) => Promise<void>;
@@ -128,7 +128,7 @@ export async function shareOrDownloadCard(stats: WrappedStats): Promise<'shared'
   if (nav.share && nav.canShare?.({ files: [file] })) {
     await nav.share({
       files: [file],
-      title: `${stats.label} Wrapped`,
+      title: `${stats.label} Recap`,
       text: `${stats.persona.name} — ${stats.share.lines[0]}`,
     });
     return 'shared';

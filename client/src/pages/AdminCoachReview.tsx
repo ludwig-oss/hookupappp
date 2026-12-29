@@ -164,7 +164,7 @@ const AdminCoachReview = () => {
                   <div key={a.categoryId} style={{ marginBottom: 12, padding: 10, border: '1px solid rgba(255,255,255,0.15)', borderRadius: 8 }}>
                     <strong>{a.categoryId}</strong>
                     <p>{a.whyGood}</p>
-                    {a.instagramHandle && <p>Instagram: @{a.instagramHandle}</p>}
+                    {a.instagramHandle && <p>Social: @{a.instagramHandle}</p>}
                     {a.imageUrls?.map((url) => (
                       <a key={url} href={url} target="_blank" rel="noreferrer">
                         <img src={url} alt="" style={{ width: 72, height: 72, objectFit: 'cover', marginRight: 6 }} />

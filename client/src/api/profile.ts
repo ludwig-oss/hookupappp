@@ -45,6 +45,8 @@ export interface ProfileData {
   smoking?: string | null;
   drinking?: string | null;
   hasKids?: string | null;
+  role?: 'USER' | 'GUIDE' | 'ADMIN';
+  isAppGuide?: boolean;
   blindVibeEnabled?: boolean;
   createdAt?: string | null;
   photoLock?: PhotoLockStatus | null;

@@ -1093,7 +1093,7 @@ html.theme-night .dashboard-container {
   margin-bottom: 2px;
 }
 
-/* Love Life Feed widget (FC25-style cards) */
+/* Love Life Feed widget (stat cards) */
 .love-feed-widget {
   display: flex;
   flex-direction: column;
@@ -1955,7 +1955,7 @@ img.celeb-blur-img {
   box-shadow: 0 0 10px #00d4ff;
 }
 
-/* Instagram-style stories */
+/* Ephemeral stories */
 .stories-section {
   margin-top: 16px;
 }
@@ -4137,21 +4137,21 @@ html.theme-day .chat-boundaries-q {
 }
 
 .chat-compare-wrap { padding: 0; }
-.fifa-compare {
+.stat-compare {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   gap: 16px;
   align-items: start;
   margin-top: 16px;
 }
-.fifa-card {
+.stat-card {
   background: rgba(0, 0, 0, 0.4);
   border: 2px solid rgba(0, 212, 255, 0.5);
   border-radius: 12px;
   padding: 16px;
   text-align: center;
 }
-.fifa-card-avatar {
+.stat-card-avatar {
   width: 64px;
   height: 64px;
   border-radius: 50%;
@@ -4165,15 +4165,15 @@ html.theme-day .chat-boundaries-q {
   font-size: 28px;
   color: #ff00ff;
 }
-.fifa-card-avatar img { width: 100%; height: 100%; object-fit: cover; }
-.fifa-card-name {
+.stat-card-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.stat-card-name {
   font-size: 14px;
   font-weight: 700;
   color: #fff;
   margin-bottom: 12px;
   font-family: 'Orbitron', monospace;
 }
-.fifa-vs {
+.stat-vs {
   font-size: 18px;
   font-weight: 700;
   color: #00d4ff;
@@ -4181,14 +4181,14 @@ html.theme-day .chat-boundaries-q {
   align-items: center;
   text-shadow: 0 0 10px rgba(0, 212, 255, 0.6);
 }
-.fifa-stats { display: flex; flex-direction: column; gap: 8px; }
-.fifa-stat-row { display: grid; grid-template-columns: 1fr 36px 1fr; gap: 8px; align-items: center; font-size: 11px; }
-.fifa-stat-label { color: #9ca3af; text-align: left; font-family: 'Orbitron', monospace; }
-.fifa-stat-value { color: #00d4ff; font-weight: 700; }
-.fifa-stat-bar { height: 6px; background: rgba(0,0,0,0.5); border-radius: 3px; overflow: hidden; }
-.fifa-stat-fill { height: 100%; background: linear-gradient(90deg, #00d4ff, #ff00ff); border-radius: 3px; }
+.stat-stats { display: flex; flex-direction: column; gap: 8px; }
+.stat-stat-row { display: grid; grid-template-columns: 1fr 36px 1fr; gap: 8px; align-items: center; font-size: 11px; }
+.stat-stat-label { color: #9ca3af; text-align: left; font-family: 'Orbitron', monospace; }
+.stat-stat-value { color: #00d4ff; font-weight: 700; }
+.stat-stat-bar { height: 6px; background: rgba(0,0,0,0.5); border-radius: 3px; overflow: hidden; }
+.stat-stat-fill { height: 100%; background: linear-gradient(90deg, #00d4ff, #ff00ff); border-radius: 3px; }
 
-/* Compare view (same layout, no FIFA wording) */
+/* Compare view */
 .compare-grid {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
@@ -5167,8 +5167,8 @@ html.theme-day .chat-boundaries-q {
   justify-content: flex-end;
 }
 
-/* --- FIFA-style connection comparison --- */
-.chat-compare-fifa { padding: 12px 0; }
+/* --- Connection comparison --- */
+.chat-compare-stat { padding: 12px 0; }
 .chat-compare-title {
   text-align: center;
   font-size: 14px;
@@ -5179,21 +5179,21 @@ html.theme-day .chat-boundaries-q {
   font-family: 'Orbitron', monospace;
   text-shadow: 0 0 10px rgba(0, 212, 255, 0.5);
 }
-.chat-compare-fifa-grid {
+.chat-compare-stat-grid {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   gap: 16px;
   align-items: start;
   margin-bottom: 20px;
 }
-.chat-compare-fifa-card {
+.chat-compare-stat-card {
   background: rgba(0, 0, 0, 0.4);
   border: 2px solid rgba(0, 212, 255, 0.5);
   border-radius: 12px;
   padding: 16px;
   text-align: center;
 }
-.chat-compare-fifa-avatar {
+.chat-compare-stat-avatar {
   width: 64px;
   height: 64px;
   border-radius: 50%;
@@ -5207,22 +5207,22 @@ html.theme-day .chat-boundaries-q {
   font-size: 24px;
   color: #ff00ff;
 }
-.chat-compare-fifa-avatar img { width: 100%; height: 100%; object-fit: cover; }
-.chat-compare-fifa-name {
+.chat-compare-stat-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.chat-compare-stat-name {
   font-size: 14px;
   font-weight: 700;
   color: #fff;
   margin-bottom: 6px;
   font-family: 'Orbitron', monospace;
 }
-.chat-compare-fifa-rating {
+.chat-compare-stat-rating {
   font-size: 28px;
   font-weight: 900;
   color: #00d4ff;
   text-shadow: 0 0 12px rgba(0, 212, 255, 0.6);
   margin-bottom: 12px;
 }
-.chat-compare-fifa-radar-wrap {
+.chat-compare-stat-radar-wrap {
   width: 100%;
   max-width: 200px;
   margin: 0 auto;
@@ -5254,7 +5254,7 @@ html.theme-day .chat-boundaries-q {
   fill: #ff00ff;
   stroke: #ff00ff;
 }
-.chat-compare-fifa-vs {
+.chat-compare-stat-vs {
   font-size: 20px;
   font-weight: 700;
   color: #00d4ff;
@@ -5263,14 +5263,14 @@ html.theme-day .chat-boundaries-q {
   justify-content: center;
   text-shadow: 0 0 10px rgba(0, 212, 255, 0.6);
 }
-.chat-compare-fifa-table {
+.chat-compare-stat-table {
   margin-bottom: 16px;
   border: 1px solid rgba(0, 212, 255, 0.3);
   border-radius: 8px;
   overflow: hidden;
   background: rgba(0, 0, 0, 0.3);
 }
-.chat-compare-fifa-row {
+.chat-compare-stat-row {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   gap: 12px;
@@ -5279,51 +5279,51 @@ html.theme-day .chat-boundaries-q {
   border-bottom: 1px solid rgba(0, 212, 255, 0.2);
   font-family: 'Orbitron', monospace;
 }
-.chat-compare-fifa-row:last-child { border-bottom: none; }
-.chat-compare-fifa-cell {
+.chat-compare-stat-row:last-child { border-bottom: none; }
+.chat-compare-stat-cell {
   display: flex;
   align-items: center;
   gap: 8px;
 }
-.chat-compare-fifa-left { flex-direction: row; }
-.chat-compare-fifa-right { flex-direction: row-reverse; }
-.chat-compare-fifa-val {
+.chat-compare-stat-left { flex-direction: row; }
+.chat-compare-stat-right { flex-direction: row-reverse; }
+.chat-compare-stat-val {
   font-size: 13px;
   font-weight: 700;
   color: #00d4ff;
   min-width: 24px;
 }
-.chat-compare-fifa-right .chat-compare-fifa-val { color: #ff00ff; }
-.chat-compare-fifa-bar {
+.chat-compare-stat-right .chat-compare-stat-val { color: #ff00ff; }
+.chat-compare-stat-bar {
   flex: 1;
   height: 8px;
   background: rgba(0, 0, 0, 0.5);
   border-radius: 4px;
   overflow: hidden;
 }
-.chat-compare-fifa-fill {
+.chat-compare-stat-fill {
   height: 100%;
   background: linear-gradient(90deg, #00d4ff, #00d4ff);
   border-radius: 4px;
   transition: width 0.3s ease;
 }
-.chat-compare-fifa-fill-b {
+.chat-compare-stat-fill-b {
   background: linear-gradient(90deg, #ff00ff, #ff00ff);
 }
-.chat-compare-fifa-label {
+.chat-compare-stat-label {
   font-size: 11px;
   color: #9ca3af;
   text-align: center;
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
-.chat-compare-fifa-actions {
+.chat-compare-stat-actions {
   display: flex;
   gap: 12px;
   justify-content: center;
   flex-wrap: wrap;
 }
-.chat-compare-fifa-btn {
+.chat-compare-stat-btn {
   padding: 12px 20px;
   background: rgba(0, 212, 255, 0.2);
   border: 2px solid #00d4ff;
@@ -5335,12 +5335,12 @@ html.theme-day .chat-boundaries-q {
   cursor: pointer;
   transition: all 0.2s;
 }
-.chat-compare-fifa-btn:hover {
+.chat-compare-stat-btn:hover {
   background: rgba(0, 212, 255, 0.4);
   box-shadow: 0 0 20px rgba(0, 212, 255, 0.5);
 }
 
-/* Instagram-style shell: header, slide-out menu, bottom dock */
+/* App shell: header, slide-out menu, bottom dock */
 .dashboard-container.app-shell {
   height: 100vh;
   height: 100dvh;

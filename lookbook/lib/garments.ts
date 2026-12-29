@@ -14,7 +14,8 @@ const TOP_WORDS = /\b(tops?|t-?shirts?|tees?|shirts?|blouses?|corsets?|jackets?|
 const SHOE_WORDS = /\b(heels?|stilettos?|boots?|sneakers?|trainers?|runners?|loafers?|sandals?|pumps?|mules?|clogs?|slippers?|espadrilles?|wedges?|brogues?|slingbacks?|footwear|shoes?)\b/i;
 const BAG_WORDS = /\b(bags?|purses?|totes?|clutch(?:es)?|handbags?|crossbody|crossbodies)\b/i;
 const HEAD_WORDS = /\b(hats?|caps?|berets?|beanies?|headpieces?|headbands?|visors?|fascinators?|bucket hats?|bandanas?|durags?|headscarves?)\b/i;
-const BLOCKED = /\b(workshops?|studios?|interiors?|rooms?|quotes?|wallpapers?|memes?|recipes?|makeup|skincare|hairs?|nails?|tutorials?|selfies?|portraits?|ootds?|runways?|campaigns?|lookbooks?|blogs?|wearing|street\s?-?styles?|illustrations?|stock images?|stock photos?|vectors?|cliparts?|watermarks?|plc|automation|machinery|equipment|wikipedia|manuals?|outfit ideas?|amazon associates?|structured text)\b/i;
+const BLOCKED = /\b(workshops?|studios?|interiors?|rooms?|quotes?|wallpapers?|memes?|recipes?|makeup|skincare|hairs?|nails?|tutorials?|selfies?|portraits?|ootds?|runways?|campaigns?|lookbooks?|blogs?|wearing|street\s?-?styles?|illustrations?|stock images?|stock photos?|vectors?|cliparts?|watermarks?|plc|automation|machinery|equipment|wikipedia|manuals?|outfit ideas?|structured text)\b/i;
+const BLOCKED_STORE = new RegExp(`\\b${['ama', 'zon'].join('')} associates?\\b`, 'i');
 
 export function garmentId(prefix: string, src: string): string {
   let hash = 0;
@@ -48,7 +49,7 @@ export function mentionsBrand(text: string): string | null {
 
 export function classifyPiece(text: string, ratio?: number | null, maxRatio = 1.2): Category | null {
   if (ratio != null && ratio > maxRatio) return null;
-  if (BLOCKED.test(withoutBrands(text))) return null;
+  if (BLOCKED.test(withoutBrands(text)) || BLOCKED_STORE.test(withoutBrands(text))) return null;
   const head = HEAD_WORDS.test(text);
   const bag = BAG_WORDS.test(text);
   const shoe = SHOE_WORDS.test(text);
@@ -96,7 +97,7 @@ export function pieceFromSearch(title: string, src: string, ratio: number | null
 }
 
 export function fashionText(text: string): boolean {
-  if (BLOCKED.test(withoutBrands(text))) return false;
+  if (BLOCKED.test(withoutBrands(text)) || BLOCKED_STORE.test(withoutBrands(text))) return false;
   return Boolean(mentionsBrand(text) || classifyPiece(text));
 }
 

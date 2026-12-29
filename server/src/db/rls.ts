@@ -267,11 +267,11 @@ CREATE POLICY connection_buzzes_delete ON connection_buzzes FOR DELETE USING (
   app_rls_bypass() OR from_user_id = app_current_user_id()
 );
 
--- ========== wrapped recaps ==========
-ALTER TABLE wrapped_recaps ENABLE ROW LEVEL SECURITY;
-ALTER TABLE wrapped_recaps FORCE ROW LEVEL SECURITY;
-DROP POLICY IF EXISTS wrapped_recaps_own ON wrapped_recaps;
-CREATE POLICY wrapped_recaps_own ON wrapped_recaps FOR ALL USING (
+-- ========== recap recaps ==========
+ALTER TABLE recap_recaps ENABLE ROW LEVEL SECURITY;
+ALTER TABLE recap_recaps FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS recap_recaps_own ON recap_recaps;
+CREATE POLICY recap_recaps_own ON recap_recaps FOR ALL USING (
   app_rls_bypass() OR user_id = app_current_user_id()
 ) WITH CHECK (
   app_rls_bypass() OR user_id = app_current_user_id()
@@ -380,6 +380,24 @@ CREATE POLICY date_checkins_own ON date_checkins FOR ALL USING (
 ) WITH CHECK (
   app_rls_bypass() OR user_a = app_current_user_id() OR user_b = app_current_user_id()
 );
+
+ALTER TABLE feature_feedback ENABLE ROW LEVEL SECURITY;
+ALTER TABLE feature_feedback FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS feature_feedback_own ON feature_feedback;
+CREATE POLICY feature_feedback_own ON feature_feedback FOR ALL USING (
+  app_rls_bypass() OR user_id = app_current_user_id()
+) WITH CHECK (
+  app_rls_bypass() OR user_id = app_current_user_id()
+);
+
+ALTER TABLE app_config ENABLE ROW LEVEL SECURITY;
+ALTER TABLE app_config FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS app_config_read ON app_config;
+CREATE POLICY app_config_read ON app_config FOR SELECT USING (
+  app_rls_bypass() OR app_current_user_id() IS NOT NULL OR app_public_read()
+);
+DROP POLICY IF EXISTS app_config_write ON app_config;
+CREATE POLICY app_config_write ON app_config FOR ALL USING (app_rls_bypass()) WITH CHECK (app_rls_bypass());
 
 -- Likes, shares, and comments must not use a general UPDATE on dating_posts.
 CREATE OR REPLACE FUNCTION app_increment_post_likes(p_post_id TEXT) RETURNS BOOLEAN AS $$

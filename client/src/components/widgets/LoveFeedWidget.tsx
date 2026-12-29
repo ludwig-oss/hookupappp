@@ -940,7 +940,7 @@ export default function LoveFeedWidget({ onShareToFriends }: { onShareToFriends?
               <button type="button" className="love-feed-modal-close" onClick={closeCreateModal} aria-label="Close">×</button>
             </div>
             <p className="love-feed-modal-note">
-              Strict dating, love life &amp; relationship content only. Off-topic or harmful language is blocked automatically (TikTok-style safety + niche gate).
+              Strict dating, love life &amp; relationship content only. Off-topic or harmful language is blocked automatically (community safety + niche gate).
             </p>
             <div className="love-feed-modal-form">
               <label>

@@ -1,4 +1,4 @@
-.wrapped-story {
+.recap-story {
   position: fixed;
   inset: 0;
   z-index: 14000;
@@ -7,7 +7,7 @@
   font-family: 'Orbitron', 'Segoe UI', system-ui, sans-serif;
 }
 
-.wrapped-story-progress {
+.recap-story-progress {
   position: absolute;
   top: 12px;
   left: 12px;
@@ -17,7 +17,7 @@
   gap: 6px;
 }
 
-.wrapped-story-track {
+.recap-story-track {
   flex: 1;
   height: 3px;
   border-radius: 99px;
@@ -25,14 +25,14 @@
   overflow: hidden;
 }
 
-.wrapped-story-fill {
+.recap-story-fill {
   display: block;
   height: 100%;
   background: #fff;
   transition: width 0.05s linear;
 }
 
-.wrapped-story-close {
+.recap-story-close {
   position: absolute;
   top: 24px;
   right: 16px;
@@ -48,7 +48,7 @@
   cursor: pointer;
 }
 
-.wrapped-story-stage {
+.recap-story-stage {
   position: absolute;
   inset: 0;
   display: flex;
@@ -58,7 +58,7 @@
   transition: background 0.45s ease;
 }
 
-.wrapped-story-hit {
+.recap-story-hit {
   position: absolute;
   top: 0;
   bottom: 0;
@@ -69,18 +69,18 @@
   z-index: 2;
 }
 
-.wrapped-story-hit.left { left: 0; }
-.wrapped-story-hit.right { right: 0; }
+.recap-story-hit.left { left: 0; }
+.recap-story-hit.right { right: 0; }
 
-.wrapped-story-slide {
+.recap-story-slide {
   position: relative;
   z-index: 1;
   max-width: 520px;
   text-align: center;
-  animation: wrapped-reveal 0.55s ease;
+  animation: recap-reveal 0.55s ease;
 }
 
-.wrapped-story-kicker {
+.recap-story-kicker {
   margin: 0 0 18px;
   letter-spacing: 0.18em;
   text-transform: uppercase;
@@ -88,39 +88,39 @@
   color: #ffd0de;
 }
 
-.wrapped-story-title {
+.recap-story-title {
   margin: 0;
   font-size: clamp(42px, 10vw, 84px);
   line-height: 1.05;
   font-weight: 900;
   text-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
-  animation: wrapped-pop 0.6s cubic-bezier(0.2, 0.9, 0.2, 1);
+  animation: recap-pop 0.6s cubic-bezier(0.2, 0.9, 0.2, 1);
 }
 
-.wrapped-story-metric,
-.wrapped-story-body,
-.wrapped-story-detail {
+.recap-story-metric,
+.recap-story-body,
+.recap-story-detail {
   margin: 16px 0 0;
   font-family: 'Segoe UI', system-ui, sans-serif;
 }
 
-.wrapped-story-metric {
+.recap-story-metric {
   font-size: 20px;
   color: #ffe0ea;
 }
 
-.wrapped-story-body {
+.recap-story-body {
   font-size: 18px;
   line-height: 1.45;
   color: #fff;
 }
 
-.wrapped-story-detail {
+.recap-story-detail {
   font-size: 15px;
   color: #ffd0de;
 }
 
-.wrapped-story-share {
+.recap-story-share {
   position: relative;
   z-index: 3;
   margin-top: 28px;
@@ -133,13 +133,13 @@
   cursor: pointer;
 }
 
-.wrapped-story-share-state {
+.recap-story-share-state {
   margin-top: 10px;
   font-family: 'Segoe UI', system-ui, sans-serif;
   color: #ffe0ea;
 }
 
-.wrapped-banner {
+.recap-banner {
   position: relative;
   z-index: 12;
   display: flex;
@@ -156,11 +156,11 @@
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
 }
 
-.wrapped-banner-copy {
+.recap-banner-copy {
   min-width: 0;
 }
 
-.wrapped-banner-kicker {
+.recap-banner-kicker {
   margin: 0;
   font-size: 11px;
   letter-spacing: 0.16em;
@@ -168,19 +168,19 @@
   color: #ffd0de;
 }
 
-.wrapped-banner-title {
+.recap-banner-title {
   margin: 4px 0 0;
   font-size: 16px;
 }
 
-.wrapped-banner-actions {
+.recap-banner-actions {
   display: flex;
   gap: 8px;
   flex-shrink: 0;
 }
 
-.wrapped-banner-open,
-.wrapped-banner-dismiss {
+.recap-banner-open,
+.recap-banner-dismiss {
   border: 0;
   border-radius: 999px;
   padding: 8px 12px;
@@ -188,28 +188,28 @@
   font-weight: 700;
 }
 
-.wrapped-banner-open {
+.recap-banner-open {
   background: #fff;
   color: #7a1848;
 }
 
-.wrapped-banner-dismiss {
+.recap-banner-dismiss {
   background: transparent;
   color: #ffd0de;
 }
 
-@keyframes wrapped-reveal {
+@keyframes recap-reveal {
   from { opacity: 0; transform: translateY(18px) scale(0.98); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-@keyframes wrapped-pop {
+@keyframes recap-pop {
   from { opacity: 0; transform: scale(0.86); }
   to { opacity: 1; transform: scale(1); }
 }
 
 @media (max-width: 520px) {
-  .wrapped-banner {
+  .recap-banner {
     flex-direction: column;
     align-items: stretch;
   }

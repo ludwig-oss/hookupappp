@@ -54,7 +54,7 @@ export const createDateRecordingHandler = async (req: Request, res: Response) =>
     const session = await createDateRecordingSession(planId, userId);
     res.json({
       session: sanitizeSession(session),
-      message: `Confirm ${CONSENT_STEP_COUNT} times before recording starts. You cannot delete this — only your emergency contact can access it in an emergency (with PIN). Auto-deletes in 7 days like Twitch VODs.`,
+      message: `Confirm ${CONSENT_STEP_COUNT} times before recording starts. You cannot delete this — only your emergency contact can access it in an emergency (with PIN). Auto-deletes in 7 days.`,
     });
   } catch (error: any) {
     res.status(400).json({ error: error.message || 'Could not create recording' });

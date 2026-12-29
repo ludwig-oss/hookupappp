@@ -61,7 +61,7 @@ export default function BreakupReasonModal({ title, onCancel, onSubmit, loading 
           <button type="button" className="chat-back-btn" onClick={onCancel} disabled={busy}>
             Cancel
           </button>
-          <button type="button" className="chat-compare-fifa-btn" onClick={() => void submit()} disabled={busy}>
+          <button type="button" className="chat-compare-stat-btn" onClick={() => void submit()} disabled={busy}>
             {busy ? 'Saving…' : 'Continue'}
           </button>
         </div>

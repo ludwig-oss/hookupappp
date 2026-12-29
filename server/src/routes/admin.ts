@@ -13,6 +13,15 @@ import {
   rejectCoachApplicationAdmin,
 } from '../controllers/adminCoachController.js';
 import { listWithdrawalsAdmin, completeWithdrawalAdmin } from '../controllers/guideWalletController.js';
+import { putAdminConfig } from '../controllers/configController.js';
+import {
+  listFeedbackAdmin,
+  listSafetyQueue,
+  patchFeedbackAdmin,
+  patchReportStaff,
+  searchUsersForRoles,
+  setUserRole,
+} from '../controllers/staffController.js';
 
 const router = express.Router();
 
@@ -30,5 +39,13 @@ router.post('/coach-applications/reject', rejectCoachApplicationAdmin);
 
 router.get('/guide-withdrawals', listWithdrawalsAdmin);
 router.post('/guide-withdrawals/complete', completeWithdrawalAdmin);
+
+router.get('/users', searchUsersForRoles);
+router.post('/roles', setUserRole);
+router.get('/feedback', listFeedbackAdmin);
+router.patch('/feedback/:id', patchFeedbackAdmin);
+router.put('/config', putAdminConfig);
+router.get('/safety-queue', listSafetyQueue);
+router.patch('/reports/:id', patchReportStaff);
 
 export default router;

@@ -122,7 +122,7 @@ export async function evaluateCelebrityApplication(input: {
     '1. Impersonation threshold — spike in copycat accounts / name collisions → protect with a check.',
     '2. Search volume — many unique people searching this name → “notable”.',
     '3. Web credibility — news / Wikipedia / Knowledge-style sources (ignore paid PR fluff).',
-    '4. Cross-platform presence — active verified-style presence on IG, TikTok, YouTube, X, etc.',
+    '4. Cross-platform presence — active verified-style presence on public social profiles.',
   ];
 
   const name = (input.displayName || input.user.name || input.user.username || '').trim();

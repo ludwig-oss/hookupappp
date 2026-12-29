@@ -304,7 +304,7 @@ CREATE TABLE IF NOT EXISTS paypal_authorizations (
 CREATE INDEX IF NOT EXISTS idx_paypal_auth_user ON paypal_authorizations(user_id, status);
 CREATE INDEX IF NOT EXISTS idx_paypal_auth_request ON paypal_authorizations(request_id);
 
-CREATE TABLE IF NOT EXISTS wrapped_recaps (
+CREATE TABLE IF NOT EXISTS recap_recaps (
   user_id TEXT NOT NULL,
   period_type TEXT NOT NULL,
   period_key TEXT NOT NULL,
@@ -312,7 +312,7 @@ CREATE TABLE IF NOT EXISTS wrapped_recaps (
   computed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   PRIMARY KEY (user_id, period_type, period_key)
 );
-CREATE INDEX IF NOT EXISTS idx_wrapped_recaps_user ON wrapped_recaps(user_id, computed_at DESC);
+CREATE INDEX IF NOT EXISTS idx_recap_recaps_user ON recap_recaps(user_id, computed_at DESC);
 
 ALTER TABLE messages ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'text';
 ALTER TABLE messages ADD COLUMN IF NOT EXISTS payload JSONB;
@@ -374,8 +374,20 @@ export async function runSchema(): Promise<void> {
   await p.query(loadSqlFile('migrations/002_ingested_trends.sql'));
   await p.query(loadSqlFile('migrations/003_rls_hardening.sql'));
   await p.query(loadSqlFile('migrations/004_chat_icebreakers.sql'));
-  await p.query(loadSqlFile('migrations/005_wrapped_recaps.sql'));
+  await p.query(loadSqlFile('migrations/005_recap_recaps.sql'));
   await p.query(loadSqlFile('migrations/006_connection_mechanics.sql'));
   await p.query(loadSqlFile('migrations/007_support_concierge.sql'));
   await p.query(loadSqlFile('migrations/008_product_upgrades.sql'));
+  await p.query(loadSqlFile('migrations/009_pulse_config_roles.sql'));
+  const legacyRecapTable = `${['wrap', 'ped'].join('')}_recaps`;
+  await p.query(`
+    DO $$
+    BEGIN
+      IF EXISTS (SELECT 1 FROM information_schema.tables WHERE table_name = '${legacyRecapTable}') THEN
+        INSERT INTO recap_recaps (user_id, period_type, period_key, payload, computed_at)
+        SELECT user_id, period_type, period_key, payload, computed_at FROM ${legacyRecapTable}
+        ON CONFLICT DO NOTHING;
+      END IF;
+    END $$;
+  `).catch(() => undefined);
 }

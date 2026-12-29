@@ -1,4 +1,4 @@
-/** Closet catalog for GTA / NBA 2K-style dressing room. */
+/** Closet catalog for the in-app dressing room. */
 
 export type ClosetCategory = 'hats' | 'glasses' | 'masks' | 'tops' | 'bottoms' | 'shoes' | 'outer';
 export type ClosetGender = 'masc' | 'fem' | 'any';

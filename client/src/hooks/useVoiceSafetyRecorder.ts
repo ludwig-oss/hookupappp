@@ -7,7 +7,7 @@ type Options = {
   enabled: boolean;
 };
 
-/** Background voice chunks — like a Twitch live VOD buffer. */
+/** Background voice chunks — rolling safety-clip buffer. */
 export function useVoiceSafetyRecorder({ session, onSessionUpdate, enabled }: Options) {
   const [recording, setRecording] = useState(false);
   const [muted, setMuted] = useState(false);

@@ -86,7 +86,7 @@ export interface MeetupPlan {
   dangerTriggeredVia?: 'button' | 'safe_word' | null;
   missingReportedAt?: string | null;
   emergencyContactNotifiedAt?: string | null;
-  /** Live date voice recording (Twitch-style VOD) */
+  /** Live date voice recording (rolling safety clip) */
   voiceRecordingSessionId?: string | null;
   voiceRecordingEnabled?: boolean;
   emergencyRecordingPinHash?: string | null;

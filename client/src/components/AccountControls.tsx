@@ -4,12 +4,12 @@ import { accountAPI } from '../api/account';
 import { profileAPI } from '../api/profile';
 import { formatAxiosError } from '../lib/apiError';
 
-const PAUSE_COPY = 'Pausing hides your profile from discovery immediately. Existing matches, chats, and Monthly Wrapped stay intact until you turn this back on.';
+const PAUSE_COPY = 'Pausing hides your profile from discovery immediately. Existing matches, chats, and Monthly Recap stay intact until you turn this back on.';
 const ERASE_ITEMS = [
   'Photos, stories, and highlights',
   'Voice prompts and profile details',
   'Matches, messages, and Date Invites',
-  'Monthly Wrapped stats and support history',
+  'Monthly Recap stats and support history',
 ];
 const EXIT_REASONS = [
   { id: 'met_someone', label: 'Met someone on the app!' },
@@ -86,7 +86,7 @@ export default function AccountControls() {
       <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 16, cursor: 'pointer' }}>
         <span>
           <strong>Pause My Profile</strong>
-          <span style={{ display: 'block', color: '#6b7280', fontSize: 13 }}>Hide from discovery. Matches, chats, and Wrapped stay until you come back.</span>
+          <span style={{ display: 'block', color: '#6b7280', fontSize: 13 }}>Hide from discovery. Matches, chats, and Recap stay until you come back.</span>
         </span>
         <input
           type="checkbox"

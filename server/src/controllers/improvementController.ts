@@ -119,7 +119,7 @@ export const applyAsGuide = async (req: Request, res: Response) => {
       };
       if (proofType === 'instagram') {
         const handle = sanitizeForStorage(val?.instagramHandle, LIMITS.SHORT_LABEL);
-        if (!handle) return res.status(400).json({ error: `Instagram handle required for ${catKey}` });
+        if (!handle) return res.status(400).json({ error: `Social handle required for ${catKey}` });
         entry.instagramHandle = handle.replace(/^@/, '');
       } else if (proofType === 'video') {
         const videoUrl = sanitizeHttpUrl(val?.videoUrl) || sanitizeForStorage(val?.videoUrl, LIMITS.HTTP_URL);

@@ -127,7 +127,7 @@ export interface User {
   pinAuth?: boolean;
   /** Public figure / celebrity verification */
   publicFigureLevel?: 'world' | 'community' | 'country' | null;
-  publicFigureProof?: string | null; // Instagram, Facebook, TikTok links (social proof)
+  publicFigureProof?: string | null; // Public social profile links (social proof)
   publicFigureIdImage?: string | null; // ID photo with sensitive info (address etc.) hidden
   publicFigureUniqueImage?: string | null; // Optional: unique verification pic (e.g. holding spoon, dog)
   publicFigureVerified?: boolean;
@@ -218,8 +218,13 @@ export interface User {
   aiGuideId?: string | null;
   /** Date Arena intents picked at signup (serious_relationship, casual_dating, …). */
   dateLookingFor?: string[] | null;
-  /** Tinder-style pause. Profile stays saved and is hidden from discovery until this is cleared. */
+  /** Pause hides the profile from discovery until this is cleared. Matches, chats, and recaps stay. */
   isPaused?: boolean;
+  /** Community role. USER is the default. GUIDE is a trusted helper. ADMIN is founder control. */
+  role?: 'USER' | 'GUIDE' | 'ADMIN';
+  sessionCount?: number;
+  lastSessionAt?: string | null;
+  lastFeaturePulseAt?: string | null;
   /** Selfie / pose verification badge. Mirrors photoVerifiedAt when the live check succeeds. */
   isVerified?: boolean;
   relationshipIntent?: 'long_term' | 'long_term_open_short' | 'casual' | 'figuring_out' | null;
@@ -355,6 +360,10 @@ async function readUsers(): Promise<User[]> {
       dealbreakers: Array.isArray((user as any).dealbreakers) ? (user as any).dealbreakers : [],
       freeTonightUntil: (user as any).freeTonightUntil ?? null,
       freeTonightActivity: (user as any).freeTonightActivity ?? null,
+      role: (user as any).role === 'GUIDE' || (user as any).role === 'ADMIN' ? (user as any).role : 'USER',
+      sessionCount: typeof (user as any).sessionCount === 'number' ? (user as any).sessionCount : 0,
+      lastSessionAt: (user as any).lastSessionAt ?? null,
+      lastFeaturePulseAt: (user as any).lastFeaturePulseAt ?? null,
     }));
     const { mergeUsersWithSimulator } = await import('../simulator/runtime.js');
     lastGoodUsers = mapped as User[];

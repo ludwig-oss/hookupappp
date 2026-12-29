@@ -836,7 +836,7 @@ export default function ConfessionBoothWidget() {
               <div style={{ display: 'flex', gap: 8, marginBottom: 10, flexWrap: 'wrap' }}>
                 {!aiCallOn ? (
                   <button type="button" className="select-user-btn" onClick={startAiCallListen}>
-                    Call {activeAiGuide?.name?.split(' ')[0] || 'AI'} (like Character.AI)
+                    Call {activeAiGuide?.name?.split(' ')[0] || 'AI'}
                   </button>
                 ) : (
                   <>

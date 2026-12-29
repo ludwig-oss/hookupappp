@@ -8,8 +8,8 @@ import { checkConfessionContent, SEEKER_SAFETY_AGREEMENT, GUIDE_NDA_AGREEMENT, A
 import { getGuide } from '../data/aiGuideCatalog.js';
 import {
   UNIFIED_INTEL_CORE,
-  CHARACTER_AI_ENGINE_RULES,
-  CHARACTER_AI_SAMPLING,
+  GUIDE_VOICE_ENGINE_RULES,
+  GUIDE_VOICE_SAMPLING,
   domainLaneForDesk,
 } from '../services/llmChat.js';
 
@@ -739,15 +739,15 @@ async function craftAiConfessionReply(session: ConfessionSession, seekerText: st
         },
         body: JSON.stringify({
           model: process.env.OPENAI_CONFESSION_MODEL || 'gpt-4o-mini',
-          temperature: CHARACTER_AI_SAMPLING.temperature,
-          presence_penalty: CHARACTER_AI_SAMPLING.presence_penalty,
-          frequency_penalty: CHARACTER_AI_SAMPLING.frequency_penalty,
+          temperature: GUIDE_VOICE_SAMPLING.temperature,
+          presence_penalty: GUIDE_VOICE_SAMPLING.presence_penalty,
+          frequency_penalty: GUIDE_VOICE_SAMPLING.frequency_penalty,
           messages: [
             {
               role: 'system',
               content: `${UNIFIED_INTEL_CORE}
 
-${CHARACTER_AI_ENGINE_RULES}
+${GUIDE_VOICE_ENGINE_RULES}
 
 You speak as ${ai?.name || first} in an anonymous dating-app confession booth — a living character, not an assistant.
 Home-base flavor: ${fullService ? 'dating, texting, outfits, shoes, hair, face, intimacy, couples, and money' : domainLaneForDesk(ai?.desk, specialty)}.

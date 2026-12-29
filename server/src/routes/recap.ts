@@ -1,6 +1,6 @@
 import express from 'express';
 import { authenticateToken } from '../middleware/auth.js';
-import { getRecap, getStatus } from '../controllers/wrappedController.js';
+import { getRecap, getStatus } from '../controllers/recapController.js';
 
 const router = express.Router();
 

@@ -22,7 +22,7 @@ Photos storage: Cloudinary / Supabase Storage (profile images, highlights)
 
 - **Browser** runs the React + Vite app (build output: `client/dist`).
 - **Vercel** serves that static frontend on a fast global CDN; all API calls go to your backend.
-- **Render** hosts the Node + Express REST API (cloud-hosted, like early Tinder-style backend).
+- **Render** hosts the Node + Express REST API for this dating app.
 - **Database** = User table + matches (interests) + messages in **Supabase or PostgreSQL**. Set `DATABASE_URL` on Render.
 - **Photos storage** = profile pictures and media in **Cloudinary** (or Supabase Storage), not in the DB. Set `CLOUDINARY_*` env vars so uploads go to CDN; otherwise base64 fallback for dev.
 

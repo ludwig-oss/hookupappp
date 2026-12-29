@@ -12,6 +12,17 @@ import {
   type CheckinResponse,
 } from '../models/productExtras.js';
 import { createMessage } from '../models/chat.js';
+import { flagEnabledForRole, getAppConfig } from '../models/appConfig.js';
+import { resolveRole } from '../models/roles.js';
+
+async function requireFlag(userId: string, flagName: string, res: Response): Promise<boolean> {
+  const [config, role] = await Promise.all([getAppConfig(), resolveRole(userId)]);
+  if (!flagEnabledForRole(config.featureFlags[flagName], role)) {
+    res.status(404).json({ error: 'This feature is not available right now.' });
+    return false;
+  }
+  return true;
+}
 
 function userIdOf(req: Request): string {
   return String((req as AuthRequest).userId || '');
@@ -40,6 +51,7 @@ export async function getVibeQueue(req: Request, res: Response) {
   try {
     const userId = userIdOf(req);
     if (!userId) return res.status(401).json({ error: 'Unauthorized' });
+    if (!(await requireFlag(userId, 'enableVibeRadio', res))) return;
     const q = String(req.query.q || '');
     const seedUserId = typeof req.query.seedUserId === 'string' ? req.query.seedUserId : null;
     const result = await rankVibeQueue(userId, q, seedUserId);
@@ -53,6 +65,7 @@ export async function postMoreLikeThis(req: Request, res: Response) {
   try {
     const userId = userIdOf(req);
     if (!userId) return res.status(401).json({ error: 'Unauthorized' });
+    if (!(await requireFlag(userId, 'enableVibeRadio', res))) return;
     const seedUserId = String(req.body?.userId || '');
     const tag = String(req.body?.tag || '').trim();
     if (!seedUserId && !tag) return res.status(400).json({ error: 'Pick a profile or tag' });
@@ -67,6 +80,7 @@ export async function postDjSet(req: Request, res: Response) {
   try {
     const userId = userIdOf(req);
     if (!userId) return res.status(401).json({ error: 'Unauthorized' });
+    if (!(await requireFlag(userId, 'enableMatchmakerDJ', res))) return;
     const set = await curateDjSet(userId, typeof req.body?.pivot === 'string' ? req.body.pivot : null);
     if (!set) return res.status(404).json({ error: 'Account not found' });
     res.json(set);
@@ -79,6 +93,7 @@ export async function postFreeTonight(req: Request, res: Response) {
   try {
     const userId = userIdOf(req);
     if (!userId) return res.status(401).json({ error: 'Unauthorized' });
+    if (!(await requireFlag(userId, 'enableLiveMeetupWindow', res))) return;
     const on = req.body?.on === true;
     const activity = ['Coffee', 'Walk', 'Quick Drink'].includes(String(req.body?.activity || ''))
       ? (req.body.activity as 'Coffee' | 'Walk' | 'Quick Drink')

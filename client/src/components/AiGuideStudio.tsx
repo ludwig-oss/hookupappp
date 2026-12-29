@@ -54,7 +54,7 @@ export default function AiGuideStudio({
   onClose?: () => void;
   initialQuery?: string;
   openTermAct?: boolean;
-  /** Jump straight into chat with this guide (Character.AI-style). */
+  /** Jump straight into chat with this guide. */
   initialGuideId?: string;
   startInChat?: boolean;
   /** Open the crew portrait after the user already picked an AI helper. */
@@ -229,7 +229,7 @@ export default function AiGuideStudio({
           setSelected((prev) => prev || guides[0] || null);
         });
       } else {
-        // Dating / money / anything else → straight into Character.AI-style chat
+        // Dating / money / anything else → straight into guide chat
         openTalk(r.guess?.id === 'cash-flow-execution');
       }
     } catch {

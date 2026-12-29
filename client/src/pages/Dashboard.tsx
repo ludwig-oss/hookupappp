@@ -44,9 +44,12 @@ import '../components/DisinterestAnalyzer.css';
 import CoachVoteSwipePopup from '../components/CoachVoteSwipePopup';
 import DateSafetyMonitor from '../components/DateSafetyMonitor';
 import SchoolDailyNotification from '../components/SchoolDailyNotification';
-import WrappedBanner from '../components/wrapped/WrappedBanner';
+import RecapBanner from '../components/recap/RecapBanner';
 import ChatCapacityBanner from '../components/ChatCapacityBanner';
 import DateCheckinBanner from '../components/DateCheckinBanner';
+import FeaturePulseCard from '../components/FeaturePulseCard';
+import AppUpdateBanners from '../components/AppUpdateBanners';
+import { pulseAPI } from '../api/pulse';
 import PersonalSafetyShield from '../components/PersonalSafetyShield';
 import MensDatingTipPopup from '../components/MensDatingTipPopup';
 import WomensDatingTipPopup from '../components/WomensDatingTipPopup';
@@ -213,7 +216,7 @@ const Dashboard = () => {
       setOpenWidget('activity');
       return;
     }
-    if (actionId === 'wrapped') {
+    if (actionId === 'recap') {
       setReturnToWidget('help');
       setOpenWidget(null);
       return;
@@ -243,6 +246,14 @@ const Dashboard = () => {
   useEffect(() => {
     askNotifyPermission();
   }, []);
+
+  useEffect(() => {
+    if (!user?.id) return;
+    const key = `hookup-session-${user.id}`;
+    if (sessionStorage.getItem(key) === '1') return;
+    sessionStorage.setItem(key, '1');
+    void pulseAPI.pingSession().catch(() => undefined);
+  }, [user?.id]);
 
   useEffect(() => {
     if (user?.id) {
@@ -605,7 +616,9 @@ const Dashboard = () => {
 
   return (
     <div className="dashboard-container app-shell">
-      <WrappedBanner />
+      <RecapBanner />
+      <AppUpdateBanners />
+      <FeaturePulseCard />
       <ChatCapacityBanner />
       <SchoolDailyNotification
         onOpenGuides={(categoryId) => {

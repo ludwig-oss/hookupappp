@@ -24,6 +24,8 @@ import Settings from './pages/Settings';
 import Home from './pages/Home';
 import AdminSafetyReview from './pages/AdminSafetyReview';
 import AdminCoachReview from './pages/AdminCoachReview';
+import AdminDashboard from './pages/AdminDashboard';
+import GuidePortal from './pages/GuidePortal';
 import Checkout from './pages/Checkout';
 import VouchFriend from './pages/VouchFriend';
 import { AuthContext } from './context/AuthContext';
@@ -313,8 +315,10 @@ function App() {
           <Route path="/profile-setup" element={<RequireAuth><ProfileSetup /></RequireAuth>} />
           <Route path="/home" element={<RequireAuth><Dashboard /></RequireAuth>} />
           <Route path="/checkout" element={<RequireAuth><Checkout /></RequireAuth>} />
+          <Route path="/admin" element={<RequireAuth><AdminDashboard /></RequireAuth>} />
           <Route path="/admin/safety" element={<RequireAuth><AdminSafetyReview /></RequireAuth>} />
           <Route path="/admin/coaches" element={<RequireAuth><AdminCoachReview /></RequireAuth>} />
+          <Route path="/guide" element={<RequireAuth><GuidePortal /></RequireAuth>} />
           <Route path="/hair" element={<HairDemo />} />
           <Route path="/fashion" element={<FashionDemo />} />
           <Route path="/" element={<Landing />} />

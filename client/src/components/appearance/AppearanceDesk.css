@@ -408,7 +408,7 @@
   color: #f59e0b;
 }
 
-/* GTA-style barbershop */
+/* Barbershop appearance desk */
 .appear-barber {
   display: grid;
   grid-template-columns: minmax(200px, 0.9fr) minmax(0, 1.4fr);

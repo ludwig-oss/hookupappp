@@ -43,7 +43,7 @@ export interface AiGuideCharacter {
   /** Every specialist desk. The public roster is one woman and one man. */
   servesAll?: boolean;
   desks?: AiGuideDesk[];
-  /** Character.AI-style cognitive / dialogue engine for this guide. */
+  /** Per-guide cognitive / dialogue engine. */
   charStyle?: {
     actionCue: string;
     catchphrases: string[];
@@ -64,7 +64,7 @@ export interface AiLesson {
   demo: string;
   /** Per-guide voice — each helper has their own take, not a shared script. */
   guideTakes?: Record<string, { cause: string; solution: string; prevention: string; unknown: string }>;
-  /** Character.AI-style full reply when resolved for a specific guide. */
+  /** Full in-character reply when resolved for a specific guide. */
   reply?: string;
 }
 
@@ -917,7 +917,7 @@ function norm(s: string) {
   return s.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
-/** Character.AI-style human cognition: thoughts in asterisks, then spoken dialogue. */
+/** In-character cognition: thoughts in asterisks, then spoken dialogue. */
 export function buildCharacterReply(guide: AiGuideCharacter, lesson: AiLesson): string {
   const style = guide.charStyle;
   const cue =
@@ -983,7 +983,7 @@ function lastGuideText(history?: Array<{ from: 'me' | 'guide'; text: string }>):
 function rareCatchphrase(guide: AiGuideCharacter, salt: string, lastGuide: string): string {
   const list = guide.charStyle?.catchphrases || [];
   if (!list.length) return '';
-  // Very rare — Character.AI vibe, not a slogan machine
+  // Very rare — living voice, not a slogan machine
   let h = 0;
   for (let i = 0; i < salt.length; i++) h = (h + salt.charCodeAt(i) * (i + 1)) % 97;
   if (h % 10 !== 0) return '';
@@ -1218,7 +1218,7 @@ export function getLesson(id: string) {
   return AI_LESSONS.find((l) => l.id === id) || null;
 }
 
-/** Each guide speaks in their own mind — Character.AI style, never a shared corporate script. */
+/** Each guide speaks in their own mind, never a shared corporate script. */
 export function resolveLessonForGuide(lesson: AiLesson, guideId: string): AiLesson {
   const take = lesson.guideTakes?.[guideId];
   const clean: AiLesson = take

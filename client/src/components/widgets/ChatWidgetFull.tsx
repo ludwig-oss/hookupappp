@@ -656,7 +656,7 @@ const ChatWidgetFull = () => {
 
   return (
     <div className="widget-full-content" style={{ display: 'flex', height: '100%', gap: '20px' }}>
-      {/* Left Panel: User List (FIFA Squad Style) */}
+      {/* Left Panel: User List */}
       <div style={{ 
         width: '300px', 
         background: 'rgba(0, 0, 0, 0.3)', 
@@ -769,7 +769,7 @@ const ChatWidgetFull = () => {
         )}
       </div>
 
-      {/* Right Panel: Comparison View (FIFA Style) */}
+      {/* Right Panel: Comparison View */}
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
         {!selectedUser1 ? (
           <div style={{ 

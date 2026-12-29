@@ -5,7 +5,7 @@ import { writeJsonFile } from '../utils/writeJsonFile.js';
 import type { ConciergeAction } from '../data/appKnowledgeBase.js';
 
 export type ReviewSentiment = 'loving' | 'okay' | 'needs_work';
-export type MilestoneType = 'chat' | 'date_invite' | 'wrapped';
+export type MilestoneType = 'chat' | 'date_invite' | 'recap';
 
 export interface ReviewGateState {
   userId: string;
@@ -181,6 +181,22 @@ export async function createSupportTicket(input: Omit<SupportTicket, 'id' | 'cre
   rows.push(ticket);
   await writeJsonFile(TICKET_PATH, rows);
   return ticket;
+}
+
+export async function listSupportTickets(): Promise<SupportTicket[]> {
+  if (usePostgres()) {
+    const res = await query('SELECT * FROM support_tickets ORDER BY created_at DESC LIMIT 200');
+    return res.rows.map((row) => ({
+      id: String(row.id),
+      userId: String(row.user_id),
+      category: row.category,
+      priority: row.priority,
+      summary: String(row.summary),
+      status: row.status,
+      createdAt: new Date(row.created_at).toISOString(),
+    }));
+  }
+  return (await readJson<SupportTicket>(TICKET_PATH)).slice().reverse();
 }
 
 export async function createAppFeedback(input: Omit<AppFeedback, 'id' | 'createdAt'>): Promise<AppFeedback> {

@@ -99,7 +99,7 @@ Mobile apps often use a **persistent connection** for chat. On web you need an e
 
 ## Step 7: payment integration (later stage)
 
-Apps like Tinder monetize with **Tinder Plus**, **Boost**, **Gold** (Match Group). A web version needs **Stripe integration**, **subscription handling**, and **upgrade flows**.
+Dating apps often monetize with paid tiers, boosts, and premium badges. A web version needs **Stripe integration**, **subscription handling**, and **upgrade flows**.
 
 | Requirement | What to do | In this app |
 |-------------|------------|-------------|
@@ -107,7 +107,7 @@ Apps like Tinder monetize with **Tinder Plus**, **Boost**, **Gold** (Match Group
 | **Subscription handling** | Create subscription, track status (active/cancelled/expired), renewal, and webhooks for payment success/failure. | ✅ **Premium:** `GET /api/premium/plans`, `GET /api/premium/status`, `POST /api/premium/subscribe` (planId + paymentMethodId), `POST /api/premium/cancel`, `GET /api/premium/history`. Subscription state and payment history in backend (see `ARCHITECTURE.md`). |
 | **Upgrade flows** | In-app surfaces to see plans, upgrade, manage subscription, cancel. | ✅ **Client:** Premium plans and status (e.g. `SettingsWidgetFull`, premium API); subscribe and cancel flows. Add or refine: dedicated upgrade/paywall screens, Boost/Gold-style one-off purchases if you add those products. |
 
-**Summary:** Stripe (premium) and PayPal (expert sessions) are integrated; subscription handling and basic upgrade/cancel flows exist. For a “Tinder-style” web product, extend with **Boost**- or **Gold**-style one-off purchases and clear paywall/upgrade UI as needed.
+**Summary:** Stripe (premium) and PayPal (expert sessions) are integrated; subscription handling and basic upgrade/cancel flows exist. Extend with **Boost**- or **Gold**-style one-off purchases and clear paywall/upgrade UI as needed.
 
 ---
 

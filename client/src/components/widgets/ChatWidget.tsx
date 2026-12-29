@@ -247,7 +247,7 @@ const ChatWidget = ({
   const [searching, setSearching] = useState(false);
   const searchTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Compare (select exactly 2 users – FIFA-style)
+  // Compare (select exactly 2 users)
   const [selectedForCompare, setSelectedForCompare] = useState<Set<string>>(new Set());
   const [compareData, setCompareData] = useState<Array<{ user: User; attrs: ReviewAttributes }> | null>(null);
   const [compareLoading, setCompareLoading] = useState(false);
@@ -1803,7 +1803,7 @@ const ChatWidget = ({
             <p>It sounds like you and <strong>{selectedName}</strong> might be in a relationship. When you both confirm, you&apos;ll get a dedicated Relationship space and the app will help you with tips and check-ins.</p>
             <div className="chat-focus-confirm-actions">
               <button type="button" className="chat-back-btn" onClick={() => setShowDatingPrompt(false)}>Not really</button>
-              <button type="button" className="chat-compare-fifa-btn" onClick={() => handleConfirmDating(true)} disabled={relationshipLoading}>
+              <button type="button" className="chat-compare-stat-btn" onClick={() => handleConfirmDating(true)} disabled={relationshipLoading}>
                 {relationshipLoading ? 'Confirming…' : 'Yes, we&apos;re dating'}
               </button>
             </div>
@@ -1818,7 +1818,7 @@ const ChatWidget = ({
             <p><strong>{selectedName}</strong> confirmed you&apos;re in a relationship. Do you agree? When you both confirm, you&apos;ll get Relationship space and daily tips.</p>
             <div className="chat-focus-confirm-actions">
               <button type="button" className="chat-back-btn" onClick={() => setRelationship(null)}>No</button>
-              <button type="button" className="chat-compare-fifa-btn" onClick={() => handleConfirmDating(true)} disabled={relationshipLoading}>
+              <button type="button" className="chat-compare-stat-btn" onClick={() => handleConfirmDating(true)} disabled={relationshipLoading}>
                 {relationshipLoading ? 'Confirming…' : 'Yes, we&apos;re dating'}
               </button>
             </div>
@@ -1842,7 +1842,7 @@ const ChatWidget = ({
             <p>It sounds like you and <strong>{selectedName}</strong> may have ended the relationship. When you both confirm, the Relationship space will end and other chats will no longer be blurred.</p>
             <div className="chat-focus-confirm-actions">
               <button type="button" className="chat-back-btn" onClick={() => setShowEndPrompt(false)}>No, still together</button>
-              <button type="button" className="chat-compare-fifa-btn" onClick={() => handleConfirmEnd(true)} disabled={relationshipLoading}>
+              <button type="button" className="chat-compare-stat-btn" onClick={() => handleConfirmEnd(true)} disabled={relationshipLoading}>
                 {relationshipLoading ? 'Confirming…' : 'Yes, we&apos;re no longer dating'}
               </button>
             </div>
@@ -1857,7 +1857,7 @@ const ChatWidget = ({
             <p>You&apos;ll chat only with <strong>{showFocusConfirm.name}</strong> for 5 days. Other chats will be blurred for you, and you&apos;ll be blurred for them until the period ends.</p>
             <div className="chat-focus-confirm-actions">
               <button type="button" className="chat-back-btn" onClick={() => setShowFocusConfirm(null)}>Cancel</button>
-              <button type="button" className="chat-compare-fifa-btn" onClick={confirmStartFocus} disabled={focusLoading}>
+              <button type="button" className="chat-compare-stat-btn" onClick={confirmStartFocus} disabled={focusLoading}>
                 {focusLoading ? 'Starting…' : 'Start 5-day chat'}
               </button>
             </div>
@@ -1879,7 +1879,7 @@ const ChatWidget = ({
               <p style={{ fontSize: 12, color: '#fbbf24', marginBottom: 12 }}>🛡️ {cheatWarning.selfControl}</p>
             )}
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <button type="button" className="chat-compare-fifa-btn" onClick={() => setCheatWarning(null)}>
+              <button type="button" className="chat-compare-stat-btn" onClick={() => setCheatWarning(null)}>
                 Stay faithful — go back
               </button>
               <button
@@ -1912,7 +1912,7 @@ const ChatWidget = ({
             </label>
             <div className="chat-focus-confirm-actions">
               <button type="button" className="chat-back-btn" onClick={() => { setNdaModal(null); setNdaSignature(''); onOpenedWithUserId?.(); }}>Cancel</button>
-              <button type="button" className="chat-compare-fifa-btn" onClick={handleNDASign} disabled={ndaSigning || !ndaSignature.trim()}>
+              <button type="button" className="chat-compare-stat-btn" onClick={handleNDASign} disabled={ndaSigning || !ndaSignature.trim()}>
                 {ndaSigning ? 'Signing…' : 'I agree — Sign'}
               </button>
             </div>
@@ -1927,12 +1927,12 @@ const ChatWidget = ({
             <p>Quick check-in: is everything going well with you two?</p>
             {checkInGoingWell === null ? (
               <div className="chat-focus-confirm-actions" style={{ flexWrap: 'wrap', gap: 8 }}>
-                <button type="button" className="chat-compare-fifa-btn" onClick={() => setCheckInGoingWell(true)}>Yes, all good</button>
+                <button type="button" className="chat-compare-stat-btn" onClick={() => setCheckInGoingWell(true)}>Yes, all good</button>
                 <button type="button" className="chat-back-btn" onClick={() => setCheckInGoingWell(false)}>Not really</button>
               </div>
             ) : checkInGoingWell ? (
               <div className="chat-focus-confirm-actions">
-                <button type="button" className="chat-compare-fifa-btn" onClick={handleCheckInSubmit}>Done</button>
+                <button type="button" className="chat-compare-stat-btn" onClick={handleCheckInSubmit}>Done</button>
               </div>
             ) : (
               <>
@@ -1947,7 +1947,7 @@ const ChatWidget = ({
                 />
                 <div className="chat-focus-confirm-actions">
                   <button type="button" className="chat-back-btn" onClick={() => { setShowCheckInModal(null); setCheckInGoingWell(null); setCheckInProblem(''); }}>Skip</button>
-                  <button type="button" className="chat-compare-fifa-btn" onClick={handleCheckInSubmit}>Submit &amp; get suggestions</button>
+                  <button type="button" className="chat-compare-stat-btn" onClick={handleCheckInSubmit}>Submit &amp; get suggestions</button>
                 </div>
               </>
             )}
@@ -2213,17 +2213,17 @@ const ChatWidget = ({
         };
         const [a, b] = compareData;
         return (
-        <div className="chat-compare-wrap chat-compare-fifa">
+        <div className="chat-compare-wrap chat-compare-stat">
           <button type="button" className="chat-back-btn" onClick={() => { setView(compareFromView); setCompareData(null); }}>← Back</button>
           <h2 className="chat-compare-title">CONNECTION COMPARISON</h2>
-          <div className="chat-compare-fifa-grid">
-            <div className="chat-compare-fifa-card">
-              <div className="chat-compare-fifa-avatar">
+          <div className="chat-compare-stat-grid">
+            <div className="chat-compare-stat-card">
+              <div className="chat-compare-stat-avatar">
                 {a.user.profilePicture ? <img src={a.user.profilePicture} alt="" /> : <span>{a.user.name[0]}</span>}
               </div>
-              <div className="chat-compare-fifa-name">{a.user.name}</div>
-              <div className="chat-compare-fifa-rating">{overall(a.attrs)}</div>
-              <div className="chat-compare-fifa-radar-wrap">
+              <div className="chat-compare-stat-name">{a.user.name}</div>
+              <div className="chat-compare-stat-rating">{overall(a.attrs)}</div>
+              <div className="chat-compare-stat-radar-wrap">
                 <svg viewBox="0 0 200 200" className="chat-compare-radar">
                   {RADAR_KEYS.map((key, i) => {
                     const angle = (i / RADAR_KEYS.length) * 2 * Math.PI - Math.PI / 2;
@@ -2259,33 +2259,33 @@ const ChatWidget = ({
                 </svg>
               </div>
             </div>
-            <div className="chat-compare-fifa-vs">VS</div>
-            <div className="chat-compare-fifa-card">
-              <div className="chat-compare-fifa-avatar">
+            <div className="chat-compare-stat-vs">VS</div>
+            <div className="chat-compare-stat-card">
+              <div className="chat-compare-stat-avatar">
                 {b.user.profilePicture ? <img src={b.user.profilePicture} alt="" /> : <span>{b.user.name[0]}</span>}
               </div>
-              <div className="chat-compare-fifa-name">{b.user.name}</div>
-              <div className="chat-compare-fifa-rating">{overall(b.attrs)}</div>
+              <div className="chat-compare-stat-name">{b.user.name}</div>
+              <div className="chat-compare-stat-rating">{overall(b.attrs)}</div>
             </div>
           </div>
-          <div className="chat-compare-fifa-table">
+          <div className="chat-compare-stat-table">
             {ALL_ATTR_KEYS.map((key) => (
-              <div key={key} className="chat-compare-fifa-row">
-                <div className="chat-compare-fifa-cell chat-compare-fifa-left">
-                  <span className="chat-compare-fifa-val">{getVal(a.attrs, key)}</span>
-                  <div className="chat-compare-fifa-bar"><div className="chat-compare-fifa-fill" style={{ width: `${(getVal(a.attrs, key) / 10) * 100}%` }} /></div>
+              <div key={key} className="chat-compare-stat-row">
+                <div className="chat-compare-stat-cell chat-compare-stat-left">
+                  <span className="chat-compare-stat-val">{getVal(a.attrs, key)}</span>
+                  <div className="chat-compare-stat-bar"><div className="chat-compare-stat-fill" style={{ width: `${(getVal(a.attrs, key) / 10) * 100}%` }} /></div>
                 </div>
-                <div className="chat-compare-fifa-label">{REVIEW_ATTRIBUTE_LABELS[key] || key}</div>
-                <div className="chat-compare-fifa-cell chat-compare-fifa-right">
-                  <div className="chat-compare-fifa-bar"><div className="chat-compare-fifa-fill chat-compare-fifa-fill-b" style={{ width: `${(getVal(b.attrs, key) / 10) * 100}%` }} /></div>
-                  <span className="chat-compare-fifa-val">{getVal(b.attrs, key)}</span>
+                <div className="chat-compare-stat-label">{REVIEW_ATTRIBUTE_LABELS[key] || key}</div>
+                <div className="chat-compare-stat-cell chat-compare-stat-right">
+                  <div className="chat-compare-stat-bar"><div className="chat-compare-stat-fill chat-compare-stat-fill-b" style={{ width: `${(getVal(b.attrs, key) / 10) * 100}%` }} /></div>
+                  <span className="chat-compare-stat-val">{getVal(b.attrs, key)}</span>
                 </div>
               </div>
             ))}
           </div>
-          <div className="chat-compare-fifa-actions">
-            <button type="button" className="chat-compare-fifa-btn" onClick={() => openThreadWithUser(a.user)}>Start 5-day chat with {a.user.name}</button>
-            <button type="button" className="chat-compare-fifa-btn" onClick={() => openThreadWithUser(b.user)}>Start 5-day chat with {b.user.name}</button>
+          <div className="chat-compare-stat-actions">
+            <button type="button" className="chat-compare-stat-btn" onClick={() => openThreadWithUser(a.user)}>Start 5-day chat with {a.user.name}</button>
+            <button type="button" className="chat-compare-stat-btn" onClick={() => openThreadWithUser(b.user)}>Start 5-day chat with {b.user.name}</button>
           </div>
         </div>
         );
@@ -2408,7 +2408,7 @@ const ChatWidget = ({
                   ) : (
                     <button
                       type="button"
-                      className="chat-compare-fifa-btn"
+                      className="chat-compare-stat-btn"
                       onClick={async () => {
                         await singleAgainAPI.setReady(roulettePostId);
                         setRouletteHold(false);

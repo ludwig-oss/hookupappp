@@ -281,6 +281,8 @@ export const getUserProfile = async (req: Request, res: Response) => {
       dealbreakers: Array.isArray((user as any).dealbreakers) ? (user as any).dealbreakers : [],
       freeTonightUntil: (user as any).freeTonightUntil ?? null,
       freeTonightActivity: (user as any).freeTonightActivity ?? null,
+      role: (user as any).role === 'GUIDE' || (user as any).role === 'ADMIN' ? (user as any).role : 'USER',
+      isAppGuide: (user as any).role === 'GUIDE' || (user as any).role === 'ADMIN',
       createdAt: ownPhotoLock?.createdAt,
       photoLock: ownPhotoLock ?? undefined,
       hasBackupPassword: viewingOwnProfile ? Boolean(backupPasswordHash) : undefined,

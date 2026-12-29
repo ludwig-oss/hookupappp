@@ -24,7 +24,7 @@ const TUTORIAL_STEPS: Array<{ title: string; description: string; target: Tutori
   {
     title: '⚡ DER GEGNER-RADAR',
     description:
-      'Gib ein, wonach du suchst, und wähle deinen Tinder-Style Radius. Unser Algorithmus matcht dich anhand deiner aktuellen Lebensphase!',
+      'Gib ein, wonach du suchst, und wähle deinen Suchradius. Unser Algorithmus matcht dich anhand deiner aktuellen Lebensphase!',
     target: 'filters',
   },
   {
@@ -368,7 +368,7 @@ export function DatingBattlePanel({
           <Text style={styles.label}>Future plans</Text>
           <TextInput
             value={futurePlans}
-            placeholder="Starting a YouTube channel"
+            placeholder="Starting a video channel"
             placeholderTextColor={shell.faint}
             style={styles.input}
             onChangeText={setFuturePlans}

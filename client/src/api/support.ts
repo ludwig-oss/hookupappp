@@ -3,7 +3,7 @@ import { API_BASE } from './config';
 import { getAuthToken } from '../lib/authStorage';
 
 export type ReviewSentiment = 'loving' | 'okay' | 'needs_work';
-export type MilestoneType = 'chat' | 'date_invite' | 'wrapped';
+export type MilestoneType = 'chat' | 'date_invite' | 'recap';
 
 export interface ConciergeAction {
   id: string;

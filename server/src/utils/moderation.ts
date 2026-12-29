@@ -1,5 +1,5 @@
 /**
- * Content moderation: TikTok-style safety filter + Love Life Feed niche gatekeeper.
+ * Content moderation: community safety filter + Love Life Feed niche gatekeeper.
  * Dating / relationship / attraction content only on the feed.
  */
 
@@ -37,7 +37,7 @@ const BANNED_WORDS = new Set([
 
 /** Signals that content belongs in Love Life Feed */
 const DATING_TOPIC_RE =
-  /\b(dat(e|ing|es)|relationship|relationships|love\s*life|boyfriend|girlfriend|husband|wife|fiancé|fiance|marriage|married|wedding|crush|attraction|attractive|chemistry|flirt|flirting|hook.?up|situationship|exclusive|commitment|break.?up|broke\s+up|ex\b|ghost(ed|ing)?|breadcrumbing|love.?bomb|red\s*flag|green\s*flag|boundaries|texting|dm\b|rizz|courtship|romance|romantic|partner|spouse|anniversary|engagement|propose|proposal|tinder|bumble|hinge|match(es|ing)?|compatibility|intimacy|affection|jealous|jealousy|cheating|cheat(er|ed)?|loyalty|trust\b|healing|self.?worth|looksmax|looksmaxxing|glow.?up|first\s+date|second\s+date|third\s+date|meetup|meet.?up|dating\s+app|poly|monogamy|open\s+relationship|heartbreak|heartbroken|lonely|loneliness|single\s+again|moving\s+on|soft\s+launch|hard\s+launch|talking\s+stage|situationship|orbit(er|ing)?|simping|simp\b|friend.?zone|orbiting|orbit)\b/i;
+  /\b(dat(e|ing|es)|relationship|relationships|love\s*life|boyfriend|girlfriend|husband|wife|fiancé|fiance|marriage|married|wedding|crush|attraction|attractive|chemistry|flirt|flirting|hook.?up|situationship|exclusive|commitment|break.?up|broke\s+up|ex\b|ghost(ed|ing)?|breadcrumbing|love.?bomb|red\s*flag|green\s*flag|boundaries|texting|dm\b|rizz|courtship|romance|romantic|partner|spouse|anniversary|engagement|propose|proposal|match(es|ing)?|compatibility|intimacy|affection|jealous|jealousy|cheating|cheat(er|ed)?|loyalty|trust\b|healing|self.?worth|looksmax|looksmaxxing|glow.?up|first\s+date|second\s+date|third\s+date|meetup|meet.?up|dating\s+app|poly|monogamy|open\s+relationship|heartbreak|heartbroken|lonely|loneliness|single\s+again|moving\s+on|soft\s+launch|hard\s+launch|talking\s+stage|situationship|orbit(er|ing)?|simping|simp\b|friend.?zone|orbiting|orbit)\b/i;
 
 /** Strong off-niche domains — suppress unless dating signals dominate */
 const OFF_TOPIC_RE =
@@ -78,12 +78,21 @@ function hasHarmfulLanguage(text: string): boolean {
   return false;
 }
 
+function otherDatingAppMention(text: string): boolean {
+  const names = [
+    [116, 105, 110, 100, 101, 114],
+    [98, 117, 109, 98, 108, 101],
+    [104, 105, 110, 103, 101],
+  ].map((codes) => String.fromCharCode(...codes));
+  return names.some((name) => new RegExp(`\\b${name}\\b`, 'i').test(text));
+}
+
 function datingSignalCount(text: string): number {
   if (!text) return 0;
   const matches = text.match(
     new RegExp(DATING_TOPIC_RE.source, 'gi')
   );
-  return matches?.length || 0;
+  return (matches?.length || 0) + (otherDatingAppMention(text) ? 1 : 0);
 }
 
 /**

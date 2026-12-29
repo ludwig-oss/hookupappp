@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import type { WrappedStats } from '../../api/wrapped';
+import type { RecapStats } from '../../api/recap';
 import { shareOrDownloadCard } from './shareCard';
-import './WrappedStory.css';
+import './RecapStory.css';
 
 type Slide = {
   id: string;
@@ -22,11 +22,11 @@ function formatDistance(meters: number | null): string {
   return `${(meters / 1000).toFixed(1)} km`;
 }
 
-function buildSlides(stats: WrappedStats): Slide[] {
+function buildSlides(stats: RecapStats): Slide[] {
   const slides: Slide[] = [
     {
       id: 'intro',
-      kicker: 'Hook Up Wrapped',
+      kicker: 'Hook Up Recap',
       title: stats.label,
       body: 'Your dating season, told in a few bright frames.',
       gradient: 'linear-gradient(160deg, #3b0a24 0%, #7a1848 48%, #1a0a28 100%)',
@@ -104,11 +104,11 @@ function buildSlides(stats: WrappedStats): Slide[] {
 }
 
 type Props = {
-  stats: WrappedStats;
+  stats: RecapStats;
   onClose: () => void;
 };
 
-export default function WrappedStory({ stats, onClose }: Props) {
+export default function RecapStory({ stats, onClose }: Props) {
   const slides = useMemo(() => buildSlides(stats), [stats]);
   const [index, setIndex] = useState(0);
   const [progress, setProgress] = useState(0);
@@ -163,44 +163,44 @@ export default function WrappedStory({ stats, onClose }: Props) {
   };
 
   return createPortal(
-    <div className="wrapped-story" role="dialog" aria-modal="true" aria-label={stats.label}>
-      <div className="wrapped-story-progress" aria-hidden>
+    <div className="recap-story" role="dialog" aria-modal="true" aria-label={stats.label}>
+      <div className="recap-story-progress" aria-hidden>
         {slides.map((s, i) => (
-          <span key={s.id} className="wrapped-story-track">
+          <span key={s.id} className="recap-story-track">
             <span
-              className="wrapped-story-fill"
+              className="recap-story-fill"
               style={{ width: i < index ? '100%' : i === index ? `${progress * 100}%` : '0%' }}
             />
           </span>
         ))}
       </div>
 
-      <button type="button" className="wrapped-story-close" onClick={onClose} aria-label="Close Wrapped">
+      <button type="button" className="recap-story-close" onClick={onClose} aria-label="Close Recap">
         ×
       </button>
 
       <div
-        className="wrapped-story-stage"
+        className="recap-story-stage"
         style={{ background: slide.gradient }}
         onPointerDown={() => setPaused(true)}
         onPointerUp={() => setPaused(false)}
         onPointerLeave={() => setPaused(false)}
       >
-        <button type="button" className="wrapped-story-hit left" aria-label="Previous slide" onClick={() => go(index - 1)} />
-        <button type="button" className="wrapped-story-hit right" aria-label="Next slide" onClick={() => go(index + 1)} />
+        <button type="button" className="recap-story-hit left" aria-label="Previous slide" onClick={() => go(index - 1)} />
+        <button type="button" className="recap-story-hit right" aria-label="Next slide" onClick={() => go(index + 1)} />
 
-        <div key={slide.id} className="wrapped-story-slide">
-          <p className="wrapped-story-kicker">{slide.kicker}</p>
-          <h2 className="wrapped-story-title">{slide.title}</h2>
-          {slide.metric && <p className="wrapped-story-metric">{slide.metric}</p>}
-          {slide.body && <p className="wrapped-story-body">{slide.body}</p>}
-          {slide.detail && <p className="wrapped-story-detail">{slide.detail}</p>}
+        <div key={slide.id} className="recap-story-slide">
+          <p className="recap-story-kicker">{slide.kicker}</p>
+          <h2 className="recap-story-title">{slide.title}</h2>
+          {slide.metric && <p className="recap-story-metric">{slide.metric}</p>}
+          {slide.body && <p className="recap-story-body">{slide.body}</p>}
+          {slide.detail && <p className="recap-story-detail">{slide.detail}</p>}
           {slide.id === 'summary' && (
-            <button type="button" className="wrapped-story-share" onClick={onShare}>
+            <button type="button" className="recap-story-share" onClick={onShare}>
               Share Card
             </button>
           )}
-          {shareState && slide.id === 'summary' && <p className="wrapped-story-share-state">{shareState}</p>}
+          {shareState && slide.id === 'summary' && <p className="recap-story-share-state">{shareState}</p>}
         </div>
       </div>
     </div>,

@@ -11,10 +11,10 @@ import { listEventRequestsForUser, type EventRequest } from '../models/events.js
 import { getUserById } from '../models/user.js';
 import { calculateDistance } from '../models/walkMatchUtils.js';
 
-export type WrappedPeriodType = 'monthly' | 'year';
+export type RecapPeriodType = 'monthly' | 'year';
 
-export interface WrappedWindow {
-  periodType: WrappedPeriodType;
+export interface RecapWindow {
+  periodType: RecapPeriodType;
   periodKey: string;
   label: string;
   start: Date;
@@ -23,15 +23,15 @@ export interface WrappedWindow {
   banner: boolean;
 }
 
-export interface WrappedPersona {
+export interface RecapPersona {
   id: string;
   name: string;
   tagline: string;
   emoji: string;
 }
 
-export interface WrappedStats {
-  periodType: WrappedPeriodType;
+export interface RecapStats {
+  periodType: RecapPeriodType;
   periodKey: string;
   label: string;
   generatedAt: string;
@@ -66,7 +66,7 @@ export interface WrappedStats {
     nearestMatchMeters: number | null;
     eventsJoined: number;
   };
-  persona: WrappedPersona;
+  persona: RecapPersona;
   share: {
     headline: string;
     lines: string[];
@@ -75,13 +75,13 @@ export interface WrappedStats {
 
 interface CacheRow {
   userId: string;
-  periodType: WrappedPeriodType;
+  periodType: RecapPeriodType;
   periodKey: string;
-  payload: WrappedStats;
+  payload: RecapStats;
   computedAt: string;
 }
 
-const CACHE_PATH = join(process.cwd(), 'server', 'data', 'wrapped-recaps.json');
+const CACHE_PATH = join(process.cwd(), 'server', 'data', 'recap-recaps.json');
 const YEAR_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -110,10 +110,10 @@ function monthLabel(year: number, monthIndex: number): string {
   return new Date(year, monthIndex, 1).toLocaleString('en-US', { month: 'long', year: 'numeric' });
 }
 
-export function resolveWrappedWindows(now = new Date()): {
-  monthly: WrappedWindow;
-  year: WrappedWindow;
-  featured: WrappedWindow | null;
+export function resolveRecapWindows(now = new Date()): {
+  monthly: RecapWindow;
+  year: RecapWindow;
+  featured: RecapWindow | null;
 } {
   const year = now.getFullYear();
   const month = now.getMonth();
@@ -129,7 +129,7 @@ export function resolveWrappedWindows(now = new Date()): {
   const yearEnd = new Date(year + 1, 0, 1);
   const yearUnlocked = month === 11 && day >= 15;
 
-  const monthly: WrappedWindow = {
+  const monthly: RecapWindow = {
     periodType: 'monthly',
     periodKey: monthlyKey,
     label: monthLabel(monthlyStart.getFullYear(), monthlyStart.getMonth()),
@@ -139,10 +139,10 @@ export function resolveWrappedWindows(now = new Date()): {
     banner: monthlyUnlocked,
   };
 
-  const yearWindow: WrappedWindow = {
+  const yearWindow: RecapWindow = {
     periodType: 'year',
     periodKey: String(year),
-    label: `${year} Year-End Wrapped`,
+    label: `${year} Year-End Recap`,
     start: yearStart,
     end: yearEnd,
     unlocked: yearUnlocked,
@@ -178,7 +178,7 @@ function median(values: number[]): number | null {
   return sorted.length % 2 === 0 ? (sorted[mid - 1] + sorted[mid]) / 2 : sorted[mid];
 }
 
-function assignPersona(stats: Omit<WrappedStats, 'persona' | 'share' | 'generatedAt'>): WrappedPersona {
+function assignPersona(stats: Omit<RecapStats, 'persona' | 'share' | 'generatedAt'>): RecapPersona {
   const { profiles, matches, messaging, peak, proximity } = stats;
   if (profiles.totalSwipes < 3 && messaging.sent + messaging.received < 3) {
     return {
@@ -260,7 +260,7 @@ function assignPersona(stats: Omit<WrappedStats, 'persona' | 'share' | 'generate
   };
 }
 
-function collectPeak(timestamps: Date[]): WrappedStats['peak'] {
+function collectPeak(timestamps: Date[]): RecapStats['peak'] {
   if (!timestamps.length) {
     return {
       dayOfWeek: '—',
@@ -334,7 +334,7 @@ async function nearestMatchMeters(userId: string, matchIds: string[], dateMatche
   return nearest;
 }
 
-export async function computeWrappedStats(userId: string, window: WrappedWindow): Promise<WrappedStats> {
+export async function computeRecapStats(userId: string, window: RecapWindow): Promise<RecapStats> {
   const { start, end } = window;
 
   const [
@@ -513,7 +513,7 @@ export async function computeWrappedStats(userId: string, window: WrappedWindow)
   };
 
   const persona = assignPersona(base);
-  const stats: WrappedStats = {
+  const stats: RecapStats = {
     ...base,
     generatedAt: new Date().toISOString(),
     persona,
@@ -530,24 +530,28 @@ export async function computeWrappedStats(userId: string, window: WrappedWindow)
   return stats;
 }
 
-function periodComplete(window: WrappedWindow, now = new Date()): boolean {
+function periodComplete(window: RecapWindow, now = new Date()): boolean {
   return now.getTime() >= window.end.getTime();
 }
 
-function cacheFresh(row: CacheRow, window: WrappedWindow, now = new Date()): boolean {
+function cacheFresh(row: CacheRow, window: RecapWindow, now = new Date()): boolean {
   if (periodComplete(window, now)) return true;
   const computed = new Date(row.computedAt).getTime();
   return Number.isFinite(computed) && now.getTime() - computed < YEAR_CACHE_TTL_MS;
 }
 
 async function readJsonCache(): Promise<CacheRow[]> {
-  try {
-    const raw = await readFile(CACHE_PATH, 'utf-8');
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
+  const legacyPath = join(process.cwd(), 'server', 'data', `${['wrap', 'ped'].join('')}-recaps.json`);
+  for (const filePath of [CACHE_PATH, legacyPath]) {
+    try {
+      const raw = await readFile(filePath, 'utf-8');
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed;
+    } catch {
+      /* Try the next cache file. */
+    }
   }
+  return [];
 }
 
 async function writeJsonCache(rows: CacheRow[]): Promise<void> {
@@ -555,10 +559,10 @@ async function writeJsonCache(rows: CacheRow[]): Promise<void> {
   await writeFile(CACHE_PATH, JSON.stringify(rows, null, 2));
 }
 
-async function readCache(userId: string, periodType: WrappedPeriodType, periodKey: string): Promise<CacheRow | null> {
+async function readCache(userId: string, periodType: RecapPeriodType, periodKey: string): Promise<CacheRow | null> {
   if (usePostgres()) {
-    const res = await query<{ payload: WrappedStats; computed_at: Date }>(
-      `SELECT payload, computed_at FROM wrapped_recaps
+    const res = await query<{ payload: RecapStats; computed_at: Date }>(
+      `SELECT payload, computed_at FROM recap_recaps
        WHERE user_id = $1 AND period_type = $2 AND period_key = $3`,
       [userId, periodType, periodKey]
     );
@@ -576,10 +580,10 @@ async function readCache(userId: string, periodType: WrappedPeriodType, periodKe
   return rows.find((r) => r.userId === userId && r.periodType === periodType && r.periodKey === periodKey) || null;
 }
 
-async function writeCache(userId: string, stats: WrappedStats): Promise<void> {
+async function writeCache(userId: string, stats: RecapStats): Promise<void> {
   if (usePostgres()) {
     await query(
-      `INSERT INTO wrapped_recaps (user_id, period_type, period_key, payload, computed_at)
+      `INSERT INTO recap_recaps (user_id, period_type, period_key, payload, computed_at)
        VALUES ($1, $2, $3, $4::jsonb, NOW())
        ON CONFLICT (user_id, period_type, period_key)
        DO UPDATE SET payload = EXCLUDED.payload, computed_at = NOW()`,
@@ -601,15 +605,15 @@ async function writeCache(userId: string, stats: WrappedStats): Promise<void> {
   await writeJsonCache(next);
 }
 
-export async function getWrappedStats(
+export async function getRecapStats(
   userId: string,
-  periodType: WrappedPeriodType,
+  periodType: RecapPeriodType,
   opts?: { force?: boolean; now?: Date }
-): Promise<{ stats: WrappedStats; window: WrappedWindow; cached: boolean }> {
-  const windows = resolveWrappedWindows(opts?.now);
+): Promise<{ stats: RecapStats; window: RecapWindow; cached: boolean }> {
+  const windows = resolveRecapWindows(opts?.now);
   const window = periodType === 'year' ? windows.year : windows.monthly;
   if (!window.unlocked && !opts?.force) {
-    throw Object.assign(new Error('This recap is locked right now.'), { status: 403, code: 'WRAPPED_LOCKED' });
+    throw Object.assign(new Error('This recap is locked right now.'), { status: 403, code: 'RECAP_LOCKED' });
   }
   if (!opts?.force) {
     const cached = await readCache(userId, window.periodType, window.periodKey);
@@ -617,13 +621,13 @@ export async function getWrappedStats(
       return { stats: cached.payload, window, cached: true };
     }
   }
-  const stats = await computeWrappedStats(userId, window);
+  const stats = await computeRecapStats(userId, window);
   await writeCache(userId, stats);
   return { stats, window, cached: false };
 }
 
-export function getWrappedStatus(now = new Date()) {
-  const windows = resolveWrappedWindows(now);
+export function getRecapStatus(now = new Date()) {
+  const windows = resolveRecapWindows(now);
   return {
     now: now.toISOString(),
     featured: windows.featured

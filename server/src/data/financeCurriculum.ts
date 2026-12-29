@@ -173,7 +173,7 @@ export const FINANCE_LESSONS: FinanceLesson[] = [
     ],
     workout: 'Write your target mix (e.g. 80% stocks / 20% bonds). Check if you are within 5%.',
     quiz: [
-      q('1', 'Rebalancing mainly restores:', ['Your Twitter following', 'Your target risk mix', 'Your credit score'], 1),
+      q('1', 'Rebalancing mainly restores:', ['Your social following', 'Your target risk mix', 'Your credit score'], 1),
       q('2', 'After a huge stock rally, a 70/30 investor often needs to:', ['Buy even more stocks only', 'Trim stocks / add bonds toward target', 'Go to 100% cash forever'], 1),
       q('3', 'A simple rebalance trigger is:', ['Every commercial break', 'Yearly or when allocation drifts past a band', 'Never'], 1),
     ],
@@ -289,7 +289,7 @@ export const FINANCE_LESSONS: FinanceLesson[] = [
       'Example: $200k property → ~$2k/mo rent as a rough gross screen (many markets fail this).',
       'Failing the screen is not always a no — but you must underwrite harder.',
       'Always subtract taxes, insurance, maintenance, vacancy, CapEx.',
-      'Do not buy on vibes or Instagram flips.',
+      'Do not buy on vibes or social-media flips.',
     ],
     workout: 'Look up one local listing. Divide listed rent by price. Note if it clears ~1%.',
     quiz: [
@@ -316,7 +316,7 @@ export const FINANCE_LESSONS: FinanceLesson[] = [
     quiz: [
       q('1', 'BRRRR stands for:', ['Buy, Rehab, Rent, Refinance, Repeat', 'Borrow, Run, Ruin, Repeat, Retreat', 'Budget, Rest, Retire, Roast, Repeat'], 0),
       q('2', 'Forced equity usually comes from:', ['Wishful thinking', 'Value-add rehab done right', 'Ignoring permits'], 1),
-      q('3', 'Refinancing to pull cash only works when:', ['The after-repair value and rents support it', 'You feel lucky', 'TikTok says so'], 0),
+      q('3', 'Refinancing to pull cash only works when:', ['The after-repair value and rents support it', 'You feel lucky', 'A short video says so'], 0),
     ],
   },
   {

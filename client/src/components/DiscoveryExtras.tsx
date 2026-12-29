@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { vibeAPI, type VibeUser } from '../api/vibe';
+import { useFeatureFlag } from '../hooks/useFeatureFlag';
 import './DiscoveryExtras.css';
 
 const DEALBREAKER_OPTIONS = [
@@ -28,6 +29,9 @@ export default function DiscoveryExtras({
   const [invitePath, setInvitePath] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const vibeRadioOn = useFeatureFlag('enableVibeRadio');
+  const djOn = useFeatureFlag('enableMatchmakerDJ');
+  const liveMeetupOn = useFeatureFlag('enableLiveMeetupWindow');
 
   useEffect(() => {
     vibeAPI.status().then((status) => {
@@ -87,6 +91,7 @@ export default function DiscoveryExtras({
 
   return (
     <div className="discovery-extras">
+      {vibeRadioOn && (
       <form
         className="discovery-search"
         onSubmit={(e) => {
@@ -102,11 +107,16 @@ export default function DiscoveryExtras({
         />
         <button type="submit" disabled={busy || !query.trim()}>Search</button>
       </form>
+      )}
 
       <div className="discovery-actions">
+        {djOn && (
         <button type="button" className="dj-btn" disabled={busy} onClick={() => void startDj()}>
           AI Matchmaker DJ
         </button>
+        )}
+        {liveMeetupOn && (
+        <>
         <label className="free-tonight">
           <input
             type="checkbox"
@@ -124,6 +134,8 @@ export default function DiscoveryExtras({
           <option>Walk</option>
           <option>Quick Drink</option>
         </select>
+        </>
+        )}
       </div>
 
       {banner && (

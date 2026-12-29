@@ -49,7 +49,7 @@ export const INTIMACY_POSITIONS: IntimacyPosition[] = [
   pos(10, 'The Kneeling Diagonal', 'From the counter, receiving partner drops to one knee on a padded mat, opposite leg at an angle across the other’s thigh.', 'Intermediate', 4, 11, 'standing'),
   pos(11, 'The Trapeze Tilt', 'Shoulders on the bed, hips high on a rigid bolster. Partner stands at the foot of the bed, leaning forward about 45 degrees.', 'Advanced', 4, 12, 'edge'),
   pos(12, 'The Modified Mermaid', 'Stomach down, hips shifted fully sideways, legs stacked. Partner approaches from a low prone line.', 'Intermediate', 5, 13, 'prone'),
-  pos(13, 'The Amazon Inversion', 'Penetrating partner on their back, knees slightly bent. Receiving partner straddles backwards, chest toward the shins. Skip if knees or backs complain.', 'Advanced', 3, 14, 'lift'),
+  pos(13, 'The Reverse Straddle', 'Penetrating partner on their back, knees slightly bent. Receiving partner straddles backwards, chest toward the shins. Skip if knees or backs complain.', 'Advanced', 3, 14, 'lift'),
   pos(14, 'The Sitting Pivot', 'Both sit facing on a wide sturdy chair. Receiving partner wraps legs around the waist. Small upper-body leans change the angle.', 'Beginner', 5, 15, 'chair'),
   pos(15, 'The Low Anchor', 'From the chair, receiving partner slides until feet find the floor. Seated partner stays put and tilts the pelvis up.', 'Intermediate', 4, 16, 'chair'),
   pos(16, 'The Cross-Legged Prone', 'Face down, ankles crossed, legs long. Partner overlays from behind with a low profile. Slow.', 'Beginner', 5, 17, 'prone'),

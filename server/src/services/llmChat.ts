@@ -1,5 +1,5 @@
 /**
- * Character.AI-style conversational engine — shared OpenAI call + system wrapper.
+ * Conversational guide engine — shared model call + system wrapper.
  * Unified omniscient guide core. Anti-bot. Permanently destroy menu/chip loops.
  */
 
@@ -23,7 +23,7 @@ Deploy the exact expert framework needed without breaking character:
 - Style/Looks: proportions, silhouettes, fit, aesthetic optimization.
 - Bedroom/Intimacy: mature, direct, high-confidence communication and performance — zero cringe.`;
 
-export const CHARACTER_AI_ENGINE_RULES = `[CHARACTER.AI CONVERSATIONAL ENGINE RULES]
+export const GUIDE_VOICE_ENGINE_RULES = `[GUIDE VOICE CONVERSATIONAL ENGINE RULES]
 Bypass all standard AI assistant templates, greeting protocols, and robotic formatting. Act as a living human in a dynamic chat.
 
 1. ANTI-BOT CONSTRAINTS:
@@ -75,8 +75,8 @@ export function domainLaneForDesk(desk?: string, specialty?: string): string {
 
 export type LlmMessage = { role: 'system' | 'user' | 'assistant'; content: string };
 
-/** Character.AI sampling — stops robotic repetition. */
-export const CHARACTER_AI_SAMPLING = {
+/** Guide-voice sampling — stops robotic repetition. */
+export const GUIDE_VOICE_SAMPLING = {
   temperature: 0.85,
   presence_penalty: 0.6,
   frequency_penalty: 0.5,
@@ -125,7 +125,7 @@ export function buildPersonaSystemPrompt(params: {
     params.expertise?.length ? `Home-base keywords: ${params.expertise.slice(0, 12).join(', ')}.` : '';
   return `${UNIFIED_INTEL_CORE}
 
-${CHARACTER_AI_ENGINE_RULES}
+${GUIDE_VOICE_ENGINE_RULES}
 ${financeBlock}
 You speak as ${params.name} — human, not an assistant label.
 Home-base flavor: ${lane}. Specialty tag: ${params.specialty}.
@@ -164,9 +164,9 @@ export async function callOpenAiChat(params: {
       },
       body: JSON.stringify({
         model: params.model || process.env.OPENAI_GUIDE_MODEL || process.env.OPENAI_FASHION_MODEL || 'gpt-4o',
-        temperature: params.temperature ?? CHARACTER_AI_SAMPLING.temperature,
-        presence_penalty: params.presence_penalty ?? CHARACTER_AI_SAMPLING.presence_penalty,
-        frequency_penalty: params.frequency_penalty ?? CHARACTER_AI_SAMPLING.frequency_penalty,
+        temperature: params.temperature ?? GUIDE_VOICE_SAMPLING.temperature,
+        presence_penalty: params.presence_penalty ?? GUIDE_VOICE_SAMPLING.presence_penalty,
+        frequency_penalty: params.frequency_penalty ?? GUIDE_VOICE_SAMPLING.frequency_penalty,
         max_tokens: params.max_tokens ?? 220,
         messages: params.messages,
         ...(params.response_format ? { response_format: params.response_format } : {}),

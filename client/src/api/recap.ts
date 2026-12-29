@@ -1,19 +1,19 @@
 import axios from 'axios';
 import { API_BASE } from './config';
 
-const API_URL = API_BASE + '/api/wrapped';
+const API_URL = API_BASE + '/api/recap';
 
-export type WrappedPeriodType = 'monthly' | 'year';
+export type RecapPeriodType = 'monthly' | 'year';
 
-export interface WrappedPersona {
+export interface RecapPersona {
   id: string;
   name: string;
   tagline: string;
   emoji: string;
 }
 
-export interface WrappedStats {
-  periodType: WrappedPeriodType;
+export interface RecapStats {
+  periodType: RecapPeriodType;
   periodKey: string;
   label: string;
   generatedAt: string;
@@ -48,34 +48,34 @@ export interface WrappedStats {
     nearestMatchMeters: number | null;
     eventsJoined: number;
   };
-  persona: WrappedPersona;
+  persona: RecapPersona;
   share: {
     headline: string;
     lines: string[];
   };
 }
 
-export interface WrappedStatus {
+export interface RecapStatus {
   now: string;
-  featured: { periodType: WrappedPeriodType; periodKey: string; label: string } | null;
+  featured: { periodType: RecapPeriodType; periodKey: string; label: string } | null;
   monthly: { unlocked: boolean; periodKey: string; label: string };
   year: { unlocked: boolean; periodKey: string; label: string };
 }
 
-export interface WrappedRecapResponse {
+export interface RecapRecapResponse {
   cached: boolean;
-  periodType: WrappedPeriodType;
+  periodType: RecapPeriodType;
   periodKey: string;
   label: string;
-  stats: WrappedStats;
+  stats: RecapStats;
 }
 
-export const wrappedAPI = {
-  status: async (): Promise<WrappedStatus> => {
+export const recapAPI = {
+  status: async (): Promise<RecapStatus> => {
     const { data } = await axios.get(`${API_URL}/status`);
     return data;
   },
-  recap: async (period?: WrappedPeriodType, preview = false): Promise<WrappedRecapResponse> => {
+  recap: async (period?: RecapPeriodType, preview = false): Promise<RecapRecapResponse> => {
     const { data } = await axios.get(API_URL, {
       params: {
         ...(period ? { period } : {}),

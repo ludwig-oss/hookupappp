@@ -1,7 +1,7 @@
 """Fashion-show runway source.
 
-This is a fixture reader, not a live site crawler. Do not point it at Pinterest,
-Vogue Runway, or other sites without an official API and permission.
+This is a fixture reader, not a live site crawler. Do not point it at mood-board
+or runway sites without an official API and permission.
 """
 
 from __future__ import annotations

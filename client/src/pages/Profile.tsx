@@ -856,6 +856,9 @@ const Profile = ({ embedded = false }: { embedded?: boolean }) => {
                 {(profile as any).publicFigureVerified && (
                   <span className="profile-photo-verified-badge" title="Public figure">⭐</span>
                 )}
+                {((profile as any).isAppGuide || (profile as any).role === 'GUIDE' || (profile as any).role === 'ADMIN') && (
+                  <span className="profile-photo-verified-badge" title="App Guide">App Guide</span>
+                )}
               </div>
               <ProfileMechanicsPanel
                 isOwnProfile={isOwnProfile}
@@ -1323,7 +1326,7 @@ const Profile = ({ embedded = false }: { embedded?: boolean }) => {
                     How verification works: the algorithm (not a manual guess) checks (1) impersonation / copycat spikes,
                     (2) search velocity for your name, (3) credible web sources (news / Wikipedia — paid PR ignored),
                     (4) cross-platform presence. Selfie + ID must match. Pass → blurred profile, gold star, NDA controls.
-                    Simulator tip: paste Instagram + YouTube + Wikipedia-style links, or apply as a mock celeb name after selfie + ID.
+                    Simulator tip: paste public profile links, or apply as a mock celeb name after selfie + ID.
                   </p>
                 </>
                 )

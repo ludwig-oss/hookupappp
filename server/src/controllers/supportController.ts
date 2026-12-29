@@ -67,7 +67,7 @@ async function liveContext(userId: string): Promise<string[]> {
 async function milestoneReady(userId: string, type: MilestoneType): Promise<boolean> {
   const user = await getUserById(userId);
   if (!user?.profileSetupComplete) return false;
-  if (type === 'wrapped') return true;
+  if (type === 'recap') return true;
   const states = await listConversationStatesForUser(userId);
   if (type === 'chat') {
     return states.some((s) => hasBackAndForth(s) && (s.messageCount || 0) >= 4);
@@ -105,7 +105,7 @@ export async function postReviewMilestone(req: Request, res: Response) {
     const userId = userIdOf(req);
     if (!userId) return res.status(401).json({ error: 'Unauthorized' });
     const type = String(req.body?.type || '') as MilestoneType;
-    if (!['chat', 'date_invite', 'wrapped'].includes(type)) {
+    if (!['chat', 'date_invite', 'recap'].includes(type)) {
       return res.status(400).json({ error: 'Unknown milestone' });
     }
     const state = await getReviewGateState(userId);

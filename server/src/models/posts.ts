@@ -87,7 +87,7 @@ async function readPosts(): Promise<DatingPost[]> {
   );
 }
 
-/** Hybrid YouTube + Twitter + TikTok feed ranking (personalized when userId provided). */
+/** Hybrid feed ranking: recommendations, recency, and short-video velocity (personalized when userId provided). */
 export async function getFeedPosts(options?: {
   userId?: string | null;
   mode?: import('./feedAlgorithm.js').FeedMode;

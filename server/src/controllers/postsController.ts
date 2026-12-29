@@ -178,7 +178,7 @@ export const getDatingPosts = async (req: Request, res: Response) => {
   }
 };
 
-/** Hybrid feed: YouTube recommendations + Twitter recency + TikTok viral velocity */
+/** Hybrid feed: recommendation ranking + recency + short-video velocity */
 export const getFeed = async (req: AuthRequest, res: Response) => {
   try {
     const mode = parseFeedMode(req.query.mode);
@@ -247,9 +247,9 @@ export const getFeed = async (req: AuthRequest, res: Response) => {
             mode === 'for_you'
               ? 'Personalized mix of trending, fresh posts, and videos you might like'
               : mode === 'trending'
-                ? 'Twitter-style — what is rising right now'
+                ? 'What is rising right now'
                 : mode === 'videos'
-                  ? 'TikTok-style — short videos ranked by engagement velocity'
+                  ? 'Short videos ranked by engagement velocity'
                   : 'Creators you like, comment on, or share',
         },
       });

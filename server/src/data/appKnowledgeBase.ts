@@ -13,7 +13,7 @@ export type ConciergeActionId =
   | 'premium'
   | 'profile'
   | 'activity'
-  | 'wrapped';
+  | 'recap';
 
 export interface ConciergeAction {
   id: ConciergeActionId;
@@ -29,7 +29,7 @@ export const CONCIERGE_ACTIONS: Record<ConciergeActionId, ConciergeAction> = {
   premium: { id: 'premium', label: 'Manage Subscription' },
   profile: { id: 'profile', label: 'Open Profile' },
   activity: { id: 'activity', label: 'Open Discovery' },
-  wrapped: { id: 'wrapped', label: 'Open Wrapped' },
+  recap: { id: 'recap', label: 'Open Recap' },
 };
 
 export const QUICK_CHIPS: { id: string; label: string; prompt: string }[] = [
@@ -83,8 +83,8 @@ ${APP_NAME} is a dating app. People discover others, send interest, match, chat,
 - Crypto, external payment links, and off-app payment asks are blocked in chat.
 - If someone is in danger, tell them to contact local emergency services first, then use in-app Report.
 
-## Wrapped
-- Monthly and Year-End Wrapped recaps appear when a period is ready. They summarize matches, chats, and nearby activity. They are private to the account.
+## Monthly Recap
+- Monthly and Year-End Recaps appear when a period is ready. They summarize matches, chats, and nearby activity. They are private to the account.
 
 ## Subscriptions
 - Free: matching, messaging, intention filters, verified filter, 5 active chats.
@@ -129,7 +129,7 @@ Use the live user context. If matching is paused because they hit the chat limit
 Never invent account state, payments, or messages you cannot see.
 If they report harassment, threats, stalking, underage concerns, or a billing bug, stay calm, tell them what to do now, and include the token [[escalate]] so the app can offer a human ticket.
 When a next step is an in-app screen, include one or more of these tokens on their own line at the end:
-[[action:verification]] [[action:archived_chats]] [[action:chat]] [[action:safety]] [[action:settings]] [[action:premium]] [[action:profile]] [[action:activity]] [[action:wrapped]]
+[[action:verification]] [[action:archived_chats]] [[action:chat]] [[action:safety]] [[action:settings]] [[action:premium]] [[action:profile]] [[action:activity]] [[action:recap]]
 Do not mention the tokens in the spoken reply.
 `.trim();
 
@@ -155,7 +155,7 @@ export function actionsForText(text: string): ConciergeAction[] {
   if (/subscri|plus|gold|platinum|billing|premium/.test(t)) ids.add('premium');
   if (/profile|photo|intent/.test(t)) ids.add('profile');
   if (/discover|swipe|activity|match/.test(t)) ids.add('activity');
-  if (/wrapped|recap/.test(t)) ids.add('wrapped');
+  if (/recap|recap/.test(t)) ids.add('recap');
   return [...ids].slice(0, 3).map((id) => CONCIERGE_ACTIONS[id]);
 }
 
@@ -179,8 +179,8 @@ export function localConciergeReply(question: string, contextLines: string[]): {
     text = 'After 6 messages you can send a Date Invite Card. Suggest a 60-minute coffee or walk in public, with a clear time window. They can accept or suggest another time.';
   } else if (/blind|voice prompt/.test(q)) {
     text = 'Blind Vibe Check keeps photos blurred for the first 10 messages, then both people can reveal. A voice prompt is a 15-second clip on your profile and can be used as an icebreaker.';
-  } else if (/wrapped/.test(q)) {
-    text = 'Monthly and Year-End Wrapped recaps show up when a period is ready. They stay private to your account.';
+  } else if (/recap/.test(q)) {
+    text = 'Monthly and Year-End Recaps show up when a period is ready. They stay private to your account.';
   } else {
     text = `I can help with matching, chats, verification, safety, dates, and subscriptions. ${contextLines[0] || ''} Tell me what feels stuck and I will walk you through the next step.`.trim();
   }

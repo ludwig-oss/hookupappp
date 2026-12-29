@@ -2,7 +2,7 @@
 
 Takes an image URL, tags it, queries a **mock** Pinterest visual search, optionally merges a **fixture** runway look, and writes `ingested_trends`.
 
-Live scraping of Pinterest or Vogue Runway is not implemented.
+Live scraping of mood boards or runway sites is not implemented.
 
 ```python
 from trend_ingest.service import TrendIngestService

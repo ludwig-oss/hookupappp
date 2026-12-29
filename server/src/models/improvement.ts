@@ -69,7 +69,7 @@ export const QUALIFIED_ADMIN_SEED_LIMIT = 10;
 /** Applicants past the seed limit are told they will hear back within this many hours. */
 export const GUIDE_REVIEW_SLA_HOURS = 48;
 
-/** Per-category: why you're good + proof (Instagram, photos, or video). */
+/** Per-category: why you're good + proof (social handle, photos, or video). */
 export type CategoryProofType = 'instagram' | 'pictures' | 'video';
 
 export interface CategoryProof {

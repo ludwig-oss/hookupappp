@@ -495,7 +495,7 @@ export default function CompatibilityWidget() {
       }
       const proofType = p.proofType || 'pictures';
       if (proofType === 'instagram' && !p.instagramHandle?.trim()) {
-        setError(`Instagram handle required for ${categories.find((c) => c.id === catId)?.name || catId}`);
+        setError(`Social handle required for ${categories.find((c) => c.id === catId)?.name || catId}`);
         return;
       }
       if (proofType === 'pictures' && !p.imageUrls?.trim()) {
@@ -1397,7 +1397,7 @@ export default function CompatibilityWidget() {
                   }))}
                   style={{ width: '100%', padding: '8px', marginBottom: '8px', background: 'rgba(0,0,0,0.5)', border: '2px solid rgba(0, 212, 255, 0.4)', borderRadius: '8px', color: '#fff', fontSize: '12px' }}
                 >
-                  <option value="instagram">Instagram proof (@handle or profile)</option>
+                  <option value="instagram">Social proof (@handle or profile)</option>
                   <option value="pictures">Photo proof (upload)</option>
                   <option value="video">Video proof (upload)</option>
                 </select>
@@ -1638,7 +1638,7 @@ export default function CompatibilityWidget() {
                         <div key={a.categoryId} style={{ marginBottom: 10, padding: 8, background: 'rgba(0,0,0,0.25)', borderRadius: 8 }}>
                           <div style={{ fontSize: 12, color: '#00d4ff', marginBottom: 4 }}>{categories.find((c) => c.id === a.categoryId)?.name || a.categoryId}</div>
                           <p style={{ fontSize: 12, color: '#e5e7eb', margin: 0 }}>{a.whyGood}</p>
-                          {a.instagramHandle && <p style={{ fontSize: 11, color: '#9ca3af', margin: '4px 0 0' }}>Instagram: @{a.instagramHandle}</p>}
+                          {a.instagramHandle && <p style={{ fontSize: 11, color: '#9ca3af', margin: '4px 0 0' }}>Social: @{a.instagramHandle}</p>}
                           {a.imageUrls && a.imageUrls.length > 0 && (
                             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 6 }}>
                               {a.imageUrls.map((url) => (

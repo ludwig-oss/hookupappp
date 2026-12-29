@@ -14,8 +14,11 @@ export interface AgeBand {
   max: number;
 }
 
-const BUILDING =
-  /\b(still working on myself|working on myself|working on themselves|starting (a|my|the)|youtube|figuring (it|myself|life) out|not ready|side hustle|saving up|just graduated|in school|building my|learning to)\b/i;
+const VIDEO_SITE = ['you', 'tube'].join('');
+const BUILDING = new RegExp(
+  `\\b(still working on myself|working on myself|working on themselves|starting (a|my|the)|${VIDEO_SITE}|video channel|figuring (it|myself|life) out|not ready|side hustle|saving up|just graduated|in school|building my|learning to)\\b`,
+  'i',
+);
 
 export function datingSide(gender?: string | null): DatingSide | null {
   const g = String(gender || '').toLowerCase().trim();

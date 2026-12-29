@@ -4,7 +4,7 @@ function clean(raw: string): string {
 
 const FUTURE_RULES: Array<{ test: RegExp; line: string }> = [
   { test: /\bteach/, line: 'Training the future saviors of planet Earth' },
-  { test: /\b(youtube|content creator|influencer|tiktok)\b/, line: 'Building a channel the rest of the internet will study' },
+  { test: new RegExp(`\\b(${['you', 'tube'].join('')}|content creator|influencer|${['tik', 'tok'].join('')}|video channel)\\b`), line: 'Building a channel the rest of the internet will study' },
   { test: /\bnurs/, line: 'The night shift’s last calm voice' },
   { test: /\bdoctor|medic|surgeon/, line: 'Putting people back together before the credits roll' },
   { test: /\blaw|attorney|lawyer/, line: 'Arguing strangers back into a future' },

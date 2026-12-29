@@ -28,7 +28,7 @@ const JSON_STORES = [
   'guide-wallet-transactions.json',
   'guide-withdrawals.json',
   'gamification.json',
-  'wrapped-recaps.json',
+  'recap-recaps.json',
   'premium.json',
   'conversation-states.json',
   'referrals.json',
@@ -40,6 +40,7 @@ const JSON_STORES = [
   'green-flag-invites.json',
   'green-flags.json',
   'date-checkins.json',
+  'feature-feedback.json',
 ];
 
 function mentionsUser(row: unknown, userId: string): boolean {
@@ -122,12 +123,13 @@ async function deletePostgresRows(userId: string): Promise<void> {
     'DELETE FROM support_chat_messages WHERE user_id = $1',
     'DELETE FROM support_tickets WHERE user_id = $1',
     'DELETE FROM conversation_states WHERE user_a = $1 OR user_b = $1',
-    'DELETE FROM wrapped_recaps WHERE user_id = $1',
+    'DELETE FROM recap_recaps WHERE user_id = $1',
     'DELETE FROM referrals WHERE owner_user_id = $1',
     'DELETE FROM referral_redemptions WHERE referrer_id = $1 OR referee_id = $1',
     'DELETE FROM green_flag_invites WHERE user_id = $1',
     'DELETE FROM green_flags WHERE user_id = $1',
     'DELETE FROM date_checkins WHERE user_a = $1 OR user_b = $1',
+    'DELETE FROM feature_feedback WHERE user_id = $1',
     'DELETE FROM users WHERE id = $1',
   ];
   await withTransaction(async (client) => {

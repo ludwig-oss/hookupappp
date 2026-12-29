@@ -43,7 +43,7 @@ const TUTORIAL_STEPS: Array<{ title: string; description: string; target: Tutori
   {
     title: '⚡ DER GEGNER-RADAR',
     description:
-      'Gib ein, wonach du suchst, und wähle deinen Tinder-Style Radius. Unser Algorithmus matcht dich anhand deiner aktuellen Lebensphase!',
+      'Gib ein, wonach du suchst, und wähle deinen Suchradius. Unser Algorithmus matcht dich anhand deiner aktuellen Lebensphase!',
     target: 'filters',
   },
   {
@@ -358,7 +358,7 @@ export default function DatingBattle() {
             <input
               type="text"
               value={futurePlans}
-              placeholder="Starting a YouTube channel"
+              placeholder="Starting a video channel"
               onChange={(event) => setFuturePlans(event.target.value)}
               onBlur={() => formReady && persist({ futurePlans })}
             />

@@ -134,7 +134,7 @@ CREATE TABLE IF NOT EXISTS paypal_authorizations (
 CREATE INDEX IF NOT EXISTS idx_paypal_auth_user ON paypal_authorizations(user_id, status);
 CREATE INDEX IF NOT EXISTS idx_paypal_auth_request ON paypal_authorizations(request_id);
 
-CREATE TABLE IF NOT EXISTS wrapped_recaps (
+CREATE TABLE IF NOT EXISTS recap_recaps (
   user_id TEXT NOT NULL,
   period_type TEXT NOT NULL,
   period_key TEXT NOT NULL,
@@ -142,7 +142,7 @@ CREATE TABLE IF NOT EXISTS wrapped_recaps (
   computed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   PRIMARY KEY (user_id, period_type, period_key)
 );
-CREATE INDEX IF NOT EXISTS idx_wrapped_recaps_user ON wrapped_recaps(user_id, computed_at DESC);
+CREATE INDEX IF NOT EXISTS idx_recap_recaps_user ON recap_recaps(user_id, computed_at DESC);
 
 ALTER TABLE messages ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'text';
 ALTER TABLE messages ADD COLUMN IF NOT EXISTS payload JSONB;
@@ -269,6 +269,25 @@ CREATE TABLE IF NOT EXISTS date_checkins (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS idx_date_checkins_invite ON date_checkins(invite_message_id);
 CREATE INDEX IF NOT EXISTS idx_date_checkins_users ON date_checkins(user_a, user_b);
+
+CREATE TABLE IF NOT EXISTS feature_feedback (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  sentiment TEXT NOT NULL,
+  wish_text TEXT NOT NULL DEFAULT '',
+  category_tag TEXT,
+  status TEXT NOT NULL DEFAULT 'new',
+  flagged_urgent BOOLEAN NOT NULL DEFAULT false,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_feature_feedback_status ON feature_feedback(status, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_feature_feedback_user ON feature_feedback(user_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS app_config (
+  id TEXT PRIMARY KEY,
+  payload JSONB NOT NULL,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
 
 -- Closet / itinerary tables: server/src/db/closet-schema.sql (applied in runSchema).
 

@@ -1,4 +1,4 @@
-/** EA FC 3-style scout: experience decides how many names a cycle returns, judgment drops weak profiles. Gender is never an input. */
+/** Scout ranking: experience decides how many names a cycle returns, judgment drops weak profiles. Gender is never an input. */
 
 export function clampScore(value: number): number {
   if (!Number.isFinite(value)) return 0;

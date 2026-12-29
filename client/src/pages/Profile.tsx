@@ -19,6 +19,8 @@ import { chatAPI } from '../api/chat';
 import { isVideoMediaUrl } from '../lib/media';
 import { getAuthToken } from '../lib/authStorage';
 import ProfileMechanicsPanel from '../components/ProfileMechanicsPanel';
+import ProfileReactionBar from '../components/ProfileReactionBar';
+import DoubleDatePanel from '../components/DoubleDatePanel';
 import { endSession } from '../lib/endSession';
 import { prepareAndUploadFile } from '../lib/uploadMedia';
 import { MEDIA_FILE_ACCEPT, isProbablyImageFile, isProbablyVideoFile } from '../lib/compressVideo';
@@ -859,6 +861,9 @@ const Profile = ({ embedded = false }: { embedded?: boolean }) => {
                 {((profile as any).isAppGuide || (profile as any).role === 'GUIDE' || (profile as any).role === 'ADMIN') && (
                   <span className="profile-photo-verified-badge" title="App Guide">App Guide</span>
                 )}
+                {(profile as any).campusVerified && (
+                  <span className="profile-photo-verified-badge" title="Campus verified">Campus</span>
+                )}
               </div>
               <ProfileMechanicsPanel
                 isOwnProfile={isOwnProfile}
@@ -867,6 +872,8 @@ const Profile = ({ embedded = false }: { embedded?: boolean }) => {
                   if (profile?.id) profileAPI.getUserProfile(profile.id).then((p) => setProfile(p)).catch(() => {});
                 }}
               />
+              {!isOwnProfile && viewingUserId ? <ProfileReactionBar userId={String(viewingUserId)} /> : null}
+              {isOwnProfile ? <DoubleDatePanel /> : null}
               {isOwnProfile ? (
               <div className="profile-details-editable">
                 <input

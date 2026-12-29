@@ -400,6 +400,7 @@ export const getNearby = async (req: Request, res: Response) => {
     }
 
     const nearby = await getNearbyUsers(userId, lat, lon, radius, accuracy);
+    void import('../models/dailyMomentum.js').then(({ recordMomentum }) => recordMomentum(userId, 'picks')).catch(() => undefined);
     try {
       const { getUserById } = await import('../models/user.js');
       const { decorateDiscoveryUser, discoveryScore, matchesDiscoveryFilters } = await import('../models/connectionMechanics.js');

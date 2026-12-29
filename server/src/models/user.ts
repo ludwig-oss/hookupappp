@@ -241,6 +241,14 @@ export interface User {
   dealbreakers?: Array<'intent' | 'smoking' | 'drinking' | 'kids' | 'verified'>;
   freeTonightUntil?: string | null;
   freeTonightActivity?: 'Coffee' | 'Walk' | 'Quick Drink' | null;
+  connectionStreak?: number;
+  streakFreezeUntil?: string | null;
+  lastMomentumCompleteDay?: string | null;
+  campusVerified?: boolean;
+  campusEmail?: string | null;
+  tokenVersion?: number;
+  extraChatSlotUntil?: string | null;
+  reviveTokens?: number;
 }
 
 const DB_PATH = join(__dirname, '..', 'data', 'users.json');
@@ -364,6 +372,14 @@ async function readUsers(): Promise<User[]> {
       sessionCount: typeof (user as any).sessionCount === 'number' ? (user as any).sessionCount : 0,
       lastSessionAt: (user as any).lastSessionAt ?? null,
       lastFeaturePulseAt: (user as any).lastFeaturePulseAt ?? null,
+      connectionStreak: typeof (user as any).connectionStreak === 'number' ? (user as any).connectionStreak : 0,
+      streakFreezeUntil: (user as any).streakFreezeUntil ?? null,
+      lastMomentumCompleteDay: (user as any).lastMomentumCompleteDay ?? null,
+      campusVerified: (user as any).campusVerified === true,
+      campusEmail: (user as any).campusEmail ?? null,
+      tokenVersion: typeof (user as any).tokenVersion === 'number' ? (user as any).tokenVersion : 0,
+      extraChatSlotUntil: (user as any).extraChatSlotUntil ?? null,
+      reviveTokens: typeof (user as any).reviveTokens === 'number' ? (user as any).reviveTokens : 0,
     }));
     const { mergeUsersWithSimulator } = await import('../simulator/runtime.js');
     lastGoodUsers = mapped as User[];

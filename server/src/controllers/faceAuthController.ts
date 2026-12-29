@@ -136,7 +136,7 @@ export async function signupWithFace(req: Request, res: Response) {
 
     await saveFaceProfile(user.id, faceDescriptor);
 
-    const token = jwt.sign({ userId: user.id, email: user.email }, getJwtSecret(), { expiresIn: JWT_EXPIRES_IN });
+    const token = jwt.sign({ userId: user.id, email: user.email, tokenVersion: user.tokenVersion || 0 }, getJwtSecret(), { expiresIn: JWT_EXPIRES_IN });
 
     res.status(201).json({
       message: 'Account created. Finish by registering Face ID on this device.',

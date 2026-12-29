@@ -18,6 +18,7 @@ import {
 import { getDisinterestReport } from '../controllers/disinterestController.js';
 import { authenticateToken } from '../middleware/auth.js';
 import { requirePhotoUnlocked } from '../middleware/requirePhotoUnlocked.js';
+import { searchLimiter } from '../middleware/rateLimit.js';
 
 const router = express.Router();
 
@@ -27,7 +28,7 @@ router.post('/send', requirePhotoUnlocked, sendMessage);
 router.get('/conversations', getConversationsList);
 router.get('/conversation/:otherUserId', getConversationMessages);
 router.get('/users', getAvailableUsers);
-router.get('/users/search', searchUsersByUsername);
+router.get('/users/search', searchLimiter, searchUsersByUsername);
 router.post('/read', markAsRead);
 router.post('/block', blockChatUser);
 router.post('/mute', muteChatUser);

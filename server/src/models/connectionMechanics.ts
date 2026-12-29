@@ -1,4 +1,4 @@
-import { getUserById, type User } from './user.js';
+import { getUserById, updateUserProfile, type User } from './user.js';
 import { getConversation, type Message } from './chat.js';
 import { getUserTier, userHasFeature, type PremiumTier } from './premium.js';
 import {
@@ -131,10 +131,13 @@ export function checkScamSpam(content: string): { blocked: boolean; reason?: str
 
 export async function chatLimitForUser(userId: string): Promise<number> {
   const tier = await getUserTier(userId);
+  const user = await getUserById(userId);
+  const extra =
+    user?.extraChatSlotUntil && new Date(user.extraChatSlotUntil).getTime() > Date.now() ? 1 : 0;
   if (tier === 'platinum') return 99;
-  if (tier === 'gold') return GOLD_ACTIVE_CHAT_LIMIT;
-  if (tier === 'plus' || (await userHasFeature(userId, 'extra_chat_slots'))) return PLUS_ACTIVE_CHAT_LIMIT;
-  return FREE_ACTIVE_CHAT_LIMIT;
+  if (tier === 'gold') return GOLD_ACTIVE_CHAT_LIMIT + extra;
+  if (tier === 'plus' || (await userHasFeature(userId, 'extra_chat_slots'))) return PLUS_ACTIVE_CHAT_LIMIT + extra;
+  return FREE_ACTIVE_CHAT_LIMIT + extra;
 }
 
 export async function countActiveChats(userId: string): Promise<number> {
@@ -284,7 +287,13 @@ export async function requestRevive(userId: string, otherId: string): Promise<Co
   if (!state.archivedAt) throw new Error('This chat is not archived.');
   const unlimited = await userHasFeature(userId, 'unlimited_revives');
   if (state.reviveUsed && !unlimited) {
-    throw new Error('Free accounts get one revive per chat. Plus unlocks unlimited revives.');
+    const user = await getUserById(userId);
+    const tokens = user?.reviveTokens || 0;
+    if (tokens > 0) {
+      await updateUserProfile(userId, { reviveTokens: tokens - 1 });
+    } else {
+      throw new Error('Free accounts get one revive per chat. Plus unlocks unlimited revives.');
+    }
   }
   if (state.reviveRequestedBy && state.reviveRequestedBy !== userId) {
     state.reviveAccepted = true;
@@ -391,6 +400,18 @@ export function matchesDiscoveryFilters(
   if (bars.includes('smoking') && (candidate as { smoking?: string | null }).smoking === 'yes') return false;
   if (bars.includes('drinking') && (candidate as { drinking?: string | null }).drinking === 'yes') return false;
   if (bars.includes('kids') && (candidate as { hasKids?: string | null }).hasKids === 'yes') return false;
+  const theirBars = Array.isArray((candidate as { dealbreakers?: string[] }).dealbreakers)
+    ? ((candidate as { dealbreakers?: string[] }).dealbreakers as string[])
+    : [];
+  if (theirBars.includes('verified') && !isVerifiedUser(viewer)) return false;
+  if (theirBars.includes('intent')) {
+    const mine = normalizeRelationshipIntent(viewer.relationshipIntent);
+    const theirs = normalizeRelationshipIntent(candidate.relationshipIntent);
+    if (mine && theirs && mine !== theirs) return false;
+  }
+  if (theirBars.includes('smoking') && (viewer as { smoking?: string | null }).smoking === 'yes') return false;
+  if (theirBars.includes('drinking') && (viewer as { drinking?: string | null }).drinking === 'yes') return false;
+  if (theirBars.includes('kids') && (viewer as { hasKids?: string | null }).hasKids === 'yes') return false;
   return true;
 }
 

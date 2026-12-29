@@ -17,6 +17,7 @@ import {
 } from '../controllers/connectionsController.js';
 import { authenticateToken } from '../middleware/auth.js';
 import { requirePhotoUnlocked } from '../middleware/requirePhotoUnlocked.js';
+import { discoveryLimiter, searchLimiter } from '../middleware/rateLimit.js';
 
 const router = express.Router();
 
@@ -31,10 +32,10 @@ router.get('/ip-place', locateByIp);
 router.get('/geocode', forwardGeocode);
 router.get('/prefs', getConnectionPrefs);
 router.patch('/visibility', patchConnectionVisibility);
-router.get('/nearby', getNearby);
-router.get('/venues', getVenues);
+router.get('/nearby', discoveryLimiter, getNearby);
+router.get('/venues', discoveryLimiter, getVenues);
 router.get('/comforting-message', getComfortingMsg);
 router.get('/reverse-geocode', reverseGeocode);
-router.get('/search-places', searchPlaces);
+router.get('/search-places', searchLimiter, searchPlaces);
 
 export default router;

@@ -14,6 +14,7 @@ import {
   postMoreLikeThis,
   postPublicVouch,
 } from '../controllers/vibeController.js';
+import { discoveryLimiter, searchLimiter } from '../middleware/rateLimit.js';
 
 const router = express.Router();
 
@@ -22,8 +23,8 @@ router.post('/vouch/:token', postPublicVouch);
 
 router.use(authenticateToken);
 router.get('/status', getVibeStatus);
-router.get('/', getVibeQueue);
-router.get('/vibe', getVibeQueue);
+router.get('/', discoveryLimiter, getVibeQueue);
+router.get('/vibe', searchLimiter, getVibeQueue);
 router.post('/more-like', postMoreLikeThis);
 router.post('/dj', postDjSet);
 router.post('/free-tonight', postFreeTonight);

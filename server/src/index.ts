@@ -81,6 +81,8 @@ import vibeRoutes from './routes/vibe.js';
 import pulseRoutes from './routes/pulse.js';
 import configRoutes from './routes/config.js';
 import staffRoutes from './routes/staff.js';
+import sceneHubRoutes from './routes/sceneHub.js';
+import securityRoutes from './routes/security.js';
 import { runSchema } from './db/index.js';
 import { dbContext, getDbContext, runWithSystem } from './db/context.js';
 import { apiLimiter } from './middleware/rateLimit.js';
@@ -211,6 +213,8 @@ app.use('/api/vibe', vibeRoutes);
 app.use('/api/pulse', pulseRoutes);
 app.use('/api/config', configRoutes);
 app.use('/api/staff', staffRoutes);
+app.use('/api/hub', sceneHubRoutes);
+app.use('/api', securityRoutes);
 app.use('/api', supportRoutes);
 app.use('/api/admin', adminRoutes);
 

@@ -41,12 +41,19 @@ const JSON_STORES = [
   'green-flags.json',
   'date-checkins.json',
   'feature-feedback.json',
+  'daily-momentum.json',
+  'live-scene.json',
+  'scene-challenges.json',
+  'double-date-links.json',
+  'security-audit.json',
+  'missed-vibes.json',
+  'profile-reactions.json',
 ];
 
 function mentionsUser(row: unknown, userId: string): boolean {
   if (!row || typeof row !== 'object') return false;
   const record = row as Record<string, unknown>;
-  const keys = ['userId', 'fromUserId', 'toUserId', 'userId1', 'userId2', 'ownerId', 'payerUserId'];
+  const keys = ['userId', 'fromUserId', 'toUserId', 'userId1', 'userId2', 'ownerId', 'payerUserId', 'userA', 'userB', 'targetUserId'];
   return keys.some((key) => record[key] != null && String(record[key]) === userId);
 }
 
@@ -130,6 +137,13 @@ async function deletePostgresRows(userId: string): Promise<void> {
     'DELETE FROM green_flags WHERE user_id = $1',
     'DELETE FROM date_checkins WHERE user_a = $1 OR user_b = $1',
     'DELETE FROM feature_feedback WHERE user_id = $1',
+    'DELETE FROM daily_momentum WHERE user_id = $1',
+    'DELETE FROM live_scene_status WHERE user_id = $1',
+    'DELETE FROM scene_challenges WHERE from_user_id = $1 OR to_user_id = $1',
+    'DELETE FROM double_date_links WHERE user_a = $1 OR user_b = $1',
+    'DELETE FROM security_audit_log WHERE user_id = $1',
+    'DELETE FROM missed_vibes WHERE user_id = $1 OR target_user_id = $1',
+    'DELETE FROM profile_reactions WHERE from_user_id = $1 OR to_user_id = $1',
     'DELETE FROM users WHERE id = $1',
   ];
   await withTransaction(async (client) => {

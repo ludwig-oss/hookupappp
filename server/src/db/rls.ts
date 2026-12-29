@@ -434,6 +434,66 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql SECURITY DEFINER SET search_path = public;
 
+ALTER TABLE daily_momentum ENABLE ROW LEVEL SECURITY;
+ALTER TABLE daily_momentum FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS daily_momentum_own ON daily_momentum;
+CREATE POLICY daily_momentum_own ON daily_momentum FOR ALL USING (
+  app_rls_bypass() OR user_id = app_current_user_id()
+) WITH CHECK (app_rls_bypass() OR user_id = app_current_user_id());
+
+ALTER TABLE live_scene_status ENABLE ROW LEVEL SECURITY;
+ALTER TABLE live_scene_status FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS live_scene_read ON live_scene_status;
+CREATE POLICY live_scene_read ON live_scene_status FOR SELECT USING (
+  app_rls_bypass() OR app_current_user_id() IS NOT NULL
+);
+DROP POLICY IF EXISTS live_scene_write ON live_scene_status;
+CREATE POLICY live_scene_write ON live_scene_status FOR ALL USING (
+  app_rls_bypass() OR user_id = app_current_user_id()
+) WITH CHECK (app_rls_bypass() OR user_id = app_current_user_id());
+
+ALTER TABLE scene_challenges ENABLE ROW LEVEL SECURITY;
+ALTER TABLE scene_challenges FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS scene_challenges_rw ON scene_challenges;
+CREATE POLICY scene_challenges_rw ON scene_challenges FOR ALL USING (
+  app_rls_bypass()
+  OR from_user_id = app_current_user_id()
+  OR to_user_id = app_current_user_id()
+  OR to_user_id IS NULL
+) WITH CHECK (
+  app_rls_bypass() OR from_user_id = app_current_user_id() OR to_user_id = app_current_user_id()
+);
+
+ALTER TABLE double_date_links ENABLE ROW LEVEL SECURITY;
+ALTER TABLE double_date_links FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS double_date_rw ON double_date_links;
+CREATE POLICY double_date_rw ON double_date_links FOR ALL USING (
+  app_rls_bypass() OR user_a = app_current_user_id() OR user_b = app_current_user_id()
+) WITH CHECK (
+  app_rls_bypass() OR user_a = app_current_user_id() OR user_b = app_current_user_id()
+);
+
+ALTER TABLE security_audit_log ENABLE ROW LEVEL SECURITY;
+ALTER TABLE security_audit_log FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS security_audit_own ON security_audit_log;
+CREATE POLICY security_audit_own ON security_audit_log FOR ALL USING (
+  app_rls_bypass() OR user_id = app_current_user_id()
+) WITH CHECK (app_rls_bypass() OR user_id = app_current_user_id());
+
+ALTER TABLE missed_vibes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE missed_vibes FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS missed_vibes_own ON missed_vibes;
+CREATE POLICY missed_vibes_own ON missed_vibes FOR ALL USING (
+  app_rls_bypass() OR user_id = app_current_user_id()
+) WITH CHECK (app_rls_bypass() OR user_id = app_current_user_id());
+
+ALTER TABLE profile_reactions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE profile_reactions FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS profile_reactions_rw ON profile_reactions;
+CREATE POLICY profile_reactions_rw ON profile_reactions FOR ALL USING (
+  app_rls_bypass() OR from_user_id = app_current_user_id() OR to_user_id = app_current_user_id()
+) WITH CHECK (app_rls_bypass() OR from_user_id = app_current_user_id());
+
 CREATE OR REPLACE FUNCTION app_append_post_comment(p_post_id TEXT, p_comment JSONB) RETURNS BOOLEAN AS $$
 DECLARE
   actor TEXT;

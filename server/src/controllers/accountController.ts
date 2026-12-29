@@ -2,6 +2,7 @@ import { Response } from 'express';
 import { purgeAccount, setAccountPaused } from '../models/accountLifecycle.js';
 import { recordExitReason, type ExitReason } from '../models/productExtras.js';
 import type { AuthRequest } from '../middleware/auth.js';
+import { writeAudit } from '../models/securityAudit.js';
 
 const EXIT_REASONS: ExitReason[] = ['met_someone', 'taking_a_break', 'overwhelming', 'other'];
 
@@ -33,6 +34,12 @@ export async function deleteAccount(req: AuthRequest, res: Response) {
     if (EXIT_REASONS.includes(reason as ExitReason)) {
       await recordExitReason(reason as ExitReason).catch(() => undefined);
     }
+    await writeAudit({
+      userId,
+      event: 'account_delete',
+      ip: String(req.headers['x-forwarded-for'] || req.ip || ''),
+      userAgent: String(req.headers['user-agent'] || ''),
+    }).catch(() => undefined);
     await purgeAccount(userId);
     return res.json({ ok: true });
   } catch (err) {

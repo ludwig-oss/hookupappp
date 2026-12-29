@@ -20,7 +20,7 @@ import ReportModal from './ReportModal';
 import { safetyAPI } from '../../api/safety';
 import { authAPI } from '../../api/auth';
 import { applyAppTheme, type AppTheme } from '../../lib/theme';
-import { applyStayLoggedIn, getStayLoggedIn } from '../../lib/authStorage';
+import { applyStayLoggedIn, getStayLoggedIn, persistAuth } from '../../lib/authStorage';
 import { normalizeUsernameInput, USERNAME_HINT } from '../../lib/username';
 import { DATING_GENDERS, datingGender, orientationFitsGender, orientationsForGender } from '../../lib/genderOrientation';
 import { vibratePhone } from '../../lib/deviceNotify';
@@ -1833,7 +1833,8 @@ const SettingsWidgetFull = () => {
 
                 setLoading(true);
                 try {
-                  await authAPI.changePassword(user?.hasBackupPassword ? currentPassword : null, newPassword);
+                  const changed = await authAPI.changePassword(user?.hasBackupPassword ? currentPassword : null, newPassword);
+                  if (changed.token && user) persistAuth(user, changed.token, getStayLoggedIn());
                   setPasswordSuccess(user?.hasBackupPassword ? 'Password changed successfully!' : 'Password saved. You can use it to sign in.');
                   if (!user?.hasBackupPassword) updateUser({ hasBackupPassword: true });
                   setCurrentPassword('');

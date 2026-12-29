@@ -379,6 +379,7 @@ export async function runSchema(): Promise<void> {
   await p.query(loadSqlFile('migrations/007_support_concierge.sql'));
   await p.query(loadSqlFile('migrations/008_product_upgrades.sql'));
   await p.query(loadSqlFile('migrations/009_pulse_config_roles.sql'));
+  await p.query(loadSqlFile('migrations/010_live_scene_momentum.sql'));
   const legacyRecapTable = `${['wrap', 'ped'].join('')}_recaps`;
   await p.query(`
     DO $$

@@ -173,8 +173,8 @@ export const authAPI = {
     return response.data;
   },
 
-  changePassword: async (currentPassword: string | null, newPassword: string): Promise<{ message: string }> => {
-    const response = await authPost<{ message: string }>('/change-password', { currentPassword, newPassword });
+  changePassword: async (currentPassword: string | null, newPassword: string): Promise<{ message: string; token?: string }> => {
+    const response = await authPost<{ message: string; token?: string }>('/change-password', { currentPassword, newPassword });
     return response.data;
   },
 

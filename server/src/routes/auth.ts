@@ -11,7 +11,7 @@ import {
   appleCallback,
 } from '../controllers/oauthController.js';
 import { authenticateToken } from '../middleware/auth.js';
-import { signupLimiter, loginLimiter } from '../middleware/rateLimit.js';
+import { signupLimiter, loginLimiter, otpLimiter } from '../middleware/rateLimit.js';
 import { runWithSystem } from '../db/context.js';
 import {
   passkeyRegisterOptions,
@@ -56,10 +56,10 @@ router.post('/report-stolen', loginLimiter, reportStolenAccount);
 router.post('/reset-pin', loginLimiter, resetPin);
 router.post('/face/identify', loginLimiter, identifyFaceForLogin);
 router.post('/login', loginLimiter, login);
-router.post('/forgot-password', forgotPassword);
-router.post('/reset-password', resetPassword);
-router.post('/verify-email', verifyEmail);
-router.post('/resend-verification', resendVerificationEmail);
+router.post('/forgot-password', otpLimiter, forgotPassword);
+router.post('/reset-password', otpLimiter, resetPassword);
+router.post('/verify-email', otpLimiter, verifyEmail);
+router.post('/resend-verification', otpLimiter, resendVerificationEmail);
 router.post('/change-password', authenticateToken, changePassword);
 
 router.get('/oauth/status', oauthStatus);

@@ -237,7 +237,7 @@ function toClientUser(user: User) {
 }
 
 function issueTokenAndRedirect(req: Request, res: Response, user: User, origin?: string) {
-  const token = jwt.sign({ userId: user.id, email: user.email }, getJwtSecret(), {
+  const token = jwt.sign({ userId: user.id, email: user.email, tokenVersion: user.tokenVersion || 0 }, getJwtSecret(), {
     expiresIn: JWT_EXPIRES_IN,
   });
   const setup = accountReady(user) ? '1' : '0';
@@ -507,7 +507,7 @@ export async function googleIdToken(req: Request, res: Response) {
       });
     }
     const ready = accountReady(user);
-    const token = jwt.sign({ userId: user.id, email: user.email }, getJwtSecret(), {
+    const token = jwt.sign({ userId: user.id, email: user.email, tokenVersion: user.tokenVersion || 0 }, getJwtSecret(), {
       expiresIn: JWT_EXPIRES_IN,
     });
     return res.json({

@@ -37,6 +37,16 @@ export function passesDealbreakers(viewer: RankableUser, candidate: RankableUser
   if (bars.includes('smoking') && candidate.smoking === 'yes') return false;
   if (bars.includes('drinking') && candidate.drinking === 'yes') return false;
   if (bars.includes('kids') && candidate.hasKids === 'yes') return false;
+  const theirs = normalizeDealbreakers(candidate.dealbreakers);
+  if (theirs.includes('verified') && !isVerifiedUser(viewer)) return false;
+  if (theirs.includes('intent')) {
+    const mine = normalizeRelationshipIntent(viewer.relationshipIntent);
+    const other = normalizeRelationshipIntent(candidate.relationshipIntent);
+    if (mine && other && mine !== other) return false;
+  }
+  if (theirs.includes('smoking') && viewer.smoking === 'yes') return false;
+  if (theirs.includes('drinking') && viewer.drinking === 'yes') return false;
+  if (theirs.includes('kids') && viewer.hasKids === 'yes') return false;
   return true;
 }
 

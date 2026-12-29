@@ -207,6 +207,14 @@ function rowToUser(row: { id: string; email: string; password: string; name: str
     sessionCount: typeof data.sessionCount === 'number' ? data.sessionCount : 0,
     lastSessionAt: (data.lastSessionAt as string) ?? null,
     lastFeaturePulseAt: (data.lastFeaturePulseAt as string) ?? null,
+    connectionStreak: typeof data.connectionStreak === 'number' ? data.connectionStreak : 0,
+    streakFreezeUntil: (data.streakFreezeUntil as string) ?? null,
+    lastMomentumCompleteDay: (data.lastMomentumCompleteDay as string) ?? null,
+    campusVerified: data.campusVerified === true,
+    campusEmail: (data.campusEmail as string) ?? null,
+    tokenVersion: typeof data.tokenVersion === 'number' ? data.tokenVersion : 0,
+    extraChatSlotUntil: (data.extraChatSlotUntil as string) ?? null,
+    reviveTokens: typeof data.reviveTokens === 'number' ? data.reviveTokens : 0,
   } as User;
 }
 
@@ -235,7 +243,9 @@ function userToData(u: Partial<User>): Record<string, unknown> {
     'isVerified', 'relationshipIntent', 'voicePrompt', 'referralCode', 'referredBy', 'visibilityBoostUntil',
     'discoverVerifiedOnly', 'discoverRelationshipIntent', 'blindVibeEnabled',
     'smoking', 'drinking', 'hasKids', 'dealbreakers', 'freeTonightUntil', 'freeTonightActivity',
-    'role', 'sessionCount', 'lastSessionAt', 'lastFeaturePulseAt'] as const;
+    'role', 'sessionCount', 'lastSessionAt', 'lastFeaturePulseAt',
+    'connectionStreak', 'streakFreezeUntil', 'lastMomentumCompleteDay', 'campusVerified', 'campusEmail',
+    'tokenVersion', 'extraChatSlotUntil', 'reviveTokens'] as const;
   for (const k of keys) {
     if ((u as any)[k] !== undefined) data[k] = (u as any)[k];
   }

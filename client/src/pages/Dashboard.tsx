@@ -46,6 +46,8 @@ import DateSafetyMonitor from '../components/DateSafetyMonitor';
 import SchoolDailyNotification from '../components/SchoolDailyNotification';
 import RecapBanner from '../components/recap/RecapBanner';
 import ChatCapacityBanner from '../components/ChatCapacityBanner';
+import DailyMomentumBar from '../components/DailyMomentumBar';
+import LiveScenePanel from '../components/LiveScenePanel';
 import DateCheckinBanner from '../components/DateCheckinBanner';
 import FeaturePulseCard from '../components/FeaturePulseCard';
 import AppUpdateBanners from '../components/AppUpdateBanners';
@@ -620,6 +622,8 @@ const Dashboard = () => {
       <AppUpdateBanners />
       <FeaturePulseCard />
       <ChatCapacityBanner />
+      <DailyMomentumBar />
+      <LiveScenePanel />
       <SchoolDailyNotification
         onOpenGuides={(categoryId) => {
           setOpenWidget('compatibility');

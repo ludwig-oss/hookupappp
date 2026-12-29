@@ -4,6 +4,7 @@
  */
 
 import { inferMediaTypeFromUrl } from './mediaType.js';
+import { stripExifFromBuffer, stripExifFromDataUrl } from './stripExif.js';
 
 function base64ToDataUrl(base64: string, mimeType: string = 'image/jpeg'): string {
   if (base64.startsWith('data:')) return base64;
@@ -30,6 +31,7 @@ export function useCloudinary(): boolean {
  */
 export async function uploadImage(data: string, folder: string = 'profile'): Promise<string> {
   if (isRemoteMediaUrl(data)) return data.trim();
+  const cleaned = stripExifFromDataUrl(data.startsWith('data:') ? data : base64ToDataUrl(data));
   if (useCloudinary()) {
     const { v2: cloudinary } = await import('cloudinary');
     cloudinary.config({
@@ -37,14 +39,13 @@ export async function uploadImage(data: string, folder: string = 'profile'): Pro
       api_key: process.env.CLOUDINARY_API_KEY,
       api_secret: process.env.CLOUDINARY_API_SECRET,
     });
-    const dataUri = data.startsWith('data:') ? data : base64ToDataUrl(data);
-    const result = await cloudinary.uploader.upload(dataUri, {
+    const result = await cloudinary.uploader.upload(cleaned, {
       folder: `aswp/${folder}`,
       resource_type: 'image',
     });
     return result.secure_url;
   }
-  return data.startsWith('data:') ? data : base64ToDataUrl(data);
+  return cleaned;
 }
 
 /**
@@ -53,7 +54,8 @@ export async function uploadImage(data: string, folder: string = 'profile'): Pro
  */
 export async function uploadMedia(data: string, folder: string = 'media'): Promise<string> {
   if (isRemoteMediaUrl(data)) return data.trim();
-  const dataUri = data.startsWith('data:') ? data : base64ToDataUrl(data);
+  const rawUri = data.startsWith('data:') ? data : base64ToDataUrl(data);
+  const dataUri = inferMediaTypeFromUrl(rawUri) === 'video' ? rawUri : stripExifFromDataUrl(rawUri);
   const isVideo = inferMediaTypeFromUrl(dataUri) === 'video';
   if (useCloudinary()) {
     const { v2: cloudinary } = await import('cloudinary');
@@ -78,6 +80,7 @@ export async function uploadMediaBuffer(
   folder: string = 'media'
 ): Promise<string> {
   const isVideo = mimeType.startsWith('video/');
+  const safeBuffer = isVideo ? buffer : stripExifFromBuffer(buffer);
   if (useCloudinary()) {
     const { v2: cloudinary } = await import('cloudinary');
     cloudinary.config({
@@ -96,11 +99,11 @@ export async function uploadMediaBuffer(
           resolve(result.secure_url);
         }
       );
-      stream.end(buffer);
+      stream.end(safeBuffer);
     });
   }
-  if (buffer.length > 3_500_000) {
+  if (safeBuffer.length > 3_500_000) {
     throw new Error('File is too large for local storage. Try a smaller photo.');
   }
-  return `data:${mimeType || 'application/octet-stream'};base64,${buffer.toString('base64')}`;
+  return `data:${mimeType || 'application/octet-stream'};base64,${safeBuffer.toString('base64')}`;
 }

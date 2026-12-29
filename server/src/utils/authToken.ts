@@ -16,9 +16,17 @@ export function wantsStayLoggedIn(body: { stayLoggedIn?: unknown }): boolean {
   return body.stayLoggedIn !== false;
 }
 
-export function signAuthToken(user: { id: string; email: string }, stayLoggedIn: boolean): string {
+export function signAuthToken(
+  user: { id: string; email: string; tokenVersion?: number },
+  stayLoggedIn: boolean
+): string {
   return jwt.sign(
-    { userId: user.id, email: user.email, stayLoggedIn: Boolean(stayLoggedIn) },
+    {
+      userId: user.id,
+      email: user.email,
+      stayLoggedIn: Boolean(stayLoggedIn),
+      tokenVersion: user.tokenVersion || 0,
+    },
     getJwtSecret(),
     { expiresIn: stayLoggedIn ? JWT_STAY_LOGGED_IN : JWT_SESSION }
   );

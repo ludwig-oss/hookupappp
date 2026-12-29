@@ -172,6 +172,9 @@ export async function postRespond(req: Request, res: Response) {
     const { matchId, accept } = req.body || {};
     if (!matchId) return res.status(400).json({ error: 'matchId is required' });
     const match = await respondMatch(uid(req), matchId, Boolean(accept));
+    if (accept) {
+      void import('../models/dailyMomentum.js').then(({ recordMomentum }) => recordMomentum(uid(req), 'scene')).catch(() => undefined);
+    }
     const other = match.userId1 === uid(req) ? match.userId2 : match.userId1;
     notifyDateMatch(other, { matchId: match.id, fromUserId: uid(req), status: match.status });
     res.json({ match });

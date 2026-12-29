@@ -19,6 +19,8 @@ import { readFile, writeFile } from 'fs/promises';
 import { join } from 'path';
 import { v4 as uuidv4 } from 'uuid';
 import { uploadImage, uploadMedia, isRemoteMediaUrl } from '../utils/storage.js';
+import { stripExactLocation } from '../utils/locationPrivacy.js';
+import { signedMediaPath } from '../utils/signedMedia.js';
 import { inferMediaTypeFromUrl } from '../utils/mediaType.js';
 import {
   isValidDescriptor,
@@ -279,6 +281,7 @@ export const getUserProfile = async (req: Request, res: Response) => {
       drinking: (user as any).drinking ?? null,
       hasKids: (user as any).hasKids ?? null,
       dealbreakers: Array.isArray((user as any).dealbreakers) ? (user as any).dealbreakers : [],
+      campusVerified: Boolean((user as any).campusVerified),
       freeTonightUntil: (user as any).freeTonightUntil ?? null,
       freeTonightActivity: (user as any).freeTonightActivity ?? null,
       role: (user as any).role === 'GUIDE' || (user as any).role === 'ADMIN' ? (user as any).role : 'USER',
@@ -290,6 +293,23 @@ export const getUserProfile = async (req: Request, res: Response) => {
     };
     if (!viewingOwnProfile) {
       delete profile.closeFriendIds;
+      const stripped = stripExactLocation(profile);
+      Object.assign(profile, stripped);
+      delete profile.location;
+      delete profile.homeLocation;
+      delete profile.email;
+      delete profile.phoneNumber;
+      delete profile.blockedUsers;
+      delete profile.mutedUsers;
+      delete profile.unmatchedUsers;
+      delete profile.campusEmail;
+      delete profile.tokenVersion;
+      delete profile.pinRecoveryToken;
+      delete profile.pinRecoveryAnswer;
+      delete profile.loginCode;
+      if (profile.publicFigureIdImage) {
+        profile.publicFigureIdImage = signedMediaPath(String(user.id), 'id-image');
+      }
     }
 
     try {

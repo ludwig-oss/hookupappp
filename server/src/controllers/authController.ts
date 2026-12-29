@@ -11,6 +11,7 @@ import { resolveUserByIdentifier, verifyLoginSecret, loginFailureMessage, upgrad
 import { isValidPinFormat, normalizePinDigits } from '../utils/pin.js';
 import { runWithSystem } from '../db/context.js';
 import { signAuthToken, wantsStayLoggedIn } from '../utils/authToken.js';
+import { lastLoginAgent, writeAudit } from '../models/securityAudit.js';
 
 const JWT_EXPIRES_IN = '7d';
 
@@ -137,7 +138,7 @@ export const signup = async (req: Request, res: Response) => {
       await updateUserProfile(user.id, { phoneNumber: normalizedPhone });
     }
 
-    const token = jwt.sign({ userId: user.id, email: user.email }, getJwtSecret(), { expiresIn: JWT_EXPIRES_IN });
+    const token = jwt.sign({ userId: user.id, email: user.email, tokenVersion: user.tokenVersion || 0 }, getJwtSecret(), { expiresIn: JWT_EXPIRES_IN });
 
     const userForClient = toClientUser(user);
 
@@ -192,6 +193,15 @@ export const login = async (req: Request, res: Response) => {
     await upgradeLegacyPasswordHashes(user, secret);
 
     const token = signAuthToken(user, wantsStayLoggedIn({ stayLoggedIn }));
+    const agent = String(req.headers['user-agent'] || '');
+    const ip = String(req.headers['x-forwarded-for'] || req.ip || '');
+    const previousAgent = await lastLoginAgent(String(user.id)).catch(() => null);
+    await writeAudit({
+      userId: String(user.id),
+      event: previousAgent && previousAgent !== agent ? 'login_new_device' : 'login',
+      ip,
+      userAgent: agent,
+    }).catch(() => undefined);
 
     res.json({
       message: 'Login successful',
@@ -362,7 +372,7 @@ export const verifyEmail = async (req: Request, res: Response) => {
     await verifyUserEmail(user.id);
 
     // Generate JWT token for immediate login after verification
-    const jwtToken = jwt.sign({ userId: user.id, email: user.email }, getJwtSecret(), {
+    const jwtToken = jwt.sign({ userId: user.id, email: user.email, tokenVersion: user.tokenVersion || 0 }, getJwtSecret(), {
       expiresIn: JWT_EXPIRES_IN,
     });
 
@@ -478,8 +488,18 @@ export const changePassword = async (req: Request, res: Response) => {
     } else {
       await updateUserPassword(user.id, hashedPassword);
     }
+    const nextVersion = (user.tokenVersion || 0) + 1;
+    await updateUserProfile(user.id, { tokenVersion: nextVersion });
+    await writeAudit({
+      userId: String(user.id),
+      event: 'password_change',
+      ip: String(req.headers['x-forwarded-for'] || req.ip || ''),
+      userAgent: String(req.headers['user-agent'] || ''),
+    }).catch(() => undefined);
+    const fresh = await getUserById(user.id);
+    const token = signAuthToken(fresh || { ...user, tokenVersion: nextVersion }, true);
 
-    res.json({ message: 'Password changed successfully' });
+    res.json({ message: 'Password changed successfully', token });
   } catch (error) {
     console.error('Change password error:', error);
     res.status(500).json({ error: 'Internal server error' });

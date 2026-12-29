@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { getAllUsers, updateUserLocation } from '../models/user.js';
 import { createBuzz, getIncomingBuzz, getOutgoingBuzz, respondToBuzz, tryMutualNearbyBuzz } from '../models/nearby.js';
 import { ensureMatchConversation } from '../models/chat.js';
+import { distanceLabel, roundDistanceMeters } from '../utils/locationPrivacy.js';
 
 function haversineMeters(lat1: number, lon1: number, lat2: number, lon2: number): number {
   const R = 6371000;
@@ -62,12 +63,14 @@ export const getNearbyUsers = async (req: Request, res: Response) => {
           name: u.name,
           username: u.username,
           profilePicture: u.profilePicture,
-          distanceMeters: Math.round(distance),
-          accuracy: u.location?.accuracy,
+          exactMeters: distance,
+          distanceMeters: roundDistanceMeters(distance),
+          distanceLabel: distanceLabel(distance),
           lastSeenAt: u.location?.updatedAt,
         };
       })
-      .filter(u => u.distanceMeters <= NEARBY_METERS)
+      .filter(u => u.exactMeters <= NEARBY_METERS)
+      .map(({ exactMeters: _exact, ...row }) => row)
       .sort((a, b) => a.distanceMeters - b.distanceMeters);
 
     res.json({ nearby, radiusMeters: NEARBY_METERS, activeWindowMs: ACTIVE_MS });

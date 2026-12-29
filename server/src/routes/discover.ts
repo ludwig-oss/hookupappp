@@ -13,13 +13,14 @@ import {
 } from '../controllers/discoverController.js';
 import { authenticateToken } from '../middleware/auth.js';
 import { requirePhotoUnlocked } from '../middleware/requirePhotoUnlocked.js';
+import { discoveryLimiter, searchLimiter } from '../middleware/rateLimit.js';
 
 const router = express.Router();
 
 // Public routes
-router.get('/cities', getAllCities);
-router.get('/city', searchByCity);
-router.get('/places', searchPlaces);
+router.get('/cities', discoveryLimiter, getAllCities);
+router.get('/city', discoveryLimiter, searchByCity);
+router.get('/places', searchLimiter, searchPlaces);
 
 // Authenticated routes (signup onboarding can set preferences before email/phone verification)
 router.use(authenticateToken);
@@ -30,7 +31,7 @@ router.get('/matches', getMatches);
 router.post('/interest', requirePhotoUnlocked, showInterest);
 router.get('/interests', getMyInterests);
 router.post('/interest/respond', requirePhotoUnlocked, respondInterest);
-router.get('/places/:placeId/users', getPlaceUsers);
+router.get('/places/:placeId/users', discoveryLimiter, getPlaceUsers);
 
 export default router;
 

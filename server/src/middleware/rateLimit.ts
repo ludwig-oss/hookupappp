@@ -47,6 +47,47 @@ export const loginLimiter = rateLimit({
   keyGenerator: (req) => `login:${clientIp(req)}`,
 });
 
+/** OTP / verification resend and password-reset codes. */
+export const otpLimiter = rateLimit({
+  windowMs: getWindowMs(15),
+  max: isProd ? 12 : 80,
+  message: { error: 'Too many verification attempts. Wait a few minutes and try again.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+  validate: { trustProxy: isProd },
+  keyGenerator: (req) => `otp:${clientIp(req)}`,
+});
+
+/** Discovery feeds — stops bots from scraping nearby profiles. */
+export const discoveryLimiter = rateLimit({
+  windowMs: getWindowMs(1),
+  max: isProd ? 60 : 240,
+  message: { error: 'Discovery is moving too fast. Pause a moment and try again.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+  validate: { trustProxy: isProd },
+  keyGenerator: (req) => {
+    const uid = authedUserId(req);
+    if (uid) return `discover:user:${uid}`;
+    return `discover:ip:${clientIp(req)}`;
+  },
+});
+
+/** Username / vibe / place search. */
+export const searchLimiter = rateLimit({
+  windowMs: getWindowMs(1),
+  max: isProd ? 30 : 120,
+  message: { error: 'Too many searches. Slow down and try again.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+  validate: { trustProxy: isProd },
+  keyGenerator: (req) => {
+    const uid = authedUserId(req);
+    if (uid) return `search:user:${uid}`;
+    return `search:ip:${clientIp(req)}`;
+  },
+});
+
 function authedUserId(req: Request): string | null {
   const header = req.headers.authorization;
   if (typeof header !== 'string' || !header.startsWith('Bearer ')) return null;

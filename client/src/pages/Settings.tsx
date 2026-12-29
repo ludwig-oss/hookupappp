@@ -4,6 +4,7 @@ import axios from 'axios';
 import { API_BASE } from '../api/config';
 import SettingsWidgetFull from '../components/widgets/SettingsWidgetFull';
 import FeaturePulseCard from '../components/FeaturePulseCard';
+import SecurityHardeningPanel from '../components/SecurityHardeningPanel';
 import { staffAPI } from '../api/pulse';
 import { useTranslation } from '../context/LanguageContext';
 import './Dashboard.css';
@@ -63,6 +64,7 @@ const Settings = () => {
       </div>
       <div className="holographic-panel left-panel" style={{ maxWidth: '720px', margin: '0 auto' }}>
         <SettingsWidgetFull />
+        <SecurityHardeningPanel />
         <div style={{ marginTop: 16 }}>
           <h3>Suggest a Feature</h3>
           <FeaturePulseCard forceOpen />

@@ -1,0 +1,139 @@
+.momentum-bar,
+.live-scene-wrap,
+.missed-vibes,
+.profile-reaction-bar,
+.double-date-panel,
+.security-panel {
+  margin: 10px 12px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 143, 171, 0.35);
+  background: rgba(12, 8, 24, 0.72);
+  color: #fff;
+}
+
+.momentum-bar-top {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-family: Orbitron, monospace;
+  font-size: 12px;
+}
+
+.momentum-streak { margin-left: auto; color: #ff8fab; }
+
+.momentum-track {
+  height: 8px;
+  margin-top: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.momentum-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #ff6b9d, #c084fc);
+}
+
+.momentum-hint,
+.live-scene-copy,
+.missed-vibes p,
+.double-date-panel p,
+.security-panel p {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: #d1d5db;
+}
+
+.momentum-freeze,
+.live-scene-pill,
+.missed-vibes-toggle,
+.live-scene-actions button,
+.profile-reaction-stickers button,
+.double-date-row button,
+.security-panel button,
+.challenge-card button {
+  margin-top: 8px;
+  border: 1px solid rgba(255, 143, 171, 0.6);
+  background: rgba(255, 107, 157, 0.16);
+  color: #fff;
+  border-radius: 999px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+
+.live-scene-pill.is-on { background: rgba(192, 132, 252, 0.28); }
+
+.live-scene-card input,
+.double-date-row input,
+.security-panel input,
+.profile-reaction-bar input,
+.live-scene-challenges input {
+  width: 100%;
+  margin-top: 8px;
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(0, 0, 0, 0.35);
+  color: #fff;
+}
+
+.live-scene-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.live-scene-modes button {
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: transparent;
+  color: #fff;
+  padding: 4px 10px;
+}
+
+.live-scene-modes button.is-active {
+  background: rgba(255, 107, 157, 0.3);
+}
+
+.live-scene-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.challenge-card,
+.scene-person,
+.double-date-link,
+.missed-vibe-row {
+  margin-top: 8px;
+  padding: 8px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.scene-person,
+.missed-vibe-row {
+  display: flex;
+  flex-direction: column;
+  color: #fff;
+  text-decoration: none;
+}
+
+.missed-vibe-row {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+
+.missed-vibe-row img {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.profile-reaction-stickers { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.double-date-row { display: flex; gap: 8px; align-items: center; }
+
+.live-scene-error { color: #fca5a5; font-size: 12px; }
+
+.security-revoke { background: rgba(239, 68, 68, 0.2); border-color: #ef4444; }

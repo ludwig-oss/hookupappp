@@ -23,6 +23,7 @@ import {
   publicConversationMeta,
   recordMessageOnState,
 } from '../models/connectionMechanics.js';
+import { isThoughtfulOpener, recordMomentum } from '../models/dailyMomentum.js';
 import { getConversationState } from '../models/conversationState.js';
 
 function isBlocked(blocker: string[], blocked: string): boolean {
@@ -171,6 +172,8 @@ export const sendMessage = async (req: Request, res: Response) => {
       });
     }
 
+    const prior = await getConversation(userId, toUserId);
+    const otherSpoke = prior.some((row) => String(row.fromUserId) === String(toUserId));
     const message = await createMessage({
       fromUserId: userId,
       toUserId,
@@ -178,6 +181,11 @@ export const sendMessage = async (req: Request, res: Response) => {
       kind: icebreaker ? 'icebreaker' : 'text',
       payload: icebreaker ? { icebreaker } : null,
     });
+    if (otherSpoke) {
+      void recordMomentum(userId, 'reply').catch(() => undefined);
+    } else if (icebreaker || isThoughtfulOpener(content)) {
+      void recordMomentum(userId, 'opener').catch(() => undefined);
+    }
     await recordMessageOnState(userId, toUserId, message, icebreaker);
 
     notifyNewMessage(toUserId, { fromUserId: userId, conversationId: userId, messageId: message.id });

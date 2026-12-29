@@ -16,6 +16,8 @@ import { hasHandledNearbyPerson, markProximityBannerShown, NEARBY_HANDLED_EVENT,
 import './Widget.css';
 import '../ChatCapacityBanner.css';
 import DiscoveryExtras, { VibeBadges } from '../DiscoveryExtras';
+import MissedVibesDrawer from '../MissedVibesDrawer';
+import { sceneHubAPI } from '../../api/sceneHub';
 import type { VibeUser } from '../../api/vibe';
 
 const locationApi = {
@@ -494,6 +496,7 @@ const ConnectionsWidget = () => {
 
   const handlePassNearby = (personId: string) => {
     markProximityBannerShown('nearby-match', personId);
+    void sceneHubAPI.recordMissed(personId).catch(() => undefined);
     setComfortingMessage('Passed. The next person nearby can fill this slot.');
     setTimeout(() => setComfortingMessage(null), 2500);
   };
@@ -869,6 +872,7 @@ const ConnectionsWidget = () => {
           setVibeLabel(label);
         }}
       />
+      <MissedVibesDrawer />
       {vibeUsers.length > 0 && (
         <div style={{ marginBottom: 14 }}>
           <p style={{ margin: '0 0 8px', color: '#ff8fab', fontSize: 12, fontFamily: 'Orbitron, monospace' }}>

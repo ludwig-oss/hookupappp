@@ -26,7 +26,11 @@ export const authenticateToken = async (req: AuthRequest, res: Response, next: N
   }
 
   try {
-    const decoded = jwt.verify(token, getJwtSecret()) as { userId?: string | number; email?: string };
+    const decoded = jwt.verify(token, getJwtSecret()) as {
+      userId?: string | number;
+      email?: string;
+      tokenVersion?: number;
+    };
     const uid = decoded.userId != null ? String(decoded.userId) : '';
     if (!uid) {
       return res.status(401).json({ error: 'Invalid token' });
@@ -41,6 +45,11 @@ export const authenticateToken = async (req: AuthRequest, res: Response, next: N
           error: u?.suspensionReason || 'Account suspended',
           suspensionUntil: u?.suspensionUntil,
         });
+      }
+      const tokenVersion = typeof decoded.tokenVersion === 'number' ? decoded.tokenVersion : 0;
+      const currentVersion = typeof u?.tokenVersion === 'number' ? u.tokenVersion : 0;
+      if (u && tokenVersion !== currentVersion) {
+        return res.status(401).json({ error: 'Session expired. Sign in again.', code: 'SESSION_REVOKED' });
       }
     } catch {
       // If user lookup fails, continue; token auth still works for dev/offline

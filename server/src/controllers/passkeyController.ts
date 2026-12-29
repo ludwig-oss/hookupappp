@@ -35,8 +35,8 @@ function sanitizeUserForClient(user: Awaited<ReturnType<typeof getUserById>>) {
   };
 }
 
-function issueToken(userId: string): string {
-  return jwt.sign({ userId }, JWT_SECRET, { expiresIn: '7d' });
+function issueToken(userId: string, tokenVersion = 0): string {
+  return jwt.sign({ userId, tokenVersion }, JWT_SECRET, { expiresIn: '7d' });
 }
 
 /** GET options to register a passkey (requires auth). */
@@ -194,7 +194,7 @@ export async function passkeyLoginVerify(req: Request, res: Response) {
     const user = await getUserById(userId);
     if (!user) return res.status(404).json({ error: 'User not found' });
 
-    const token = issueToken(userId);
+    const token = issueToken(userId, user.tokenVersion || 0);
     res.json({
       message: 'Signed in with passkey',
       token,

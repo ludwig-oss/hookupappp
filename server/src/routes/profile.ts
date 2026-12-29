@@ -17,6 +17,7 @@ import {
 } from '../controllers/profileController.js';
 import { authenticateToken } from '../middleware/auth.js';
 import { requirePhotoUnlocked } from '../middleware/requirePhotoUnlocked.js';
+import { requireSelf } from '../middleware/requireOwner.js';
 
 const router = express.Router();
 
@@ -29,7 +30,7 @@ router.get('/:userId', getUserProfile);
 // Update current user (use /me so auth user is always targeted)
 router.put('/me', updateUserProfileInfo);
 router.put('/highlights/reorder', requirePhotoUnlocked, reorderUserHighlights);
-router.put('/:userId', updateUserProfileInfo);
+router.put('/:userId', requireSelf('userId'), updateUserProfileInfo);
 router.post('/picture', uploadProfilePicture);
 router.post('/verify-photo', submitPhotoVerification);
 router.post('/stories', requirePhotoUnlocked, addUserStory);

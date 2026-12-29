@@ -55,6 +55,7 @@ export async function getVibeQueue(req: Request, res: Response) {
     const q = String(req.query.q || '');
     const seedUserId = typeof req.query.seedUserId === 'string' ? req.query.seedUserId : null;
     const result = await rankVibeQueue(userId, q, seedUserId);
+    void import('../models/dailyMomentum.js').then(({ recordMomentum }) => recordMomentum(userId, 'picks')).catch(() => undefined);
     res.json(result);
   } catch (error: any) {
     res.status(500).json({ error: error.message || 'Could not search vibes' });

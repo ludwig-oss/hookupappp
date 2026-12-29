@@ -188,6 +188,15 @@ function rowToUser(row: { id: string; email: string; password: string; name: str
     aiGuideId: (data.aiGuideId as string) ?? null,
     dateLookingFor: Array.isArray(data.dateLookingFor) ? (data.dateLookingFor as string[]) : [],
     isPaused: data.isPaused === true,
+    isVerified: Boolean(data.isVerified || data.photoVerifiedAt),
+    relationshipIntent: (data.relationshipIntent as User['relationshipIntent']) ?? null,
+    voicePrompt: (data.voicePrompt as User['voicePrompt']) ?? null,
+    referralCode: (data.referralCode as string) ?? null,
+    referredBy: (data.referredBy as string) ?? null,
+    visibilityBoostUntil: (data.visibilityBoostUntil as string) ?? null,
+    discoverVerifiedOnly: data.discoverVerifiedOnly === true,
+    discoverRelationshipIntent: (data.discoverRelationshipIntent as string) ?? null,
+    blindVibeEnabled: data.blindVibeEnabled === true,
   } as User;
 }
 
@@ -212,7 +221,9 @@ function userToData(u: Partial<User>): Record<string, unknown> {
     'guideProgramAreasChosenAt', 'guideProgramStartedAt', 'guideProgramEvalDueAt', 'guideProgramEvaluatedAt',
     'guideProgramGrade', 'guideProgramProgressed', 'guideProgramGuideId', 'aiGuideId', 'dateLookingFor', 'isPaused',
     'googleId', 'googleIds', 'facebookId',
-    'qualifiedCoach', 'coachStarRating', 'loginCode', 'loginCodeExpiry'] as const;
+    'qualifiedCoach', 'coachStarRating', 'loginCode', 'loginCodeExpiry',
+    'isVerified', 'relationshipIntent', 'voicePrompt', 'referralCode', 'referredBy', 'visibilityBoostUntil',
+    'discoverVerifiedOnly', 'discoverRelationshipIntent', 'blindVibeEnabled'] as const;
   for (const k of keys) {
     if ((u as any)[k] !== undefined) data[k] = (u as any)[k];
   }

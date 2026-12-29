@@ -220,6 +220,16 @@ export interface User {
   dateLookingFor?: string[] | null;
   /** Tinder-style pause. Profile stays saved and is hidden from discovery until this is cleared. */
   isPaused?: boolean;
+  /** Selfie / pose verification badge. Mirrors photoVerifiedAt when the live check succeeds. */
+  isVerified?: boolean;
+  relationshipIntent?: 'long_term' | 'long_term_open_short' | 'casual' | 'figuring_out' | null;
+  voicePrompt?: { url: string; durationSec: number; promptText: string } | null;
+  referralCode?: string | null;
+  referredBy?: string | null;
+  visibilityBoostUntil?: string | null;
+  discoverVerifiedOnly?: boolean;
+  discoverRelationshipIntent?: string | null;
+  blindVibeEnabled?: boolean;
 }
 
 const DB_PATH = join(__dirname, '..', 'data', 'users.json');
@@ -324,6 +334,15 @@ async function readUsers(): Promise<User[]> {
       guideProgramGuideId: (user as any).guideProgramGuideId ?? null,
       aiGuideId: (user as any).aiGuideId ?? null,
       dateLookingFor: Array.isArray((user as any).dateLookingFor) ? (user as any).dateLookingFor : [],
+      isVerified: Boolean((user as any).isVerified || (user as any).photoVerifiedAt),
+      relationshipIntent: (user as any).relationshipIntent ?? null,
+      voicePrompt: (user as any).voicePrompt ?? null,
+      referralCode: (user as any).referralCode ?? null,
+      referredBy: (user as any).referredBy ?? null,
+      visibilityBoostUntil: (user as any).visibilityBoostUntil ?? null,
+      discoverVerifiedOnly: (user as any).discoverVerifiedOnly === true,
+      discoverRelationshipIntent: (user as any).discoverRelationshipIntent ?? null,
+      blindVibeEnabled: (user as any).blindVibeEnabled === true,
     }));
     const { mergeUsersWithSimulator } = await import('../simulator/runtime.js');
     lastGoodUsers = mapped as User[];

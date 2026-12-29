@@ -83,6 +83,15 @@ export const postInterest = async (req: Request, res: Response) => {
     if (!userId || !toUserId) {
       return res.status(400).json({ error: 'toUserId required' });
     }
+    try {
+      const { getChatCapacity } = await import('../models/connectionMechanics.js');
+      const capacity = await getChatCapacity(userId);
+      if (capacity.paused) {
+        return res.status(403).json({ error: capacity.banner, code: 'CHAT_LIMIT', capacity });
+      }
+    } catch {
+      /* ignore */
+    }
     const result = await sendWalkInterest(userId, toUserId);
     if (result.mutual) {
       const opener = "You're matched nearby! Reply within 24 hours or the match ends — say hi! 💬";

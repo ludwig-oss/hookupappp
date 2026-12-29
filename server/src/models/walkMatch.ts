@@ -30,6 +30,10 @@ export interface WalkSuggestion {
   matchScore: number;
   tags: string[];
   isOnline: boolean;
+  isVerified?: boolean;
+  relationshipIntent?: string | null;
+  relationshipIntentLabel?: string | null;
+  voicePrompt?: { url: string; durationSec: number; promptText: string } | null;
 }
 
 const INTERESTS_PATH = join(process.cwd(), 'server', 'data', 'walk-interests.json');
@@ -333,7 +337,21 @@ export async function getWalkSuggestions(
 
     const { score, reason, tags } = scorePair(viewer, other);
     const proximityBoost = Math.max(0, 25 - Math.floor(distance / 5));
-    const finalScore = score + proximityBoost + (isOnline ? 8 : 0);
+    let fairness = 0;
+    try {
+      const { fairnessBoostForWalk, matchesDiscoveryFilters } = await import('./connectionMechanics.js');
+      if (!matchesDiscoveryFilters(viewerRaw, other, {
+        verifiedOnly: viewerRaw.discoverVerifiedOnly,
+        relationshipIntent: viewerRaw.discoverRelationshipIntent,
+      })) continue;
+      fairness = await fairnessBoostForWalk(other);
+    } catch {
+      fairness = 0;
+    }
+    const finalScore = score + proximityBoost + (isOnline ? 8 : 0) + fairness;
+    const intent = other.relationshipIntent ?? null;
+    const { RELATIONSHIP_INTENT_LABELS, isVerifiedUser, normalizeRelationshipIntent } = await import('./connectionMechanics.js');
+    const normalizedIntent = normalizeRelationshipIntent(intent);
 
     suggestions.push({
       id: other.id,
@@ -345,6 +363,10 @@ export async function getWalkSuggestions(
       matchScore: finalScore,
       tags,
       isOnline,
+      isVerified: isVerifiedUser(other),
+      relationshipIntent: normalizedIntent,
+      relationshipIntentLabel: normalizedIntent ? RELATIONSHIP_INTENT_LABELS[normalizedIntent] : null,
+      voicePrompt: other.voicePrompt ?? null,
     });
   }
 

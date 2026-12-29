@@ -1,7 +1,18 @@
 import { query } from './index.js';
 import type { Message } from '../models/chat.js';
 
-function rowToMessage(row: { id: string; from_user_id: string; to_user_id: string; content: string; created_at: Date; read: boolean }): Message {
+type MessageRow = {
+  id: string;
+  from_user_id: string;
+  to_user_id: string;
+  content: string;
+  created_at: Date;
+  read: boolean;
+  kind?: string | null;
+  payload?: Record<string, unknown> | null;
+};
+
+function rowToMessage(row: MessageRow): Message {
   return {
     id: row.id,
     fromUserId: row.from_user_id,
@@ -9,16 +20,18 @@ function rowToMessage(row: { id: string; from_user_id: string; to_user_id: strin
     content: row.content,
     createdAt: row.created_at,
     read: row.read,
+    kind: (row.kind as Message['kind']) || 'text',
+    payload: row.payload ?? null,
   };
 }
 
 export async function createMessage(messageData: Omit<Message, 'id' | 'createdAt' | 'read'>): Promise<Message> {
   const id = Date.now().toString();
   await query(
-    'INSERT INTO messages (id, from_user_id, to_user_id, content, read) VALUES ($1, $2, $3, $4, false)',
-    [id, messageData.fromUserId, messageData.toUserId, messageData.content]
+    'INSERT INTO messages (id, from_user_id, to_user_id, content, read, kind, payload) VALUES ($1, $2, $3, $4, false, $5, $6)',
+    [id, messageData.fromUserId, messageData.toUserId, messageData.content, messageData.kind || 'text', messageData.payload ?? null]
   );
-  const res = await query<{ id: string; from_user_id: string; to_user_id: string; content: string; created_at: Date; read: boolean }>(
+  const res = await query<MessageRow>(
     'SELECT * FROM messages WHERE id = $1',
     [id]
   );
@@ -28,7 +41,7 @@ export async function createMessage(messageData: Omit<Message, 'id' | 'createdAt
 }
 
 export async function getConversation(userId1: string, userId2: string): Promise<Message[]> {
-  const res = await query<{ id: string; from_user_id: string; to_user_id: string; content: string; created_at: Date; read: boolean }>(
+  const res = await query<MessageRow>(
     `SELECT * FROM messages
      WHERE (from_user_id = $1 AND to_user_id = $2) OR (from_user_id = $2 AND to_user_id = $1)
      ORDER BY created_at ASC`,
@@ -38,7 +51,7 @@ export async function getConversation(userId1: string, userId2: string): Promise
 }
 
 export async function getUserConversations(userId: string): Promise<{ userId: string; lastMessage: Message; unreadCount: number }[]> {
-  const res = await query<{ id: string; from_user_id: string; to_user_id: string; content: string; created_at: Date; read: boolean }>(
+  const res = await query<MessageRow>(
     `SELECT * FROM messages
      WHERE from_user_id = $1 OR to_user_id = $1
      ORDER BY created_at DESC`,
@@ -65,7 +78,7 @@ export async function getUserConversations(userId: string): Promise<{ userId: st
 }
 
 export async function listMessagesForUser(userId: string): Promise<Message[]> {
-  const res = await query<{ id: string; from_user_id: string; to_user_id: string; content: string; created_at: Date; read: boolean }>(
+  const res = await query<MessageRow>(
     `SELECT * FROM messages
      WHERE from_user_id = $1 OR to_user_id = $1
      ORDER BY created_at ASC`,

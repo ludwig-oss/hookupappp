@@ -29,6 +29,9 @@ const JSON_STORES = [
   'gamification.json',
   'wrapped-recaps.json',
   'premium.json',
+  'conversation-states.json',
+  'referrals.json',
+  'referral-redemptions.json',
 ];
 
 function mentionsUser(row: unknown, userId: string): boolean {

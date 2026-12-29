@@ -31,6 +31,9 @@ export interface NearbyUser {
   username?: string;
   profilePicture: string | null;
   isOnline: boolean;
+  isVerified?: boolean;
+  relationshipIntentLabel?: string | null;
+  voicePrompt?: { url: string; durationSec: number; promptText: string } | null;
 }
 
 export interface VenueCount {

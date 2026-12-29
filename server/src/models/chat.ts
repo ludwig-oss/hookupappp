@@ -4,6 +4,8 @@ import { usePostgres } from '../db/index.js';
 import * as pgChat from '../db/pg-chat.js';
 import { writeJsonFile } from '../utils/writeJsonFile.js';
 
+export type MessageKind = 'text' | 'icebreaker' | 'date_invite' | 'system';
+
 export interface Message {
   id: string;
   fromUserId: string;
@@ -11,6 +13,8 @@ export interface Message {
   content: string;
   createdAt: Date | string;
   read: boolean;
+  kind?: MessageKind;
+  payload?: Record<string, unknown> | null;
 }
 
 const DB_PATH = join(process.cwd(), 'server', 'data', 'messages.json');
@@ -22,6 +26,8 @@ async function readMessages(): Promise<Message[]> {
     return messages.map((msg: Message) => ({
       ...msg,
       createdAt: msg.createdAt ? new Date(msg.createdAt) : new Date(),
+      kind: msg.kind || 'text',
+      payload: msg.payload ?? null,
     }));
   } catch (error) {
     return [];
@@ -40,6 +46,8 @@ export async function createMessage(messageData: Omit<Message, 'id' | 'createdAt
     id: Date.now().toString() + Math.random().toString(36).slice(2, 7),
     createdAt: new Date(),
     read: false,
+    kind: messageData.kind || 'text',
+    payload: messageData.payload ?? null,
   };
   messages.push(message);
   await writeMessages(messages);
@@ -56,9 +64,24 @@ export async function ensureMatchConversation(
   opener = "You're matched! Reply within 24 hours or the match ends — say hi! 💬"
 ): Promise<Message | null> {
   if (!fromUserId || !toUserId || fromUserId === toUserId) return null;
+  const { assertBothCanMatch, ChatLimitError } = await import('./connectionMechanics.js');
+  try {
+    await assertBothCanMatch(fromUserId, toUserId);
+  } catch (err) {
+    if (err instanceof ChatLimitError) throw err;
+    throw err;
+  }
   const existing = await getConversation(fromUserId, toUserId);
   if (existing.length > 0) return null;
-  return createMessage({ fromUserId, toUserId, content: opener });
+  const seeded = await createMessage({ fromUserId, toUserId, content: opener, kind: 'system' });
+  try {
+    const { maybeStartBlindMode, recordMessageOnState } = await import('./connectionMechanics.js');
+    await maybeStartBlindMode(fromUserId, toUserId);
+    await recordMessageOnState(fromUserId, toUserId, seeded);
+  } catch (err) {
+    console.error('conversation state after match seed:', err);
+  }
+  return seeded;
 }
 
 export async function getConversation(userId1: string, userId2: string): Promise<Message[]> {

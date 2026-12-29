@@ -29,7 +29,9 @@ import DisinterestAnalyzer from '../DisinterestAnalyzer';
 import ButtonHostCard from '../chat/ButtonHostCard';
 import TextingHelpWheel from '../TextingHelpWheel';
 import { disinterestAPI, type DisinterestReport } from '../../api/disinterest';
+import { mechanicsAPI, type ConversationMechanics, type IcebreakerOption } from '../../api/mechanics';
 import '../../pages/Dashboard.css';
+import '../ChatCapacityBanner.css';
 
 const EMPTY_XO = Array(9).fill('');
 
@@ -164,6 +166,13 @@ const ChatWidget = ({
   const [chatLane, setChatLane] = useState<'all' | ChatIntent>('all');
   const [showCommsTutorial, setShowCommsTutorial] = useState(() => !commsTutorialSeen());
   const [inputText, setInputText] = useState('');
+  const [chatTab, setChatTab] = useState<'active' | 'archived'>('active');
+  const [mechanics, setMechanics] = useState<ConversationMechanics | null>(null);
+  const [icebreakerOptions, setIcebreakerOptions] = useState<IcebreakerOption[]>([]);
+  const [selectedIcebreaker, setSelectedIcebreaker] = useState<IcebreakerOption | null>(null);
+  const [showDateInvite, setShowDateInvite] = useState(false);
+  const [dateActivity, setDateActivity] = useState('Coffee');
+  const [dateWindow, setDateWindow] = useState('This weekend, afternoon');
   const chatInputRef = useRef<HTMLInputElement>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -626,6 +635,15 @@ const ChatWidget = ({
       setRouletteOwner(Boolean(data.rouletteOwner));
       setRoulettePostId(data.roulettePostId || null);
       setMessages(data.messages);
+      setMechanics(data.mechanics ?? null);
+      setSelectedIcebreaker(null);
+      if (data.mechanics?.needsIcebreaker) {
+        mechanicsAPI.icebreakerOptions(otherUserId).then((opts) => {
+          setIcebreakerOptions([...(opts.photos || []), ...(opts.prompts || [])]);
+        }).catch(() => setIcebreakerOptions([]));
+      } else {
+        setIcebreakerOptions([]);
+      }
       await chatAPI.markAsRead(otherUserId, user.id);
       await loadConversations();
       void syncButtonHost(otherUserId, data.messages.length);
@@ -815,7 +833,18 @@ const ChatWidget = ({
   const sendContent = async (content: string) => {
     if (!selectedUserId || !user?.id) return;
     try {
-      const { message, replyDeadline: nextDeadline } = await chatAPI.sendMessage(selectedUserId, content, user.id);
+      if (mechanics?.needsIcebreaker && !selectedIcebreaker) {
+        setError('Tap a photo or prompt to start this chat.');
+        return;
+      }
+      const { message, replyDeadline: nextDeadline } = await chatAPI.sendMessage(
+        selectedUserId,
+        content,
+        user.id,
+        selectedIcebreaker || undefined
+      );
+      setSelectedIcebreaker(null);
+      setMechanics((prev) => (prev ? { ...prev, needsIcebreaker: false } : prev));
       setMessages((prev) => [...prev, message]);
       if (nextDeadline) setReplyDeadline(nextDeadline);
       await loadConversations();
@@ -2002,6 +2031,10 @@ const ChatWidget = ({
               )}
             </div>
           )}
+          <div className="chat-archive-tabs" role="tablist" aria-label="Active or archived chats">
+            <button type="button" className={chatTab === 'active' ? 'is-on' : ''} onClick={() => setChatTab('active')}>Active</button>
+            <button type="button" className={chatTab === 'archived' ? 'is-on' : ''} onClick={() => setChatTab('archived')}>Archived / Expired</button>
+          </div>
           <div className="chat-intent-lanes" role="tablist" aria-label="Organize chats">
             {CHAT_LANES.map((lane) => {
               const count =
@@ -2090,6 +2123,7 @@ const ChatWidget = ({
               {conversations
                 .filter((c) => !(relationship?.status === 'active' && c.userId === relationship.partnerUserId))
                 .filter((c) => chatLane === 'all' || c.intent === chatLane)
+                .filter((c) => (chatTab === 'archived' ? Boolean(c.archived) : !c.archived))
                 .map((c) => {
                 const isBlurredFocus = focus && focus.daysLeft > 0 && c.userId !== focus.partnerUserId;
                 const isBlurredRelationship =
@@ -2458,20 +2492,75 @@ const ChatWidget = ({
           )}
           <div className="comm-scrollable chat-thread">
             <ButtonHostCard prompt={buttonPrompt} busy={buttonBusy} note={buttonNote} onSpin={() => void spinButton()} />
+            {mechanics?.icebreaker && (
+              <div className="icebreaker-context">
+                Replying to {mechanics.icebreaker.kind}: <strong>{mechanics.icebreaker.label}</strong>
+              </div>
+            )}
+            {mechanics?.nudge && (
+              <div className="chat-focus-banner"><span>{mechanics.nudgeText || 'Keep the spark alive!'}</span></div>
+            )}
+            {mechanics?.archived && (
+              <div className="chat-focus-banner">
+                <span>This chat expired after 72 hours of silence.</span>
+                <button
+                  type="button"
+                  className="chat-focus-end-btn"
+                  onClick={() => {
+                    if (!selectedUserId) return;
+                    mechanicsAPI.revive(selectedUserId).then((r) => {
+                      setSuccess(r.revived ? 'Chat revived.' : 'Waiting for them to agree to revive.');
+                      return mechanicsAPI.conversation(selectedUserId);
+                    }).then(setMechanics).catch((e) => setError(e.response?.data?.error || 'Could not revive'));
+                  }}
+                >
+                  Revive chat
+                </button>
+              </div>
+            )}
+            {mechanics?.blind.active && (
+              <div className="chat-focus-banner">
+                <span>Blind Vibe Check — photos stay blurred for {mechanics.blind.revealAfter} messages.</span>
+                {mechanics.blind.canReveal && !mechanics.blind.myReveal && (
+                  <button
+                    type="button"
+                    className="chat-focus-end-btn"
+                    onClick={() => selectedUserId && mechanicsAPI.blindReveal(selectedUserId).then(setMechanics)}
+                  >
+                    Reveal photos
+                  </button>
+                )}
+              </div>
+            )}
             {messages.length === 0 && !loading && (
               <div className="chat-thread-empty">
-                {buttonPrompt ? 'Answer The Button above, in this chat.' : 'No messages yet. Say hi!'}
+                {buttonPrompt ? 'Answer The Button above, in this chat.' : 'Tap a photo or prompt to start the chat.'}
               </div>
             )}
             {messages.map((msg) => {
               const isMe = msg.fromUserId === user?.id;
               const isSafetyMessage = msg.content.includes('[Safety]');
+              const invite = msg.kind === 'date_invite' ? msg.payload : null;
               return (
                 <div
                   key={msg.id}
                   className={`chat-bubble ${isMe ? 'chat-bubble-sent' : 'chat-bubble-received'} ${isSafetyMessage ? 'chat-bubble-safety' : ''}`}
                 >
-                  {renderMessageContent(msg.content)}
+                  {invite ? (
+                    <div className="date-invite-card">
+                      <strong>Date invite</strong>
+                      <div>{String(invite.activity || '')} · {String(invite.windowLabel || '')}</div>
+                      {!isMe && invite.status === 'pending' && (
+                        <>
+                          <button type="button" onClick={() => selectedUserId && mechanicsAPI.respondDateInvite(selectedUserId, msg.id, 'accept').then(() => openThreadWithUser({ id: selectedUserId, name: selectedName || '', username: '', profilePicture: selectedAvatar }))}>Accept</button>
+                          <button type="button" onClick={() => {
+                            const next = prompt('Suggest another day/time window') || '';
+                            if (next && selectedUserId) mechanicsAPI.respondDateInvite(selectedUserId, msg.id, 'suggest_another', next).then(() => openThreadWithUser({ id: selectedUserId, name: selectedName || '', username: '', profilePicture: selectedAvatar }));
+                          }}>Suggest Another Time</button>
+                        </>
+                      )}
+                    </div>
+                  ) : renderMessageContent(msg.content)}
                   <TranslateButton text={messageTranslateText(msg.content)} />
                   <div className="chat-bubble-time">{formatMessageTime(msg.createdAt)}</div>
                 </div>
@@ -2743,6 +2832,43 @@ const ChatWidget = ({
               </button>
             </div>
           )}
+          {mechanics?.needsIcebreaker && (
+            <div className="icebreaker-picker">
+              {icebreakerOptions.map((opt) => (
+                <button
+                  key={`${opt.kind}-${opt.ref}`}
+                  type="button"
+                  className={selectedIcebreaker?.ref === opt.ref ? 'is-on' : ''}
+                  onClick={() => setSelectedIcebreaker(opt)}
+                >
+                  {opt.kind === 'photo' ? 'Photo' : 'Prompt'}: {opt.label}
+                </button>
+              ))}
+            </div>
+          )}
+          {showDateInvite && (
+            <div className="date-invite-card" style={{ marginBottom: 8 }}>
+              <strong>Suggest a Date</strong>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
+                {['Coffee', 'Walk', 'Drinks', 'Museum'].map((preset) => (
+                  <button key={preset} type="button" className={dateActivity === preset ? 'is-on' : ''} onClick={() => setDateActivity(preset)}>{preset}</button>
+                ))}
+              </div>
+              <input value={dateWindow} onChange={(e) => setDateWindow(e.target.value)} placeholder="Day / time window" style={{ width: '100%', marginTop: 8 }} />
+              <button
+                type="button"
+                onClick={() => {
+                  if (!selectedUserId) return;
+                  mechanicsAPI.dateInvite(selectedUserId, dateActivity, dateWindow).then((r) => {
+                    setMessages((prev) => [...prev, r.message]);
+                    setShowDateInvite(false);
+                  }).catch((e) => setError(e.response?.data?.error || 'Could not send invite'));
+                }}
+              >
+                Send invite
+              </button>
+            </div>
+          )}
           <div className="chat-input-wrap">
             <button
               type="button"
@@ -2752,6 +2878,17 @@ const ChatWidget = ({
             >
               Ask The Button
             </button>
+            {mechanics?.canSuggestDate && (
+              <button type="button" className="chat-ask-button" onClick={() => setShowDateInvite((v) => !v)}>
+                Suggest a Date
+              </button>
+            )}
+            {selectedUserId && !mechanics?.archived && (
+              <>
+                <button type="button" className="chat-ask-button" onClick={() => mechanicsAPI.archive(selectedUserId, 'user_archive').then(() => { setView('list'); loadConversations(); })}>Archive</button>
+                <button type="button" className="chat-ask-button" onClick={() => mechanicsAPI.archive(selectedUserId, 'off_app').then(() => { setView('list'); loadConversations(); })}>Moved off-app</button>
+              </>
+            )}
             <input
               ref={chatInputRef}
               type="text"
@@ -2776,7 +2913,9 @@ const ChatWidget = ({
                 !inputText.trim() ||
                 replyWindowExpired ||
                 Boolean(dateLock?.locked) ||
-                (rouletteHold && !rouletteOwner)
+                (rouletteHold && !rouletteOwner) ||
+                Boolean(mechanics?.archived) ||
+                Boolean(mechanics?.needsIcebreaker && !selectedIcebreaker)
               }
             >
               Send

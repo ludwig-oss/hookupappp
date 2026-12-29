@@ -168,6 +168,7 @@ export const submitPhotoVerification = async (req: Request, res: Response) => {
     await saveFaceProfile(userId, faceDescriptor);
     const userUpdated = await updateUserProfile(userId, {
       photoVerifiedAt: new Date().toISOString(),
+      isVerified: true,
     });
 
     res.json({
@@ -269,6 +270,10 @@ export const getUserProfile = async (req: Request, res: Response) => {
       unmatchedUsers: userProfile.unmatchedUsers || [],
       profiles: userProfile.profiles || [],
       photoVerifiedAt: userProfile.photoVerifiedAt ?? null,
+      isVerified: Boolean((user as any).isVerified || userProfile.photoVerifiedAt),
+      relationshipIntent: (user as any).relationshipIntent ?? null,
+      voicePrompt: (user as any).voicePrompt ?? null,
+      blindVibeEnabled: Boolean((user as any).blindVibeEnabled),
       createdAt: ownPhotoLock?.createdAt,
       photoLock: ownPhotoLock ?? undefined,
       hasBackupPassword: viewingOwnProfile ? Boolean(backupPasswordHash) : undefined,
@@ -519,14 +524,19 @@ export const completeProfileSetup = async (req: Request, res: Response) => {
       });
     }
 
-    const { profilePicture } = req.body;
+    const { profilePicture, relationshipIntent } = req.body;
+    const { normalizeRelationshipIntent } = await import('../models/connectionMechanics.js');
+    const intent = normalizeRelationshipIntent(relationshipIntent) || normalizeRelationshipIntent(existing.relationshipIntent);
+    if (!intent) {
+      return res.status(400).json({ error: 'Pick what you are looking for: long-term, open to short, casual, or still figuring it out.' });
+    }
     if (!profilePicture || typeof profilePicture !== 'string') {
       return res.status(400).json({
         error: 'A photo with your head visible is required. Chest and above is enough — you cannot skip this step.',
       });
     }
 
-    const updates: Record<string, unknown> = { profileSetupComplete: true };
+    const updates: Record<string, unknown> = { profileSetupComplete: true, relationshipIntent: intent };
     const isVideo =
       profilePicture.startsWith('data:video') || /\.(mp4|webm|mov)(\?|#|$)/i.test(profilePicture);
     if (isVideo) {
@@ -628,6 +638,15 @@ export const updateUserProfileInfo = async (req: Request, res: Response) => {
     if (relationshipStatus !== undefined) {
       updates.relationshipStatus = sanitizeForStorage(relationshipStatus, LIMITS.SHORT_LABEL);
     }
+    if (body.relationshipIntent !== undefined) {
+      const { normalizeRelationshipIntent } = await import('../models/connectionMechanics.js');
+      const intent = normalizeRelationshipIntent(body.relationshipIntent);
+      if (!intent) return res.status(400).json({ error: 'Pick a valid relationship intention.' });
+      updates.relationshipIntent = intent;
+    }
+    if (typeof body.blindVibeEnabled === 'boolean') updates.blindVibeEnabled = body.blindVibeEnabled;
+    if (typeof body.discoverVerifiedOnly === 'boolean') updates.discoverVerifiedOnly = body.discoverVerifiedOnly;
+    if (body.voicePrompt !== undefined) updates.voicePrompt = body.voicePrompt;
     // Always persist country and city when present in body (required for profile save)
     if ('country' in body) updates.country = sanitizeForStorage(body.country, LIMITS.COUNTRY);
     if ('city' in body) updates.city = sanitizeForStorage(body.city, LIMITS.CITY);

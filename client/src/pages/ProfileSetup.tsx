@@ -6,6 +6,7 @@ import { dateMatchAPI } from '../api/dateMatch';
 import { discoverAPI } from '../api/discover';
 import { walkMatchAPI } from '../api/walkMatch';
 import LookingForChips from '../components/LookingForChips';
+import { RELATIONSHIP_INTENT_OPTIONS, type RelationshipIntent } from '../api/mechanics';
 import { DATING_GENDERS, datingGender, orientationFitsGender, orientationsForGender } from '../lib/genderOrientation';
 import { formatAxiosError } from '../lib/apiError';
 import { prepareAndUploadFile } from '../lib/uploadMedia';
@@ -58,6 +59,7 @@ const ProfileSetup = () => {
   const [gender, setGender] = useState(datingGender(typeof user?.gender === 'string' ? user.gender : ''));
   const [orientation, setOrientation] = useState<'' | 'straight' | 'gay' | 'lesbian' | 'bisexual' | 'pansexual'>('');
   const [agreedToTerms, setAgreedToTerms] = useState(false);
+  const [relationshipIntent, setRelationshipIntent] = useState<RelationshipIntent | ''>('');
   const [checkingFace, setCheckingFace] = useState(false);
   const [faceOk, setFaceOk] = useState(false);
   const [capturingSelfie, setCapturingSelfie] = useState(false);
@@ -150,6 +152,10 @@ const ProfileSetup = () => {
       setError('Agree to Terms and Privacy to continue.');
       return;
     }
+    if (!relationshipIntent) {
+      setError('Pick your relationship intention to continue.');
+      return;
+    }
     setLoading(true);
     setError('');
     try {
@@ -164,7 +170,7 @@ const ProfileSetup = () => {
           : Promise.resolve(),
         lookingFor.length > 0 ? dateMatchAPI.saveLookingFor(lookingFor).catch(() => {}) : Promise.resolve(),
       ]);
-      const response = await profileAPI.completeProfileSetup(pictureUrl, user.id);
+      const response = await profileAPI.completeProfileSetup(pictureUrl, user.id, relationshipIntent);
       const token = getAuthToken() || '';
       login(
         {
@@ -172,6 +178,7 @@ const ProfileSetup = () => {
           profileSetupComplete: true,
           profilePicture: response.user?.profilePicture ?? pictureUrl,
           dateLookingFor: lookingFor,
+          relationshipIntent,
         },
         token,
         { stayLoggedIn: getStayLoggedIn() }
@@ -467,6 +474,25 @@ const ProfileSetup = () => {
         <section className="setup-section" aria-labelledby="setup-looking-heading">
           <h2 id="setup-looking-heading" className="setup-section-title">What you&apos;re looking for</h2>
           <LookingForChips value={lookingFor} onChange={setLookingFor} variant="setup" />
+        </section>
+
+        <section className="setup-section" aria-labelledby="setup-intent-heading">
+          <h2 id="setup-intent-heading" className="setup-section-title">Relationship intention</h2>
+          <p className="setup-section-hint">Required. This badge shows at the top of your profile.</p>
+          <div className="looking-for-chips looking-for-chips-setup">
+            <div className="looking-for-chips-row">
+              {RELATIONSHIP_INTENT_OPTIONS.map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  className={`looking-for-chip${relationshipIntent === opt.id ? ' is-on' : ''}`}
+                  onClick={() => setRelationshipIntent(opt.id)}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
         </section>
 
         <label className="setup-terms">

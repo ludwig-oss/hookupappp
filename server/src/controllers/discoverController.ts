@@ -126,6 +126,28 @@ export async function searchByCity(req: Request, res: Response) {
       cityUsers = matchingUsers.filter((u): u is NonNullable<typeof u> => u !== null);
     }
 
+    try {
+      const { decorateDiscoveryUser, discoveryScore, matchesDiscoveryFilters } = await import('../models/connectionMechanics.js');
+      const viewer = userId ? await getUserById(userId) : null;
+      const verifiedOnly = String(req.query.verifiedOnly || '') === '1' || viewer?.discoverVerifiedOnly === true;
+      const intentFilter = typeof req.query.relationshipIntent === 'string' ? req.query.relationshipIntent : viewer?.discoverRelationshipIntent;
+      const ranked = await Promise.all(
+        cityUsers.map(async (row) => {
+          const full = users.find((u) => u.id === row.id);
+          if (!full) return null;
+          if (viewer && !matchesDiscoveryFilters(viewer, full, { verifiedOnly, relationshipIntent: intentFilter })) return null;
+          if (!viewer && verifiedOnly && !(full.isVerified || full.photoVerifiedAt)) return null;
+          const decorated = await decorateDiscoveryUser(userId || '', row, full);
+          return { ...decorated, discoveryScore: await discoveryScore(full) };
+        })
+      );
+      cityUsers = ranked
+        .filter((u): u is NonNullable<typeof u> => u !== null)
+        .sort((a, b) => (b.discoveryScore || 0) - (a.discoveryScore || 0));
+    } catch (rankErr) {
+      console.error('Discovery ranking skipped:', rankErr);
+    }
+
     // Always return success, even if no users found
     // This allows searching for any city worldwide
     res.json({ 
@@ -146,6 +168,16 @@ export async function showInterest(req: Request, res: Response) {
 
     if (!toUserId) {
       return res.status(400).json({ error: 'toUserId is required' });
+    }
+
+    try {
+      const { getChatCapacity } = await import('../models/connectionMechanics.js');
+      const capacity = await getChatCapacity(userId);
+      if (capacity.paused) {
+        return res.status(403).json({ error: capacity.banner, code: 'CHAT_LIMIT', capacity });
+      }
+    } catch {
+      /* capacity check should not block if stores are empty */
     }
 
     const interest = await createInterest({
@@ -226,6 +258,15 @@ export async function respondInterest(req: Request, res: Response) {
     }
 
     if (response === 'accepted') {
+      try {
+        const { assertBothCanMatch, ChatLimitError } = await import('../models/connectionMechanics.js');
+        await assertBothCanMatch(userId, interest.fromUserId);
+      } catch (err: any) {
+        if (err?.code === 'CHAT_LIMIT') {
+          return res.status(403).json({ error: err.message, code: 'CHAT_LIMIT', capacity: err.capacity });
+        }
+        throw err;
+      }
       notifyNewMatch(interest.fromUserId, { fromUserId: userId, interestId: interest.id });
       const accepter = await getUserById(userId);
       sendPushToUser(interest.fromUserId, {

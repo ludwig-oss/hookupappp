@@ -75,6 +75,7 @@ import intimacyRoutes from './routes/intimacy.js';
 import guideHelpRoutes from './routes/guideHelp.js';
 import stripeRoutes from './routes/stripe.js';
 import wrappedRoutes from './routes/wrapped.js';
+import mechanicsRoutes from './routes/mechanics.js';
 import { runSchema } from './db/index.js';
 import { dbContext, getDbContext, runWithSystem } from './db/context.js';
 import { apiLimiter } from './middleware/rateLimit.js';
@@ -200,6 +201,7 @@ app.use('/api/intimacy', intimacyRoutes);
 app.use('/api/guide-help', guideHelpRoutes);
 app.use('/api/stripe', stripeRoutes);
 app.use('/api/wrapped', wrappedRoutes);
+app.use('/api/mechanics', mechanicsRoutes);
 app.use('/api/admin', adminRoutes);
 
 app.get('/api/health', (req, res) => {

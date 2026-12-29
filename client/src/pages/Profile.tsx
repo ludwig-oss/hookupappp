@@ -18,6 +18,7 @@ import { useTranslation } from '../context/LanguageContext';
 import { chatAPI } from '../api/chat';
 import { isVideoMediaUrl } from '../lib/media';
 import { getAuthToken } from '../lib/authStorage';
+import ProfileMechanicsPanel from '../components/ProfileMechanicsPanel';
 import { endSession } from '../lib/endSession';
 import { prepareAndUploadFile } from '../lib/uploadMedia';
 import { MEDIA_FILE_ACCEPT, isProbablyImageFile, isProbablyVideoFile } from '../lib/compressVideo';
@@ -832,15 +833,25 @@ const Profile = ({ embedded = false }: { embedded?: boolean }) => {
             <div className="profile-info">
               <div className="profile-name">
                 {profile.name || (isOwnProfile ? user?.name : '') || 'Zorp'}
-                {(profile as any).photoVerifiedAt && (
+                {((profile as any).isVerified || (profile as any).photoVerifiedAt) && (
                   <span className="profile-photo-verified-badge" title="Photo verified — not catfishing">
-                    ✓ Photo verified
+                    ✓ Verified
                   </span>
+                )}
+                {(profile as any).relationshipIntent && (
+                  <span className="intent-badge">{String((profile as any).relationshipIntent).replace(/_/g, ' ')}</span>
                 )}
                 {(profile as any).publicFigureVerified && (
                   <span className="profile-photo-verified-badge" title="Public figure">⭐</span>
                 )}
               </div>
+              <ProfileMechanicsPanel
+                isOwnProfile={isOwnProfile}
+                profile={profile as any}
+                onUpdated={() => {
+                  if (profile?.id) profileAPI.getUserProfile(profile.id).then((p) => setProfile(p)).catch(() => {});
+                }}
+              />
               {isOwnProfile ? (
               <div className="profile-details-editable">
                 <input

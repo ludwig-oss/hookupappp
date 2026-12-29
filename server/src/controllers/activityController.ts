@@ -99,7 +99,12 @@ export async function getRegionUsers(req: Request, res: Response) {
     };
 
     const discoveryFiltered = filtered.filter((u: any) => shouldShowCandidate(userId, u));
-    const finalList = discoveryFiltered.map((u: any) => {
+    const { decorateDiscoveryUser, discoveryScore, matchesDiscoveryFilters } = await import('../models/connectionMechanics.js');
+    const verifiedOnly = String(req.query.verifiedOnly || '') === '1' || me?.discoverVerifiedOnly === true;
+    const intentFilter = typeof req.query.relationshipIntent === 'string' ? req.query.relationshipIntent : me?.discoverRelationshipIntent;
+    const ranked = [];
+    for (const u of discoveryFiltered) {
+      if (me && !matchesDiscoveryFilters(me, u, { verifiedOnly, relationshipIntent: intentFilter })) continue;
       const base = {
         id: u.id,
         name: u.name,
@@ -114,13 +119,17 @@ export async function getRegionUsers(req: Request, res: Response) {
           !!(me?.country && u.country) &&
           String(me.country).toLowerCase().trim() !== String(u.country).toLowerCase().trim(),
       };
+      let masked = base;
       try {
-        return maskUserForViewer(base, userId);
+        masked = maskUserForViewer(base, userId);
       } catch {
-        return base;
+        masked = base;
       }
-    });
-    res.json({ users: finalList });
+      const decorated = await decorateDiscoveryUser(userId, masked, u);
+      ranked.push({ ...decorated, discoveryScore: await discoveryScore(u) });
+    }
+    ranked.sort((a, b) => (b.discoveryScore || 0) - (a.discoveryScore || 0));
+    res.json({ users: ranked });
   } catch (e: any) {
     console.error('Get region users error:', e);
     // Never hard-fail the Highlights wheel — return empty list with message
@@ -134,6 +143,15 @@ export async function sendInterestHandler(req: Request, res: Response) {
     if (!fromUserId) return res.status(401).json({ error: 'Unauthorized' });
     const { toUserId } = req.body;
     if (!toUserId) return res.status(400).json({ error: 'toUserId is required' });
+    try {
+      const { getChatCapacity } = await import('../models/connectionMechanics.js');
+      const capacity = await getChatCapacity(fromUserId);
+      if (capacity.paused) {
+        return res.status(403).json({ error: capacity.banner, code: 'CHAT_LIMIT', capacity });
+      }
+    } catch {
+      /* ignore */
+    }
     try {
       await assertCanContinueActivityInterests(fromUserId);
     } catch (err: any) {

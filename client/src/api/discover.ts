@@ -8,6 +8,10 @@ export interface User {
   name: string;
   username: string;
   profilePicture: string | null;
+  isVerified?: boolean;
+  relationshipIntent?: string | null;
+  relationshipIntentLabel?: string | null;
+  voicePrompt?: { url: string; durationSec: number; promptText: string } | null;
 }
 
 export interface Interest {
@@ -58,8 +62,17 @@ export const discoverAPI = {
     return response.data;
   },
 
-  searchByCity: async (city: string): Promise<{ users: User[]; city: string; hasUsers?: boolean; message?: string }> => {
-    const response = await axios.get(`${API_URL}/city`, { params: { city } });
+  searchByCity: async (
+    city: string,
+    filters?: { verifiedOnly?: boolean; relationshipIntent?: string }
+  ): Promise<{ users: User[]; city: string; hasUsers?: boolean; message?: string }> => {
+    const response = await axios.get(`${API_URL}/city`, {
+      params: {
+        city,
+        verifiedOnly: filters?.verifiedOnly ? '1' : undefined,
+        relationshipIntent: filters?.relationshipIntent || undefined,
+      },
+    });
     return response.data;
   },
 

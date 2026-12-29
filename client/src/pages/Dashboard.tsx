@@ -43,6 +43,7 @@ import CoachVoteSwipePopup from '../components/CoachVoteSwipePopup';
 import DateSafetyMonitor from '../components/DateSafetyMonitor';
 import SchoolDailyNotification from '../components/SchoolDailyNotification';
 import WrappedBanner from '../components/wrapped/WrappedBanner';
+import ChatCapacityBanner from '../components/ChatCapacityBanner';
 import PersonalSafetyShield from '../components/PersonalSafetyShield';
 import MensDatingTipPopup from '../components/MensDatingTipPopup';
 import WomensDatingTipPopup from '../components/WomensDatingTipPopup';
@@ -539,6 +540,7 @@ const Dashboard = () => {
   return (
     <div className="dashboard-container app-shell">
       <WrappedBanner />
+      <ChatCapacityBanner />
       <SchoolDailyNotification
         onOpenGuides={(categoryId) => {
           setOpenWidget('compatibility');

@@ -2,6 +2,8 @@ import { useState, useEffect, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
 import { activityAPI, fetchCountries, fetchCities, Interest, PreCommProfile } from '../../api/activity';
+import { RELATIONSHIP_INTENT_OPTIONS, mechanicsAPI } from '../../api/mechanics';
+import '../ChatCapacityBanner.css';
 import { openChatWithUser } from '../../lib/openChat';
 import './Widget.css';
 
@@ -23,7 +25,10 @@ export default function ActivityStreamWidget({ onOpenChat }: { onOpenChat?: (use
   const [cities, setCities] = useState<string[]>([]);
   const [country, setCountry] = useState('');
   const [city, setCity] = useState('');
-  const [regionUsers, setRegionUsers] = useState<Array<{ id: string; name: string; username: string; profilePicture: string | null; country?: string; city?: string }>>([]);
+  const [regionUsers, setRegionUsers] = useState<Array<{ id: string; name: string; username: string; profilePicture: string | null; country?: string; city?: string; isVerified?: boolean; relationshipIntentLabel?: string | null; voicePrompt?: { url: string; durationSec: number; promptText: string } | null }>>([]);
+  const [verifiedOnly, setVerifiedOnly] = useState(false);
+  const [intentFilter, setIntentFilter] = useState('');
+  const [referralCode, setReferralCode] = useState('');
   const [sent, setSent] = useState<Interest[]>([]);
   const [received, setReceived] = useState<Interest[]>([]);
   const [quota, setQuota] = useState<{ acceptedCount: number; freeLimit: number; tier: string; requiresPremium: boolean } | null>(null);
@@ -43,6 +48,11 @@ export default function ActivityStreamWidget({ onOpenChat }: { onOpenChat?: (use
 
   useEffect(() => {
     fetchCountries().then(setCountries).catch(() => setCountries([]));
+    mechanicsAPI.referral().then((r) => setReferralCode(r.code)).catch(() => {});
+    mechanicsAPI.status().then((s) => {
+      setVerifiedOnly(Boolean(s.discoverVerifiedOnly));
+      setIntentFilter(s.discoverRelationshipIntent || '');
+    }).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -93,7 +103,10 @@ export default function ActivityStreamWidget({ onOpenChat }: { onOpenChat?: (use
     setLoading(true);
     setError('');
     try {
-      const { users } = await activityAPI.getRegionUsers(countryVal, cityVal);
+      const { users } = await activityAPI.getRegionUsers(countryVal, cityVal, {
+        verifiedOnly,
+        relationshipIntent: intentFilter || undefined,
+      });
       setRegionUsers(users);
       setView('list');
     } catch (e: any) {
@@ -392,6 +405,36 @@ export default function ActivityStreamWidget({ onOpenChat }: { onOpenChat?: (use
               </div>
             )}
           </div>
+          <div className="discover-filters">
+            <label>
+              <input
+                type="checkbox"
+                checked={verifiedOnly}
+                onChange={(e) => {
+                  setVerifiedOnly(e.target.checked);
+                  mechanicsAPI.saveSettings({ discoverVerifiedOnly: e.target.checked }).catch(() => {});
+                }}
+              />{' '}
+              Verified only
+            </label>
+            <select
+              value={intentFilter}
+              onChange={(e) => {
+                setIntentFilter(e.target.value);
+                mechanicsAPI.saveSettings({ discoverRelationshipIntent: e.target.value || null }).catch(() => {});
+              }}
+            >
+              <option value="">Any intention</option>
+              {RELATIONSHIP_INTENT_OPTIONS.map((opt) => (
+                <option key={opt.id} value={opt.id}>{opt.label}</option>
+              ))}
+            </select>
+          </div>
+          {referralCode && (
+            <p style={{ fontSize: 12, color: '#9ca3af', marginBottom: 10 }}>
+              Referral code: <strong>{referralCode}</strong> — invite a friend and you both get a visibility boost.
+            </p>
+          )}
           <button
             onClick={() => void loadRegion()}
             disabled={!(country || countrySearch).trim() || loading}
@@ -438,7 +481,8 @@ export default function ActivityStreamWidget({ onOpenChat }: { onOpenChat?: (use
                       <div style={{ flex: 1 }}>
                         <div style={{ fontWeight: 'bold', color: '#00d4ff', display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
                           {(u as any).goldStar && '⭐ '}{u.name}
-                          {(u as any).photoVerifiedAt && <span style={{ fontSize: '10px', color: '#22c55e', fontWeight: '600' }} title="Photo verified">✓</span>}
+                          {(u.isVerified || (u as any).photoVerifiedAt) && <span className="verified-badge">Verified</span>}
+                          {u.relationshipIntentLabel && <span className="intent-badge">{u.relationshipIntentLabel}</span>}
                           {(u as any).international && (
                             <span style={{ fontSize: '10px', color: '#fbbf24', fontWeight: 700, border: '1px solid rgba(251,191,36,0.5)', borderRadius: 999, padding: '1px 8px' }}>
                               International
@@ -446,6 +490,11 @@ export default function ActivityStreamWidget({ onOpenChat }: { onOpenChat?: (use
                           )}
                         </div>
                         <div style={{ fontSize: '11px', color: '#9ca3af' }}>{u.country}{u.city ? `, ${u.city}` : ''}</div>
+                        {u.voicePrompt?.url && (
+                          <div className="voice-prompt-player">
+                            <audio controls src={u.voicePrompt.url} preload="none" />
+                          </div>
+                        )}
                       </div>
                       {st?.status === 'pending' && <span style={{ fontSize: '12px', color: '#fbbf24' }}>Pending</span>}
                       {st?.status === 'rejected' && <span style={{ fontSize: '12px', color: '#9ca3af' }}>Declined</span>}

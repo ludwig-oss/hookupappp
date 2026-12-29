@@ -9,7 +9,10 @@ export type PremiumFeature =
   | 'unlimited_countries'
   | 'guide_lawyer'
   | 'direct_pitch'
-  | 'guide_help';
+  | 'guide_help'
+  | 'extra_chat_slots'
+  | 'unlimited_revives'
+  | 'profile_boost';
 
 export interface PremiumPlan {
   id: string;
@@ -55,9 +58,9 @@ const PREMIUM_PATH = join(process.cwd(), 'server', 'data', 'premium.json');
 const PAYMENTS_PATH = join(process.cwd(), 'server', 'data', 'payments.json');
 
 const TIER_FEATURES: Record<Exclude<PremiumTier, 'free'>, PremiumFeature[]> = {
-  plus: ['unlimited_searches', 'pitch_on_reject', 'unlimited_countries', 'guide_help'],
-  gold: ['unlimited_searches', 'pitch_on_reject', 'unlimited_countries', 'guide_lawyer', 'guide_help'],
-  platinum: ['unlimited_searches', 'pitch_on_reject', 'unlimited_countries', 'guide_lawyer', 'direct_pitch', 'guide_help'],
+  plus: ['unlimited_searches', 'pitch_on_reject', 'unlimited_countries', 'guide_help', 'extra_chat_slots', 'unlimited_revives', 'profile_boost'],
+  gold: ['unlimited_searches', 'pitch_on_reject', 'unlimited_countries', 'guide_lawyer', 'guide_help', 'extra_chat_slots', 'unlimited_revives', 'profile_boost'],
+  platinum: ['unlimited_searches', 'pitch_on_reject', 'unlimited_countries', 'guide_lawyer', 'direct_pitch', 'guide_help', 'extra_chat_slots', 'unlimited_revives', 'profile_boost'],
 };
 
 const defaultPlans: PremiumPlan[] = [
@@ -78,6 +81,9 @@ const defaultPlans: PremiumPlan[] = [
       'Unlimited Activity Stream connections (free: 3 accepted interests, any city or country)',
       'Unlimited search in other countries and show interest (Date Arena)',
       'Unlimited AI crew help (outfit, face, bedroom/TermAct) after 5 free tries',
+      'Extra active chat slots beyond 5',
+      'Unlimited chat revives after a silence archive',
+      'Profile visibility boosts',
     ],
   },
   {

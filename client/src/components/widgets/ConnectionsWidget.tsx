@@ -14,6 +14,7 @@ import { ensureInterestLocale, LOCATION_UPDATED_EVENT, useInterestLocale } from 
 import { localizeLine } from '../../lib/localizeCopy';
 import { hasHandledNearbyPerson, markProximityBannerShown, NEARBY_HANDLED_EVENT, takeConnectionsStartView } from '../../lib/proximitySession';
 import './Widget.css';
+import '../ChatCapacityBanner.css';
 
 const locationApi = {
   getMyLocation: () => connectionsAPI.getMyLocation(),
@@ -767,7 +768,14 @@ const ConnectionsWidget = () => {
                 <div className="nearby-person-copy">
                   <div className="nearby-person-name" style={{ fontSize: '15px', fontWeight: 'bold', color: '#fff', fontFamily: 'Orbitron, monospace' }}>
                     {nearbyUser.username ? `@${nearbyUser.username}` : nearbyUser.name || 'Nearby match'}
+                    {nearbyUser.isVerified && <span className="verified-badge">Verified</span>}
+                    {nearbyUser.relationshipIntentLabel && <span className="intent-badge">{nearbyUser.relationshipIntentLabel}</span>}
                   </div>
+                  {nearbyUser.voicePrompt?.url && (
+                    <div className="voice-prompt-player">
+                      <audio controls src={nearbyUser.voicePrompt.url} preload="none" />
+                    </div>
+                  )}
                   <div className="nearby-person-status" style={{ fontSize: '11px', color: nearbyUser.isOnline ? '#10b981' : '#9ca3af', marginTop: 4 }}>
                     {nearbyUser.isOnline ? 'Active nearby · your type' : 'Recently nearby · your type'}
                   </div>

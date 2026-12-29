@@ -1,6 +1,8 @@
 import { useState, useEffect, useContext } from 'react';
 import { AuthContext } from '../../context/AuthContext';
 import { discoverAPI, User, Interest, Place, UserPreference } from '../../api/discover';
+import { RELATIONSHIP_INTENT_OPTIONS, mechanicsAPI } from '../../api/mechanics';
+import '../../components/ChatCapacityBanner.css';
 import { datingGender, orientationsForGender, orientationFitsGender } from '../../lib/genderOrientation';
 import './Widget.css';
 
@@ -18,12 +20,21 @@ const DiscoverWidgetFull = () => {
   const [placeUsers, setPlaceUsers] = useState<User[]>([]);
   const [preference, setPreference] = useState<UserPreference | null>(null);
   const [coords, setCoords] = useState<{ lat: number; lon: number } | null>(null);
+  const [verifiedOnly, setVerifiedOnly] = useState(false);
+  const [intentFilter, setIntentFilter] = useState('');
+  const [referralCode, setReferralCode] = useState('');
+  const [redeemCode, setRedeemCode] = useState('');
 
   useEffect(() => {
     loadAllCities();
     loadInterests();
     loadPreference();
     getLocation();
+    mechanicsAPI.referral().then((r) => setReferralCode(r.code)).catch(() => {});
+    mechanicsAPI.status().then((s) => {
+      setVerifiedOnly(Boolean(s.discoverVerifiedOnly));
+      setIntentFilter(s.discoverRelationshipIntent || '');
+    }).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -78,7 +89,10 @@ const DiscoverWidgetFull = () => {
     setLoading(true);
     setError('');
     try {
-      const response = await discoverAPI.searchByCity(citySearch);
+      const response = await discoverAPI.searchByCity(citySearch, {
+        verifiedOnly,
+        relationshipIntent: intentFilter || undefined,
+      });
       setCityUsers(response.users || []);
       if (response.message) {
         // Show info message instead of error if no users found
@@ -273,6 +287,57 @@ const DiscoverWidgetFull = () => {
             </p>
           </div>
 
+          <div className="discover-filters">
+            <label>
+              <input
+                type="checkbox"
+                checked={verifiedOnly}
+                onChange={(e) => {
+                  setVerifiedOnly(e.target.checked);
+                  mechanicsAPI.saveSettings({ discoverVerifiedOnly: e.target.checked }).catch(() => {});
+                }}
+              />{' '}
+              Verified only
+            </label>
+            <select
+              value={intentFilter}
+              onChange={(e) => {
+                setIntentFilter(e.target.value);
+                mechanicsAPI.saveSettings({ discoverRelationshipIntent: e.target.value || null }).catch(() => {});
+              }}
+            >
+              <option value="">Any intention</option>
+              {RELATIONSHIP_INTENT_OPTIONS.map((opt) => (
+                <option key={opt.id} value={opt.id}>{opt.label}</option>
+              ))}
+            </select>
+          </div>
+          {referralCode && (
+            <p style={{ fontSize: 13, color: '#6b7280', marginBottom: 12 }}>
+              Your referral code: <strong>{referralCode}</strong> — invite a friend and you both get a visibility boost.
+            </p>
+          )}
+          <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
+            <input
+              value={redeemCode}
+              onChange={(e) => setRedeemCode(e.target.value)}
+              placeholder="Friend's referral code"
+              style={{ flex: 1, padding: 8, borderRadius: 8, border: '1px solid #e5e7eb' }}
+            />
+            <button
+              type="button"
+              className="select-user-btn"
+              onClick={() => {
+                mechanicsAPI.redeem(redeemCode).then(() => {
+                  setRedeemCode('');
+                  setError('');
+                }).catch((err) => setError(err.response?.data?.error || 'Could not redeem code'));
+              }}
+            >
+              Redeem
+            </button>
+          </div>
+
           <div style={{ display: 'flex', gap: '10px', marginBottom: '20px' }}>
             <input
               type="text"
@@ -315,8 +380,17 @@ const DiscoverWidgetFull = () => {
                       )}
                     </div>
                     <div className="user-details">
-                      <h4>{u.name}</h4>
+                      <h4>
+                        {u.name}
+                        {u.isVerified && <span className="verified-badge">Verified</span>}
+                        {u.relationshipIntentLabel && <span className="intent-badge">{u.relationshipIntentLabel}</span>}
+                      </h4>
                       <p>@{u.username}</p>
+                      {u.voicePrompt?.url && (
+                        <div className="voice-prompt-player">
+                          <audio controls src={u.voicePrompt.url} preload="none" />
+                        </div>
+                      )}
                     </div>
                     <button
                       onClick={() => handleShowInterest(u.id, citySearch)}

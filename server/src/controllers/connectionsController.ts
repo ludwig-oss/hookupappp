@@ -126,7 +126,10 @@ export const respondBuzz = async (req: Request, res: Response) => {
     if ((response === 'accepted' || response === 'talk_later') && otherId) {
       try {
         await ensureMatchConversation(userId, otherId);
-      } catch (chatErr) {
+      } catch (chatErr: any) {
+        if (chatErr?.code === 'CHAT_LIMIT') {
+          return res.status(403).json({ error: chatErr.message, code: 'CHAT_LIMIT', capacity: chatErr.capacity });
+        }
         // Accept must still succeed even if the opener message fails (common with mocks / racey JSON writes)
         console.error('ensureMatchConversation after buzz accept:', chatErr);
       }
@@ -397,7 +400,26 @@ export const getNearby = async (req: Request, res: Response) => {
     }
 
     const nearby = await getNearbyUsers(userId, lat, lon, radius, accuracy);
-    res.json({ users: nearby });
+    try {
+      const { getUserById } = await import('../models/user.js');
+      const { decorateDiscoveryUser, discoveryScore, matchesDiscoveryFilters } = await import('../models/connectionMechanics.js');
+      const viewer = await getUserById(userId);
+      const decorated = [];
+      for (const row of nearby) {
+        const full = await getUserById(row.id);
+        if (!full) continue;
+        if (viewer && !matchesDiscoveryFilters(viewer, full, {
+          verifiedOnly: viewer.discoverVerifiedOnly,
+          relationshipIntent: viewer.discoverRelationshipIntent,
+        })) continue;
+        const extra = await decorateDiscoveryUser(userId, row, full);
+        decorated.push({ ...extra, discoveryScore: await discoveryScore(full) });
+      }
+      decorated.sort((a, b) => (b.discoveryScore || 0) - (a.discoveryScore || 0));
+      return res.json({ users: decorated });
+    } catch {
+      res.json({ users: nearby });
+    }
   } catch (error) {
     console.error('Get nearby users error:', error);
     const msg = error instanceof Error ? error.message : 'Internal server error';

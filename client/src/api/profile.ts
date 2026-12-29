@@ -37,6 +37,10 @@ export interface ProfileData {
   age?: number;
   /** ISO date when user completed selfie verification (anti-catfish). Shown as green badge. */
   photoVerifiedAt?: string | null;
+  isVerified?: boolean;
+  relationshipIntent?: string | null;
+  voicePrompt?: { url: string; durationSec: number; promptText: string } | null;
+  blindVibeEnabled?: boolean;
   createdAt?: string | null;
   photoLock?: PhotoLockStatus | null;
   /** When viewing another user's profile: true if they are in an active relationship. */
@@ -184,10 +188,14 @@ export const profileAPI = {
     await axios.delete(`${API_URL}/highlights/${highlightId}`, { data: { userId, itemId }, headers: getAuthHeaders() });
   },
 
-  completeProfileSetup: async (profilePicture: string | null, userId: string): Promise<{ user: any }> => {
+  completeProfileSetup: async (
+    profilePicture: string | null,
+    userId: string,
+    relationshipIntent?: string
+  ): Promise<{ user: any }> => {
     const response = await axios.post(
       `${API_URL}/setup`,
-      { profilePicture, userId },
+      { profilePicture, userId, relationshipIntent },
       { headers: getAuthHeaders(), timeout: 45_000 }
     );
     return response.data;

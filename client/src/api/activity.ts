@@ -30,9 +30,15 @@ export interface PreCommProfile {
 }
 
 export const activityAPI = {
-  getRegionUsers: async (country: string, city?: string): Promise<{ users: Array<{ id: string; name: string; username: string; profilePicture: string | null; country?: string; city?: string }> }> => {
-    const params: { country: string; city?: string } = { country };
+  getRegionUsers: async (
+    country: string,
+    city?: string,
+    filters?: { verifiedOnly?: boolean; relationshipIntent?: string }
+  ): Promise<{ users: Array<{ id: string; name: string; username: string; profilePicture: string | null; country?: string; city?: string; isVerified?: boolean; relationshipIntentLabel?: string | null; voicePrompt?: { url: string; durationSec: number; promptText: string } | null }> }> => {
+    const params: { country: string; city?: string; verifiedOnly?: string; relationshipIntent?: string } = { country };
     if (city) params.city = city;
+    if (filters?.verifiedOnly) params.verifiedOnly = '1';
+    if (filters?.relationshipIntent) params.relationshipIntent = filters.relationshipIntent;
     const res = await axios.get(`${API_URL}/region`, { params });
     return res.data;
   },

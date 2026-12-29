@@ -14,6 +14,16 @@ import { sanitizeMessageContent } from '../utils/sanitize.js';
 import { enforceReplyDeadline, getReplyStatusForConversation } from '../models/chatReplyDeadline.js';
 import { enforceMeetupWeek, getMeetupWeekStatus } from '../models/matchMeetupDeadline.js';
 import { getChatIntents, setChatIntent, isChatIntent } from '../models/chatIntents.js';
+import {
+  ChatLimitError,
+  assertCanOpenNewChat,
+  checkScamSpam,
+  conversationNeedsIcebreaker,
+  parseIcebreaker,
+  publicConversationMeta,
+  recordMessageOnState,
+} from '../models/connectionMechanics.js';
+import { getConversationState } from '../models/conversationState.js';
 
 function isBlocked(blocker: string[], blocked: string): boolean {
   return (blocker || []).includes(blocked);
@@ -91,6 +101,38 @@ export const sendMessage = async (req: Request, res: Response) => {
     if (!moderation.allowed) {
       return res.status(400).json({ error: moderation.reason || 'Message not allowed.' });
     }
+    const scam = checkScamSpam(content);
+    if (scam.blocked) {
+      return res.status(400).json({ error: scam.reason, code: 'SCAM_GUARD' });
+    }
+
+    try {
+      await assertCanOpenNewChat(userId, toUserId);
+    } catch (err) {
+      if (err instanceof ChatLimitError) {
+        return res.status(403).json({ error: err.message, code: err.code, capacity: err.capacity });
+      }
+      throw err;
+    }
+
+    const convoState = await getConversationState(userId, toUserId);
+    if (convoState.archivedAt) {
+      return res.status(403).json({
+        error: 'This chat is archived. Both of you can agree to revive it once.',
+        archived: true,
+        code: 'CHAT_ARCHIVED',
+      });
+    }
+
+    const icebreaker = parseIcebreaker(req.body.icebreaker);
+    if (await conversationNeedsIcebreaker(userId, toUserId)) {
+      if (!icebreaker) {
+        return res.status(400).json({
+          error: 'Reply to a photo or prompt on their profile to start the chat.',
+          code: 'ICEBREAKER_REQUIRED',
+        });
+      }
+    }
 
     const dateLock = await (await import('../models/dateMatch.js')).getDateChatLock(userId, toUserId);
     if (dateLock.locked) {
@@ -133,7 +175,10 @@ export const sendMessage = async (req: Request, res: Response) => {
       fromUserId: userId,
       toUserId,
       content,
+      kind: icebreaker ? 'icebreaker' : 'text',
+      payload: icebreaker ? { icebreaker } : null,
     });
+    await recordMessageOnState(userId, toUserId, message, icebreaker);
 
     notifyNewMessage(toUserId, { fromUserId: userId, conversationId: userId, messageId: message.id });
     sendPushToUser(toUserId, {
@@ -195,8 +240,12 @@ export const getConversationMessages = async (req: Request, res: Response) => {
     const meetupWeek = meetupEnforcement.status;
     const { getHoldBetween } = await import('../models/singleAgain.js');
     const hold = await getHoldBetween(userId, otherUserId);
+    const mechanics = await publicConversationMeta(userId, otherUserId);
+    const maskedMessages = mechanics.blind.active
+      ? messages
+      : messages;
     res.json({
-      messages,
+      messages: maskedMessages,
       replyDeadline,
       meetupWeek,
       dateLock,
@@ -205,6 +254,7 @@ export const getConversationMessages = async (req: Request, res: Response) => {
       rouletteHealNote: hold.healNote,
       rouletteOwner: hold.isRoulette && hold.ownerUserId === userId,
       roulettePostId: hold.record?.postId || null,
+      mechanics,
     });
   } catch (error) {
     console.error('Get conversation error:', error);
@@ -238,10 +288,12 @@ export const getConversationsList = async (req: Request, res: Response) => {
           const { getHoldBetween } = await import('../models/singleAgain.js');
           const hold = await getHoldBetween(userId, c.userId);
           const dateLock = await (await import('../models/dateMatch.js')).getDateChatLock(userId, c.userId);
+          const mechanics = await publicConversationMeta(userId, c.userId);
+          const hidePhoto = mechanics.blind.active;
           return {
             ...c,
-            name: other?.name ?? 'Unknown',
-            profilePicture: other?.profilePicture ?? null,
+            name: hidePhoto ? 'Blind vibe check' : (other?.name ?? 'Unknown'),
+            profilePicture: hidePhoto ? null : (other?.profilePicture ?? null),
             replyDeadline: enforcement.status,
             meetupWeek: meetupEnforcement.status,
             intent: intents[c.userId] || null,
@@ -251,6 +303,8 @@ export const getConversationsList = async (req: Request, res: Response) => {
             rouletteHealNote: hold.healNote,
             rouletteOwner: hold.isRoulette && hold.ownerUserId === userId,
             roulettePostId: hold.record?.postId || null,
+            mechanics,
+            archived: mechanics.archived,
           };
         })
       )

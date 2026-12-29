@@ -277,6 +277,36 @@ CREATE POLICY wrapped_recaps_own ON wrapped_recaps FOR ALL USING (
   app_rls_bypass() OR user_id = app_current_user_id()
 );
 
+-- ========== conversation states / referrals ==========
+ALTER TABLE conversation_states ENABLE ROW LEVEL SECURITY;
+ALTER TABLE conversation_states FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS conversation_states_party ON conversation_states;
+CREATE POLICY conversation_states_party ON conversation_states FOR ALL USING (
+  app_rls_bypass() OR user_a = app_current_user_id() OR user_b = app_current_user_id()
+) WITH CHECK (
+  app_rls_bypass() OR user_a = app_current_user_id() OR user_b = app_current_user_id()
+);
+
+ALTER TABLE referrals ENABLE ROW LEVEL SECURITY;
+ALTER TABLE referrals FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS referrals_read ON referrals;
+CREATE POLICY referrals_read ON referrals FOR SELECT USING (
+  app_rls_bypass() OR owner_user_id = app_current_user_id() OR app_current_user_id() IS NOT NULL
+);
+DROP POLICY IF EXISTS referrals_write ON referrals;
+CREATE POLICY referrals_write ON referrals FOR INSERT WITH CHECK (
+  app_rls_bypass() OR owner_user_id = app_current_user_id()
+);
+
+ALTER TABLE referral_redemptions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE referral_redemptions FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS referral_redemptions_party ON referral_redemptions;
+CREATE POLICY referral_redemptions_party ON referral_redemptions FOR ALL USING (
+  app_rls_bypass() OR referrer_id = app_current_user_id() OR referee_id = app_current_user_id()
+) WITH CHECK (
+  app_rls_bypass() OR referee_id = app_current_user_id()
+);
+
 -- Likes, shares, and comments must not use a general UPDATE on dating_posts.
 CREATE OR REPLACE FUNCTION app_increment_post_likes(p_post_id TEXT) RETURNS BOOLEAN AS $$
 DECLARE

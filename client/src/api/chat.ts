@@ -25,6 +25,8 @@ export interface Message {
   content: string;
   createdAt: string;
   read: boolean;
+  kind?: 'text' | 'icebreaker' | 'date_invite' | 'system';
+  payload?: Record<string, unknown> | null;
 }
 
 export interface MeetupWeekStatus {
@@ -70,6 +72,8 @@ export interface Conversation {
     scheduledAt: string | null;
     ideaTitle: string | null;
   };
+  archived?: boolean;
+  mechanics?: import('./mechanics').ConversationMechanics;
 }
 
 export type ChatIntent = 'serious' | 'casual' | 'friends';
@@ -85,9 +89,10 @@ export const chatAPI = {
   sendMessage: async (
     toUserId: string,
     content: string,
-    fromUserId: string
+    fromUserId: string,
+    icebreaker?: { kind: 'photo' | 'prompt'; ref: string; label: string; mediaUrl?: string | null }
   ): Promise<{ message: Message; replyDeadline?: ReplyDeadlineStatus }> => {
-    const response = await axios.post(`${API_URL}/send`, { toUserId, content, fromUserId });
+    const response = await axios.post(`${API_URL}/send`, { toUserId, content, fromUserId, icebreaker });
     return response.data;
   },
 
@@ -106,6 +111,7 @@ export const chatAPI = {
     rouletteOwner?: boolean;
     roulettePostId?: string | null;
     dateLock?: Conversation['dateLock'];
+    mechanics?: Conversation['mechanics'];
   }> => {
     const response = await axios.get(`${API_URL}/conversation/${otherUserId}`, { params: { userId } });
     return response.data;

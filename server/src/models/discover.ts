@@ -106,6 +106,10 @@ async function writePreferences(prefs: UserPreference[]): Promise<void> {
   });
 }
 
+export async function listDiscoverInterests(): Promise<Interest[]> {
+  return readInterests();
+}
+
 export async function createInterest(interest: Omit<Interest, 'id' | 'createdAt' | 'expiresAt' | 'status'>): Promise<Interest> {
   const interests = await readInterests();
   const newInterest: Interest = {

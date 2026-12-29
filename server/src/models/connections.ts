@@ -159,6 +159,12 @@ export async function getBuzzesForUser(userId: string): Promise<Buzz[]> {
   return buzzes.filter(b => b.toUserId === userId && b.status === 'pending');
 }
 
+export async function listBuzzesInvolving(userId: string): Promise<Buzz[]> {
+  if (usePostgres()) return pgBuzzes.listBuzzesInvolving(userId);
+  const buzzes = await readBuzzes();
+  return buzzes.filter((b) => b.fromUserId === userId || b.toUserId === userId);
+}
+
 export async function getSentBuzzes(userId: string): Promise<Buzz[]> {
   if (usePostgres()) return pgBuzzes.getSentBuzzes(userId);
   const buzzes = await readBuzzes();

@@ -211,6 +211,11 @@ async function writeJson(path: string, data: unknown): Promise<void> {
 async function readMatches(): Promise<DateMatch[]> {
   return readJson(MATCHES_PATH, []);
 }
+
+export async function listDateMatchesForUser(userId: string): Promise<DateMatch[]> {
+  const matches = await readMatches();
+  return matches.filter((m) => m.userId1 === userId || m.userId2 === userId);
+}
 async function writeMatches(list: DateMatch[]): Promise<void> {
   await writeJson(MATCHES_PATH, list);
 }

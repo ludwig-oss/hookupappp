@@ -79,6 +79,10 @@ async function readDismissals(): Promise<WalkProximityDismissal[]> {
   }
 }
 
+export async function listWalkDismissals(): Promise<WalkProximityDismissal[]> {
+  return readDismissals();
+}
+
 async function writeDismissals(rows: WalkProximityDismissal[]): Promise<void> {
   const dir = join(process.cwd(), 'server', 'data');
   await import('fs/promises').then((fs) => fs.mkdir(dir, { recursive: true }));
@@ -123,6 +127,10 @@ async function readInterests(): Promise<WalkInterest[]> {
   } catch {
     return [];
   }
+}
+
+export async function listWalkInterests(): Promise<WalkInterest[]> {
+  return readInterests();
 }
 
 async function writeInterests(rows: WalkInterest[]): Promise<void> {

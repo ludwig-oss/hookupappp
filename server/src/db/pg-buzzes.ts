@@ -63,6 +63,16 @@ export async function getBuzzesForUser(userId: string): Promise<Buzz[]> {
   return res.rows.map(rowToBuzz);
 }
 
+export async function listBuzzesInvolving(userId: string): Promise<Buzz[]> {
+  const res = await query<BuzzRow>(
+    `SELECT * FROM connection_buzzes
+     WHERE from_user_id = $1 OR to_user_id = $1
+     ORDER BY created_at ASC`,
+    [userId]
+  );
+  return res.rows.map(rowToBuzz);
+}
+
 export async function getSentBuzzes(userId: string): Promise<Buzz[]> {
   const res = await query<BuzzRow>(
     `SELECT * FROM connection_buzzes WHERE from_user_id = $1 ORDER BY created_at DESC`,

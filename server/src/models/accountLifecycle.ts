@@ -27,6 +27,7 @@ const JSON_STORES = [
   'guide-wallet-transactions.json',
   'guide-withdrawals.json',
   'gamification.json',
+  'wrapped-recaps.json',
   'premium.json',
 ];
 

@@ -282,6 +282,16 @@ CREATE TABLE IF NOT EXISTS paypal_authorizations (
 );
 CREATE INDEX IF NOT EXISTS idx_paypal_auth_user ON paypal_authorizations(user_id, status);
 CREATE INDEX IF NOT EXISTS idx_paypal_auth_request ON paypal_authorizations(request_id);
+
+CREATE TABLE IF NOT EXISTS wrapped_recaps (
+  user_id TEXT NOT NULL,
+  period_type TEXT NOT NULL,
+  period_key TEXT NOT NULL,
+  payload JSONB NOT NULL,
+  computed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (user_id, period_type, period_key)
+);
+CREATE INDEX IF NOT EXISTS idx_wrapped_recaps_user ON wrapped_recaps(user_id, computed_at DESC);
 `
 
 /** Run schema to create tables if they don't exist. Safe to call on startup. */
@@ -295,4 +305,5 @@ export async function runSchema(): Promise<void> {
   await p.query(loadSqlFile('migrations/002_ingested_trends.sql'));
   await p.query(loadSqlFile('migrations/003_rls_hardening.sql'));
   await p.query(loadSqlFile('migrations/004_chat_icebreakers.sql'));
+  await p.query(loadSqlFile('migrations/005_wrapped_recaps.sql'));
 }

@@ -342,6 +342,11 @@ export async function updateEventMeetupDetails(
   return events[idx];
 }
 
+export async function listEventRequestsForUser(userId: string): Promise<EventRequest[]> {
+  const requests = await readRequests();
+  return requests.filter((r) => r.userId === userId);
+}
+
 export async function getEventsForUser(userId: string): Promise<Event[]> {
   const requests = await readRequests();
   const relatedEventIds = new Set(

@@ -267,6 +267,16 @@ CREATE POLICY connection_buzzes_delete ON connection_buzzes FOR DELETE USING (
   app_rls_bypass() OR from_user_id = app_current_user_id()
 );
 
+-- ========== wrapped recaps ==========
+ALTER TABLE wrapped_recaps ENABLE ROW LEVEL SECURITY;
+ALTER TABLE wrapped_recaps FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS wrapped_recaps_own ON wrapped_recaps;
+CREATE POLICY wrapped_recaps_own ON wrapped_recaps FOR ALL USING (
+  app_rls_bypass() OR user_id = app_current_user_id()
+) WITH CHECK (
+  app_rls_bypass() OR user_id = app_current_user_id()
+);
+
 -- Likes, shares, and comments must not use a general UPDATE on dating_posts.
 CREATE OR REPLACE FUNCTION app_increment_post_likes(p_post_id TEXT) RETURNS BOOLEAN AS $$
 DECLARE

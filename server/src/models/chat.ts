@@ -112,6 +112,18 @@ export async function getUserConversations(userId: string): Promise<{ userId: st
   }));
 }
 
+export async function listMessagesForUser(userId: string): Promise<Message[]> {
+  if (usePostgres()) return pgChat.listMessagesForUser(userId);
+  const messages = await readMessages();
+  return messages
+    .filter((msg) => msg.fromUserId === userId || msg.toUserId === userId)
+    .sort((a, b) => {
+      const dateA = a.createdAt instanceof Date ? a.createdAt : new Date(a.createdAt);
+      const dateB = b.createdAt instanceof Date ? b.createdAt : new Date(b.createdAt);
+      return dateA.getTime() - dateB.getTime();
+    });
+}
+
 export async function markMessagesAsRead(fromUserId: string, toUserId: string): Promise<void> {
   if (usePostgres()) return pgChat.markMessagesAsRead(fromUserId, toUserId);
   const messages = await readMessages();

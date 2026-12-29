@@ -64,6 +64,16 @@ export async function getUserConversations(userId: string): Promise<{ userId: st
   return Array.from(conversations.entries()).map(([userId, data]) => ({ userId, ...data }));
 }
 
+export async function listMessagesForUser(userId: string): Promise<Message[]> {
+  const res = await query<{ id: string; from_user_id: string; to_user_id: string; content: string; created_at: Date; read: boolean }>(
+    `SELECT * FROM messages
+     WHERE from_user_id = $1 OR to_user_id = $1
+     ORDER BY created_at ASC`,
+    [userId]
+  );
+  return res.rows.map(rowToMessage);
+}
+
 export async function markMessagesAsRead(fromUserId: string, toUserId: string): Promise<void> {
   await query(
     'UPDATE messages SET read = true WHERE from_user_id = $1 AND to_user_id = $2 AND read = false',

@@ -21,7 +21,7 @@ import { sceneHubAPI } from '../../api/sceneHub';
 import GrowthAllyPanel from '../GrowthAllyPanel';
 import CircleOverlapModal from '../CircleOverlapModal';
 import type { VibeUser } from '../../api/vibe';
-import { demoNearbyUsers, isDemoNearbyId } from '../../lib/demoNearby';
+import { demoIncomingBuzzes, demoNearbyUsers, isDemoBuzzId, isDemoNearbyId } from '../../lib/demoNearby';
 
 const locationApi = {
   getMyLocation: () => connectionsAPI.getMyLocation(),
@@ -114,6 +114,7 @@ const ConnectionsWidget = () => {
   const [vibeLabel, setVibeLabel] = useState('');
   const [demoPassed, setDemoPassed] = useState<string[]>([]);
   const [demoSent, setDemoSent] = useState<string[]>([]);
+  const [demoIncoming, setDemoIncoming] = useState(() => demoIncomingBuzzes());
 
   useEffect(() => {
     const onQueue = (event: Event) => {
@@ -519,6 +520,16 @@ const ConnectionsWidget = () => {
   };
 
   const handleRespondBuzz = async (buzzId: string, response: 'accepted' | 'rejected' | 'talk_later') => {
+    if (isDemoBuzzId(buzzId)) {
+      setDemoIncoming((current) => current.map((buzz) => (buzz.id === buzzId ? { ...buzz, status: response } : buzz)));
+      setComfortingMessage(
+        response === 'rejected'
+          ? 'Demo interest declined for this session.'
+          : 'Demo interest accepted for this session. Nothing was written to a real chat.',
+      );
+      setTimeout(() => setComfortingMessage(null), 4000);
+      return;
+    }
     setLoading(true);
     setError('');
     try {
@@ -561,6 +572,7 @@ const ConnectionsWidget = () => {
     }
   };
 
+  const receivedBuzzes = [...demoIncoming.filter((buzz) => buzz.status === 'pending'), ...buzzes.received];
   const nearbyWithDemo = [
     ...demoNearbyUsers().filter((person) => !demoPassed.includes(person.id) && !demoSent.includes(person.id)),
     ...nearbyUsers.filter((person) => !isDemoNearbyId(person.id)),
@@ -568,12 +580,12 @@ const ConnectionsWidget = () => {
   const visibleNearbyUsers = nearbyWithDemo.filter((u) => {
     void handledRev;
     // Pending incoming belongs in the accept list only — not “show interest” nearby
-    if (buzzes.received.some((b) => b.fromUserId === u.id && b.status === 'pending')) return false;
+    if (receivedBuzzes.some((b) => b.fromUserId === u.id && b.status === 'pending')) return false;
     if (hasHandledNearbyPerson(u.id)) return false;
     if (buzzes.sent.some((b) => b.toUserId === u.id)) return false;
     return true;
   });
-  const pendingBuzzNotNearby = buzzes.received.filter((b) => b.status === 'pending');
+  const pendingBuzzNotNearby = receivedBuzzes.filter((b) => b.status === 'pending');
   const searchedIncoming = pendingBuzzNotNearby.filter((b) =>
     personMatchesQuery(personSearch, b.fromUserName, b.fromUsername)
   );
@@ -598,7 +610,7 @@ const ConnectionsWidget = () => {
   }, [listPage, maxListPage]);
 
   const renderPersonActions = (personId: string, receivedBuzz?: Buzz) => {
-    const buzz = receivedBuzz || buzzes.received.find((b) => b.fromUserId === personId && b.status === 'pending');
+    const buzz = receivedBuzz || receivedBuzzes.find((b) => b.fromUserId === personId && b.status === 'pending');
     const alreadyBuzzed = buzzes.sent.some((b) => b.toUserId === personId);
 
     if (buzz) {
@@ -766,7 +778,7 @@ const ConnectionsWidget = () => {
                   <div className="nearby-person-name" style={{ fontSize: '14px', fontWeight: 'bold', color: '#fff', fontFamily: 'Orbitron, monospace' }}>
                     {buzz.fromUsername ? `@${buzz.fromUsername}` : buzz.fromUserName || 'Someone interested'}
                   </div>
-                  <div className="nearby-person-status" style={{ fontSize: '11px', color: '#ff00ff', marginTop: 4 }}>Show interest too for Communications — skip if not</div>
+                  <div className="nearby-person-status" style={{ fontSize: '11px', color: '#ff00ff', marginTop: 4 }}>{isDemoNearbyId(buzz.fromUserId) ? 'Demo showed interest · session only' : 'Show interest too for Communications — skip if not'}</div>
                   <SpotlightLines card={spotlights[buzz.fromUserId]} />
                 </div>
               </div>
@@ -975,7 +987,7 @@ const ConnectionsWidget = () => {
             Connection — open the live battle
           </button>
           {renderLocationPrompt()}
-          {buzzes.received.some((b) => b.status === 'pending') && (
+          {receivedBuzzes.some((b) => b.status === 'pending') && (
             <div
               style={{
                 marginBottom: 14,
@@ -989,8 +1001,8 @@ const ConnectionsWidget = () => {
                 fontWeight: 700,
               }}
             >
-              🔔 {buzzes.received.filter((b) => b.status === 'pending').length} nearby interest
-              {buzzes.received.filter((b) => b.status === 'pending').length === 1 ? '' : 's'} — respond below
+              🔔 {receivedBuzzes.filter((b) => b.status === 'pending').length} nearby interest
+              {receivedBuzzes.filter((b) => b.status === 'pending').length === 1 ? '' : 's'} — respond below
             </div>
           )}
           <div style={{ marginBottom: 14 }}>

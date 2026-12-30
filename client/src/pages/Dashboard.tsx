@@ -47,13 +47,11 @@ import SchoolDailyNotification from '../components/SchoolDailyNotification';
 import RecapBanner from '../components/recap/RecapBanner';
 import ChatCapacityBanner from '../components/ChatCapacityBanner';
 import DailyMomentumBar from '../components/DailyMomentumBar';
-import SharedStreaksWidget from '../components/streaks/SharedStreaksWidget';
 import SharedStreaksPanel from '../components/streaks/SharedStreaksPanel';
 import EmojiChallengePanel from '../components/emoji/EmojiChallengePanel';
 import VoiceSpeedDatePanel from '../components/voice/VoiceSpeedDatePanel';
 import VideoFeedPanel from '../components/video/VideoFeedPanel';
 import DailyReelsPanel from '../components/video/DailyReelsPanel';
-import MatchHealthBar from '../components/health/MatchHealthBar';
 import MatchHealthPanel from '../components/health/MatchHealthPanel';
 import MatchHealthAlarm from '../components/health/MatchHealthAlarm';
 import LiveScenePanel from '../components/LiveScenePanel';
@@ -737,10 +735,6 @@ const Dashboard = () => {
       {activeTab === 'Connections' ? (
       <div className="app-stage-banners">
         <ChatCapacityBanner />
-        <MatchHealthBar onOpen={() => openWidgetFromHome('matchhealth')} />
-        {openWidget !== 'streaks' && (
-          <SharedStreaksWidget compact onOpen={() => openWidgetFromHome('streaks')} />
-        )}
         <LiveScenePanel />
       </div>
       ) : null}

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { matchHealthAPI, type MatchHealthSnapshot } from '../../api/matchHealth';
 import './MatchHealth.css';
 
-export default function MatchHealthBar({ onOpen }: { onOpen: () => void }) {
+export default function MatchHealthBar({ onOpen, compact = false }: { onOpen: () => void; compact?: boolean }) {
   const [health, setHealth] = useState<MatchHealthSnapshot | null>(null);
 
   useEffect(() => {
@@ -17,7 +17,7 @@ export default function MatchHealthBar({ onOpen }: { onOpen: () => void }) {
   if (!health) return null;
 
   return (
-    <div className="match-health-bar" role="status">
+    <div className={`match-health-bar${compact ? ' match-health-bar-compact' : ''}`} role="status">
       <div className="match-health-bar-top">
         <strong>Dating Health Bar</strong>
         <span>{health.percent}%</span>
@@ -29,7 +29,7 @@ export default function MatchHealthBar({ onOpen }: { onOpen: () => void }) {
           style={{ width: `${Math.max(0, Math.min(100, health.percent))}%` }}
         />
       </div>
-      <p className="match-health-hint">{health.refillHint}</p>
+      {compact ? null : <p className="match-health-hint">{health.refillHint}</p>}
       <button type="button" onClick={onOpen}>Open Match Health</button>
     </div>
   );

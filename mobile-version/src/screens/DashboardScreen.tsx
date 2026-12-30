@@ -34,7 +34,7 @@ import { EmojiChallengePanel } from '../components/dashboard/EmojiChallengePanel
 import { VoiceSpeedDatePanel } from '../components/dashboard/VoiceSpeedDatePanel';
 import { VideoFeedPanel } from '../components/dashboard/VideoFeedPanel';
 import { DailyReelsPanel } from '../components/dashboard/DailyReelsPanel';
-import { MatchHealthAlarm, MatchHealthBar, MatchHealthPanel } from '../components/dashboard/MatchHealthPanel';
+import { MatchHealthAlarm, MatchHealthPanel } from '../components/dashboard/MatchHealthPanel';
 import { DailyMomentumBar } from '../components/dashboard/DailyMomentumBar';
 import { RadarScreen } from '../features/social-suite/RadarScreen';
 import { ActivitiesScreen } from '../features/social-suite/ActivitiesScreen';
@@ -389,7 +389,6 @@ export function DashboardScreen() {
           showsVerticalScrollIndicator={false}
         >
           {liveNote ? <Text style={styles.liveNote}>{liveNote}</Text> : null}
-          <MatchHealthBar onOpen={() => openFeature('matchhealth')} />
           {stage}
         </ScrollView>
 

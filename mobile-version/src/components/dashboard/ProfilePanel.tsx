@@ -248,13 +248,15 @@ export function ProfilePanel({ onSignOut, onOpenSettings, onOpenMatchHealth, onO
               <Text style={styles.avatarFallback}>👤</Text>
             )}
           </Pressable>
-          <DailyMomentumBar />
+          <View style={styles.avatarSide}>
+            <DailyMomentumBar />
+            <MatchHealthBar onOpen={() => onOpenMatchHealth?.()} />
+            <Pressable onPress={() => onOpenStreaks?.()} style={styles.streakTeaser}>
+              <Text style={styles.streakTeaserTitle}>Shared Streaks</Text>
+              <Text style={styles.streakTeaserMeta}>{streakLine}</Text>
+            </Pressable>
+          </View>
         </View>
-        <MatchHealthBar onOpen={() => onOpenMatchHealth?.()} />
-        <Pressable onPress={() => onOpenStreaks?.()} style={styles.streakTeaser}>
-          <Text style={styles.streakTeaserTitle}>Shared Streaks</Text>
-          <Text style={styles.streakTeaserMeta}>{streakLine}</Text>
-        </Pressable>
         <View style={styles.avatarActions}>
           <Pressable style={styles.cyanBtn} onPress={() => void changePhoto()} disabled={uploading}>
             <Text style={styles.cyanBtnText}>{uploading ? 'LOADING' : 'CHANGE'}</Text>
@@ -454,28 +456,28 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(42, 16, 32, 0.92)',
   },
   avatarWrap: {
-    alignItems: 'center',
+    alignItems: 'flex-start',
     justifyContent: 'center',
     flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexWrap: 'nowrap',
     gap: 10,
     marginBottom: 12,
-    minHeight: 236,
+    minHeight: 160,
   },
+  avatarSide: { flex: 1, minWidth: 140, gap: 8 },
   streakTeaser: {
     borderWidth: 1,
     borderColor: '#ff8fab',
     borderRadius: 12,
     padding: 10,
-    marginBottom: 10,
   },
   streakTeaserTitle: { color: '#fff', fontWeight: '700' },
   streakTeaserMeta: { color: '#d1d5db', marginTop: 4, fontSize: 12 },
   glow: {
     position: 'absolute',
-    width: 200,
-    height: 240,
-    borderRadius: 28,
+    width: 128,
+    height: 168,
+    borderRadius: 22,
     backgroundColor: 'rgba(0, 212, 255, 0.18)',
     shadowColor: '#ff00ff',
     shadowOpacity: 0.9,
@@ -483,9 +485,9 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 0 },
   },
   avatar: {
-    width: 168,
-    height: 220,
-    borderRadius: 20,
+    width: 112,
+    height: 150,
+    borderRadius: 16,
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',

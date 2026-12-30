@@ -7,7 +7,7 @@ import { Field, Hint, NeonButton, Notice, PanelTitle, PersonRow, StageFrame, she
 import { DatingBattlePanel, SpotlightLines } from './DatingBattlePanel';
 import { datingBattleAPI, type SpotlightCard } from '../../api/datingBattle';
 import { UgcSafetyActions } from '../UgcSafetyActions';
-import { demoNearbyUsers, isDemoNearbyId } from '../../lib/demoNearby';
+import { demoIncomingBuzzes, demoNearbyUsers, isDemoBuzzId, isDemoNearbyId } from '../../lib/demoNearby';
 
 const RADII = [
   { value: 500, label: '500 m' },
@@ -63,6 +63,7 @@ export function ConnectionsPanel({
   const [spotlights, setSpotlights] = useState<Record<string, SpotlightCard>>({});
   const [demoPassed, setDemoPassed] = useState<string[]>([]);
   const [demoSent, setDemoSent] = useState<string[]>([]);
+  const [demoIncoming, setDemoIncoming] = useState(() => demoIncomingBuzzes());
 
   const loadBuzzes = useCallback(async () => {
     const mine = await connectionsAPI.getMyBuzzes(userId);
@@ -135,8 +136,9 @@ export function ConnectionsPanel({
     return () => { cancel = true; };
   }, [nearby, buzzes.received]);
 
+  const pendingDemo = demoIncoming.filter((item) => item.status === 'pending');
   const nearbyWithDemo = [
-    ...demoNearbyUsers().filter((person) => !demoPassed.includes(person.id) && !demoSent.includes(person.id)),
+    ...demoNearbyUsers().filter((person) => !demoPassed.includes(person.id) && !demoSent.includes(person.id) && !pendingDemo.some((buzz) => buzz.fromUserId === person.id)),
     ...nearby,
   ];
 
@@ -157,6 +159,10 @@ export function ConnectionsPanel({
   };
 
   const respond = async (buzzId: string, response: 'accepted' | 'rejected' | 'talk_later') => {
+    if (isDemoBuzzId(buzzId)) {
+      setDemoIncoming((current) => current.map((buzz) => (buzz.id === buzzId ? { ...buzz, status: response } : buzz)));
+      return;
+    }
     setError('');
     try {
       const res = await connectionsAPI.respondBuzz({ buzzId, response });
@@ -201,7 +207,7 @@ export function ConnectionsPanel({
     }
   };
 
-  const pending = buzzes.received.filter((item) => item.status === 'pending');
+  const pending = [...pendingDemo, ...buzzes.received.filter((item) => item.status === 'pending')];
   const radiusLabel = radius >= 1000 ? `${radius / 1000} km` : `${radius} m`;
 
   return (

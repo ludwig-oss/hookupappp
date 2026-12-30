@@ -79,26 +79,53 @@
 
 .profile-avatar-row {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
-  gap: 12px;
-  flex-wrap: wrap;
+  gap: 10px;
+  flex-wrap: nowrap;
 }
 
-.profile-status-stack {
+.profile-avatar-side {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin: 12px 0 4px;
+  flex: 1 1 0;
+  min-width: 0;
 }
 
-.profile-status-stack .match-health-bar,
-.profile-status-stack .shared-streaks {
+.profile-avatar-side .momentum-bar,
+.profile-avatar-side .match-health-bar,
+.profile-avatar-side .shared-streaks {
   margin: 0;
+  width: 100%;
+  max-width: none;
+}
+
+.match-health-bar-compact {
+  padding: 8px 10px;
+}
+
+.match-health-bar-compact .match-health-bar-top,
+.match-health-bar-compact button {
+  font-size: 10px;
+}
+
+.match-health-bar-compact button {
+  margin-top: 6px;
+  padding: 4px 8px;
+}
+
+.profile-avatar-side .shared-streaks {
+  padding: 8px 10px;
+}
+
+.profile-avatar-side .shared-streaks h2,
+.profile-avatar-side .streak-meta {
+  font-size: 11px;
 }
 
 .momentum-bar-profile {
-  max-width: 168px;
+  max-width: none;
   margin: 0;
   padding: 8px 10px;
 }
@@ -133,6 +160,15 @@
   margin-left: 0;
   margin-right: 0;
   flex: 0 0 auto;
+}
+
+.profile-avatar-row:has(.profile-avatar-side) .avatar-circle,
+.profile-embedded .profile-avatar-row:has(.profile-avatar-side) .avatar-circle,
+.profile-match-widget .profile-avatar-row:has(.profile-avatar-side) .avatar-circle {
+  width: 112px;
+  height: 150px;
+  margin-left: 0;
+  margin-right: 0;
 }
 
 .profile-embedded .profile-avatar-row .avatar-circle,

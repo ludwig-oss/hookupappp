@@ -839,14 +839,14 @@ const Profile = ({
                 )}
                 {isOwnProfile && <div className="avatar-overlay"><span className="upload-icon">📷</span></div>}
               </div>
-              {isOwnProfile ? <DailyMomentumBar profile /> : null}
-              </div>
               {isOwnProfile ? (
-                <div className="profile-status-stack">
-                  <MatchHealthBar onOpen={() => (onOpenMatchHealth ? onOpenMatchHealth() : navigate('/dashboard', { state: { openWidget: 'matchhealth' } }))} />
+                <div className="profile-avatar-side">
+                  <DailyMomentumBar profile />
+                  <MatchHealthBar compact onOpen={() => (onOpenMatchHealth ? onOpenMatchHealth() : navigate('/dashboard', { state: { openWidget: 'matchhealth' } }))} />
                   <SharedStreaksWidget compact onOpen={() => (onOpenStreaks ? onOpenStreaks() : navigate('/dashboard', { state: { openWidget: 'streaks' } }))} />
                 </div>
               ) : null}
+              </div>
               {!isOwnProfile ? (
                 <UgcSafetyActions userId={viewingUserId} onBlocked={() => navigate('/home')} />
               ) : null}

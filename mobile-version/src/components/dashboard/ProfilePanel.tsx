@@ -20,6 +20,7 @@ import { formatAxiosError } from '../../lib/apiError';
 import { displayFirstName } from '../../lib/displayName';
 import { pickAndUploadLibrary } from '../../lib/uploadMedia';
 import { useAuth } from '../../state/AuthContext';
+import { DailyMomentumBar } from './DailyMomentumBar';
 
 type Props = {
   onSignOut: () => void;
@@ -235,6 +236,7 @@ export function ProfilePanel({ onSignOut, onOpenSettings }: Props) {
               <Text style={styles.avatarFallback}>👤</Text>
             )}
           </Pressable>
+          <DailyMomentumBar />
         </View>
         <View style={styles.avatarActions}>
           <Pressable style={styles.cyanBtn} onPress={() => void changePhoto()} disabled={uploading}>
@@ -437,8 +439,11 @@ const styles = StyleSheet.create({
   avatarWrap: {
     alignItems: 'center',
     justifyContent: 'center',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
     marginBottom: 12,
-    height: 236,
+    minHeight: 236,
   },
   glow: {
     position: 'absolute',

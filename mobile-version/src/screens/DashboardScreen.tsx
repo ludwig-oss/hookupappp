@@ -35,6 +35,7 @@ import { VoiceSpeedDatePanel } from '../components/dashboard/VoiceSpeedDatePanel
 import { VideoFeedPanel } from '../components/dashboard/VideoFeedPanel';
 import { DailyReelsPanel } from '../components/dashboard/DailyReelsPanel';
 import { MatchHealthAlarm, MatchHealthBar, MatchHealthPanel } from '../components/dashboard/MatchHealthPanel';
+import { DailyMomentumBar } from '../components/dashboard/DailyMomentumBar';
 import { RadarScreen } from '../features/social-suite/RadarScreen';
 import { ActivitiesScreen } from '../features/social-suite/ActivitiesScreen';
 import { AIGuideScreen } from '../features/social-suite/AIGuideScreen';
@@ -353,6 +354,7 @@ export function DashboardScreen() {
           {activeTab === 'Connections' ? 'CONNECTION' : activeTab.toUpperCase()}
         </Text>
         <View style={[styles.headerSide, styles.headerActions]}>
+          <DailyMomentumBar compact onOpen={() => { setActiveTab('Profile'); setOpenWidget(null); }} />
           {!inRelationship ? (
             <Pressable onPress={checkNearby} style={styles.nearby}>
               <Text style={styles.nearbyText}>50m</Text>

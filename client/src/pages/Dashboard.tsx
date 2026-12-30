@@ -648,16 +648,9 @@ const Dashboard = () => {
       <RecapBanner />
       <AppUpdateBanners />
       <FeaturePulseCard />
-      <ChatCapacityBanner />
-      <DailyMomentumBar />
-      <MatchHealthBar onOpen={() => openWidgetFromHome('matchhealth')} />
       <MatchHealthAlarm
         onOpenShortcut={(id) => openWidgetFromHome(id)}
       />
-      {openWidget !== 'streaks' && (
-        <SharedStreaksWidget compact onOpen={() => openWidgetFromHome('streaks')} />
-      )}
-      <LiveScenePanel />
       <ComfortViewBoot />
       <NearbyHintBanner />
       <SchoolDailyNotification
@@ -716,6 +709,7 @@ const Dashboard = () => {
         </button>
         <h1 className="app-header-title">{activeTab === 'Connections' ? 'CONNECTION' : activeTab.toUpperCase()}</h1>
         <div className="app-header-actions">
+          <DailyMomentumBar compact onOpen={() => selectTab('Profile')} />
           {!inRelationship && (
             <button type="button" className="app-header-nearby" onClick={checkNearbyNow}>
               50m
@@ -737,6 +731,16 @@ const Dashboard = () => {
       </header>
 
       <main className="app-stage">
+      {activeTab === 'Connections' ? (
+      <div className="app-stage-banners">
+        <ChatCapacityBanner />
+        <MatchHealthBar onOpen={() => openWidgetFromHome('matchhealth')} />
+        {openWidget !== 'streaks' && (
+          <SharedStreaksWidget compact onOpen={() => openWidgetFromHome('streaks')} />
+        )}
+        <LiveScenePanel />
+      </div>
+      ) : null}
       {activeTab === 'Studio' ? (
         <StudioHost profilePhoto={typeof user?.profilePicture === 'string' ? user.profilePicture : null} />
       ) : openWidget ? (

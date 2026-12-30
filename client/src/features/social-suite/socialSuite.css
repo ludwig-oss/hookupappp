@@ -13,6 +13,14 @@
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.social-suite-page .momentum-bar-compact {
+  background: rgba(12, 8, 24, 0.72);
+  color: #fff;
+  border: 1px solid rgba(255, 143, 171, 0.35);
+  padding: 8px 10px;
 }
 
 .social-suite-top h1 {
@@ -170,6 +178,11 @@
 
 .activity-idea h3 {
   margin: 0 0 6px;
+}
+
+.activity-idea.is-live {
+  border-color: #ff6fa8;
+  box-shadow: 0 0 0 1px rgba(255, 111, 168, 0.35);
 }
 
 .potential-sheet-backdrop {

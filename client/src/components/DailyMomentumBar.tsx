@@ -2,7 +2,15 @@ import { useEffect, useState } from 'react';
 import { sceneHubAPI, type MomentumStatus } from '../api/sceneHub';
 import './SceneHub.css';
 
-export default function DailyMomentumBar() {
+export default function DailyMomentumBar({
+  compact = false,
+  profile = false,
+  onOpen,
+}: {
+  compact?: boolean;
+  profile?: boolean;
+  onOpen?: () => void;
+}) {
   const [status, setStatus] = useState<MomentumStatus | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -19,8 +27,21 @@ export default function DailyMomentumBar() {
   if (!status) return null;
   const frozen = status.streakFreezeUntil && new Date(status.streakFreezeUntil).getTime() > Date.now();
 
+  if (compact) {
+    return (
+      <button type="button" className="momentum-bar momentum-bar-compact" onClick={onOpen} aria-label="Daily Connection">
+        <strong>Daily Connection</strong>
+        <span>{status.percent}%</span>
+        <span className="momentum-streak">{status.connectionStreak}d</span>
+        <div className="momentum-track" aria-hidden>
+          <div className="momentum-fill" style={{ width: `${Math.max(0, Math.min(100, status.percent))}%` }} />
+        </div>
+      </button>
+    );
+  }
+
   return (
-    <div className="momentum-bar" role="status">
+    <div className={`momentum-bar${profile ? ' momentum-bar-profile' : ''}`} role="status">
       <div className="momentum-bar-top">
         <strong>Daily Connection</strong>
         <span>{status.percent}%</span>

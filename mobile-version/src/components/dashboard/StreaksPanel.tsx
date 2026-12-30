@@ -10,6 +10,16 @@ import {
   type StreakKind,
 } from '../../api/sharedStreaks';
 import { Field, Hint, NeonButton, Notice, PanelTitle, StageFrame, shell } from './chrome';
+import { connectionsAPI } from '../../api/connections';
+import {
+  PLACE_OPTIONS,
+  detectCurrentPlace,
+  isMovementText,
+  matchesPlace,
+  placeFromText,
+  readHeadedToday,
+  writeHeadedToday,
+} from '../../lib/placeActivity';
 
 type Tab = 'streaks' | 'month' | 'community' | 'suggest';
 type Point = { x: number; y: number };
@@ -330,6 +340,13 @@ function PlayCard({
   const [note, setNote] = useState('');
   const [message, setMessage] = useState('');
   const [strokes, setStrokes] = useState<Point[][]>([]);
+  const [headed, setHeaded] = useState(readHeadedToday());
+  const [herePlace, setHerePlace] = useState('');
+  const [hereLabel, setHereLabel] = useState('');
+  const [placeError, setPlaceError] = useState('');
+  const movement = activity.gameKind === 'date_night' || isMovementText(`${activity.title} ${activity.description} ${idea}`);
+  const neededPlace = placeFromText(`${idea} ${activity.title} ${activity.description}`) || headed;
+  const placeReady = !movement || matchesPlace(neededPlace, herePlace) || matchesPlace(neededPlace, headed) || Boolean(headed && !neededPlace);
   const waitingGuess = activity.gameKind === 'two_truths' && Boolean(myPayload?.statements) && myPayload?.guessIndex == null;
   const canGuess = waitingGuess && Array.isArray(partnerPayload?.statements);
 
@@ -451,8 +468,42 @@ function PlayCard({
           {ideas.map((item) => (
             <NeonButton key={item} label={item} tone={idea === item ? 'magenta' : 'ghost'} onPress={() => setIdea(item)} />
           ))}
+          {movement ? (
+            <>
+              <Hint>Where are you headed today? Movement plans turn on when you pick a place or when you are already there.</Hint>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {PLACE_OPTIONS.map((item) => (
+                  <NeonButton
+                    key={item.id}
+                    label={item.label}
+                    tone={headed === item.id ? 'magenta' : 'ghost'}
+                    onPress={() => {
+                      const next = headed === item.id ? '' : item.id;
+                      setHeaded(next);
+                      writeHeadedToday(next);
+                    }}
+                  />
+                ))}
+              </View>
+              <NeonButton
+                label="Check if I am there now"
+                tone="ghost"
+                onPress={() => {
+                  setPlaceError('');
+                  void detectCurrentPlace((lat, lon) => connectionsAPI.reverseGeocode(lat, lon))
+                    .then((found) => {
+                      setHerePlace(found.place);
+                      setHereLabel(found.label);
+                    })
+                    .catch((err) => setPlaceError(err instanceof Error ? err.message : 'Could not check your location.'));
+                }}
+              />
+              {hereLabel ? <Hint>{`You are near: ${hereLabel}${herePlace ? ` · ${herePlace}` : ''}`}</Hint> : null}
+              {placeError ? <Notice tone="gold">{placeError}</Notice> : null}
+            </>
+          ) : null}
           <Field label="Add a time or twist" value={note} onChangeText={setNote} autoCapitalize="sentences" />
-          <NeonButton label="Lock the plan" disabled={busy || !idea} onPress={() => void onSubmit({ idea, note })} />
+          <NeonButton label="Lock the plan" disabled={busy || !idea || (movement && isMovementText(idea) && !placeReady)} onPress={() => void onSubmit({ idea, note, headed, herePlace })} />
         </>
       ) : null}
 

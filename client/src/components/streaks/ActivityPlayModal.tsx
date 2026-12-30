@@ -1,5 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
+import { connectionsAPI } from '../../api/connections';
 import { sharedStreaksAPI, type PlayState } from '../../api/sharedStreaks';
+import {
+  PLACE_OPTIONS,
+  detectCurrentPlace,
+  isMovementText,
+  matchesPlace,
+  placeFromText,
+  readHeadedToday,
+  writeHeadedToday,
+} from '../../lib/placeActivity';
 
 type Point = { x: number; y: number };
 
@@ -47,6 +57,10 @@ export default function ActivityPlayModal({
   const [idea, setIdea] = useState('');
   const [note, setNote] = useState('');
   const [message, setMessage] = useState('');
+  const [headed, setHeaded] = useState(readHeadedToday());
+  const [herePlace, setHerePlace] = useState('');
+  const [hereLabel, setHereLabel] = useState('');
+  const [placeError, setPlaceError] = useState('');
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const strokesRef = useRef<Point[][]>([]);
   const drawing = useRef(false);
@@ -112,6 +126,9 @@ export default function ActivityPlayModal({
   const { activity, session } = play;
   const questions = Array.isArray(activity.payload.questions) ? activity.payload.questions as Array<string | { q: string; options: string[] }> : [];
   const ideas = Array.isArray(activity.payload.ideas) ? activity.payload.ideas as string[] : [];
+  const movement = activity.gameKind === 'date_night' || isMovementText(`${activity.title} ${activity.description} ${idea}`);
+  const neededPlace = placeFromText(`${idea} ${activity.title} ${activity.description}`) || headed;
+  const placeReady = !movement || matchesPlace(neededPlace, herePlace) || matchesPlace(neededPlace, headed) || Boolean(headed && !neededPlace);
   const myPayload = session?.myPayload || null;
   const partnerPayload = session?.partnerPayload || null;
   const waitingGuess = activity.gameKind === 'two_truths' && Boolean(myPayload?.statements) && myPayload?.guessIndex == null;
@@ -252,9 +269,48 @@ export default function ActivityPlayModal({
             {ideas.map((item) => (
               <button key={item} type="button" className={`activity-choice${idea === item ? ' is-on' : ''}`} onClick={() => setIdea(item)}>{item}</button>
             ))}
+            {movement ? (
+              <>
+                <p className="streak-meta">Where are you headed today? Movement plans turn on when you pick a place or when you are already there.</p>
+                <div className="streak-actions">
+                  {PLACE_OPTIONS.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className={headed === item.id ? 'is-on' : ''}
+                      onClick={() => {
+                        const next = headed === item.id ? '' : item.id;
+                        setHeaded(next);
+                        writeHeadedToday(next);
+                      }}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+                <div className="streak-actions">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPlaceError('');
+                      void detectCurrentPlace((lat, lon) => connectionsAPI.reverseGeocode(lat, lon))
+                        .then((found) => {
+                          setHerePlace(found.place);
+                          setHereLabel(found.label);
+                        })
+                        .catch((err) => setPlaceError(err instanceof Error ? err.message : 'Could not check your location.'));
+                    }}
+                  >
+                    Check if I am there now
+                  </button>
+                </div>
+                {hereLabel ? <p className="streak-meta">You are near: {hereLabel}{herePlace ? ` · ${herePlace}` : ''}</p> : null}
+                {placeError ? <p className="streak-urgency-critical">{placeError}</p> : null}
+              </>
+            ) : null}
             <textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="Add a time or twist" rows={2} />
             <div className="streak-actions">
-              <button type="button" disabled={busy || !idea} onClick={() => void submit({ idea, note })}>Lock the plan</button>
+              <button type="button" disabled={busy || !idea || (movement && isMovementText(idea) && !placeReady)} onClick={() => void submit({ idea, note, headed, herePlace })}>Lock the plan</button>
             </div>
           </>
         )}

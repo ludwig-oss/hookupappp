@@ -25,6 +25,7 @@ import CircleOverlapModal from '../components/CircleOverlapModal';
 import PartnershipRoadmapPanel from '../components/PartnershipRoadmapPanel';
 import { partnershipLabel } from '../lib/partnership';
 import '../components/PartnershipSuite.css';
+import DailyMomentumBar from '../components/DailyMomentumBar';
 import { endSession } from '../lib/endSession';
 import { prepareAndUploadFile } from '../lib/uploadMedia';
 import { MEDIA_FILE_ACCEPT, isProbablyImageFile, isProbablyVideoFile } from '../lib/compressVideo';
@@ -813,6 +814,7 @@ const Profile = ({ embedded = false }: { embedded?: boolean }) => {
         <div className="holographic-panel left-panel" style={{ maxHeight: 'none' }}>
           <div className="widget profile-match-widget">
             <div className="profile-avatar">
+              <div className="profile-avatar-row">
               <div
                 className={`avatar-circle ${isOwnProfile ? '' : 'avatar-circle-readonly'}`}
                 onClick={isOwnProfile ? handleProfilePictureClick : undefined}
@@ -826,6 +828,8 @@ const Profile = ({ embedded = false }: { embedded?: boolean }) => {
                   <div className="avatar-icon">👤</div>
                 )}
                 {isOwnProfile && <div className="avatar-overlay"><span className="upload-icon">📷</span></div>}
+              </div>
+              {isOwnProfile ? <DailyMomentumBar profile /> : null}
               </div>
               {!isOwnProfile ? (
                 <UgcSafetyActions userId={viewingUserId} onBlocked={() => navigate('/home')} />

@@ -720,7 +720,7 @@ function CompatibilityRushFlow({ users, title = 'Compatibility Rush', onClose, o
             {!sent ? (
               <div className="wheel-outcome-actions">
                 <button type="button" className="wheel-outcome-btn" onClick={handleYes}>Yes, send request</button>
-                <button type="button" className="wheel-outcome-btn secondary" onClick={handlePass}>Pass</button>
+                <button type="button" className="wheel-outcome-btn secondary" data-potential-pass={target.id} onClick={handlePass}>Pass</button>
               </div>
             ) : (
               <>
@@ -804,7 +804,7 @@ function LuckyLikeFlow({ users, title = 'Lucky Like', onClose, onOpenChat }: { u
                 <button type="button" className="wheel-outcome-btn" disabled={loading} onClick={handleLike}>
                   {loading ? 'Sending…' : 'Like'}
                 </button>
-                <button type="button" className="wheel-outcome-btn secondary" disabled={loading} onClick={handlePass}>Pass</button>
+                <button type="button" className="wheel-outcome-btn secondary" data-potential-pass={target.id} disabled={loading} onClick={handlePass}>Pass</button>
               </div>
             ) : sent ? (
               <>

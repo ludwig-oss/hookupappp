@@ -23,7 +23,9 @@ export type WidgetId =
   | 'matchhealth'
   | 'radar'
   | 'dateplanner'
-  | 'aiguide';
+  | 'aiguide'
+  | 'glowup'
+  | 'trialdate';
 
 export type MainTab = 'Connections' | 'Feed' | 'Communications' | 'Profile';
 
@@ -52,6 +54,8 @@ export function tabForWidget(id: WidgetId): MainTab {
     case 'radar':
     case 'dateplanner':
     case 'aiguide':
+    case 'glowup':
+    case 'trialdate':
       return 'Profile';
     default:
       return 'Connections';

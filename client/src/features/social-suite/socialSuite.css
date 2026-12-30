@@ -142,3 +142,44 @@
 .activity-idea h3 {
   margin: 0 0 6px;
 }
+
+.potential-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  z-index: 80;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.potential-sheet {
+  width: min(560px, 100%);
+  background: #1a0a12;
+  color: #f4eef4;
+  border-radius: 18px 18px 0 0;
+  padding: 18px 16px 24px;
+  border: 1px solid #4a2a3c;
+}
+
+.glowup-banner {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: 78px;
+  z-index: 70;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  background: #2a1020;
+  color: #f4eef4;
+  border: 1px solid #ff6fa8;
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+
+.glowup-banner a {
+  color: #ff6fa8;
+  font-weight: 700;
+}

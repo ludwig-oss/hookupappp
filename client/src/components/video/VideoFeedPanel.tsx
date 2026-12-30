@@ -172,7 +172,7 @@ export default function VideoFeedPanel({ onOpenChat }: { onOpenChat: (userId: st
                 Want to start chatting?
                 <div className="video-actions">
                   <button type="button" onClick={() => void decide('chat')}>Start chatting</button>
-                  <button type="button" className="ghost" onClick={() => void decide('reject')}>Not now</button>
+                  <button type="button" className="ghost" data-potential-pass={active.userId} onClick={() => void decide('reject')}>Not now</button>
                 </div>
               </div>
             )}

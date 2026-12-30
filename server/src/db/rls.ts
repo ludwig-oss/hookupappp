@@ -693,6 +693,24 @@ CREATE POLICY radar_profiles_own ON radar_profiles FOR ALL USING (
   app_rls_bypass() OR user_id = app_current_user_id()
 );
 
+ALTER TABLE glowup_challenges ENABLE ROW LEVEL SECURITY;
+ALTER TABLE glowup_challenges FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS glowup_challenges_rw ON glowup_challenges;
+CREATE POLICY glowup_challenges_rw ON glowup_challenges FOR ALL USING (
+  app_rls_bypass() OR from_user_id = app_current_user_id() OR to_user_id = app_current_user_id()
+) WITH CHECK (
+  app_rls_bypass() OR from_user_id = app_current_user_id() OR to_user_id = app_current_user_id()
+);
+
+ALTER TABLE activity_plans ENABLE ROW LEVEL SECURITY;
+ALTER TABLE activity_plans FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS activity_plans_own ON activity_plans;
+CREATE POLICY activity_plans_own ON activity_plans FOR ALL USING (
+  app_rls_bypass() OR user_id = app_current_user_id()
+) WITH CHECK (
+  app_rls_bypass() OR user_id = app_current_user_id()
+);
+
 CREATE OR REPLACE FUNCTION app_append_post_comment(p_post_id TEXT, p_comment JSONB) RETURNS BOOLEAN AS $$
 DECLARE
   actor TEXT;

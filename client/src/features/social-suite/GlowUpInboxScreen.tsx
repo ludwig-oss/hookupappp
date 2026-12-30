@@ -1,0 +1,47 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { socialSuiteAPI } from './api';
+import SocialSuiteShell from './SocialSuiteShell';
+import type { GlowupPublic } from './types';
+
+export default function GlowUpInboxScreen() {
+  const [rows, setRows] = useState<GlowupPublic[]>([]);
+  const [error, setError] = useState('');
+
+  const load = () => {
+    socialSuiteAPI.listGlowup().then(setRows).catch(() => setError('Could not load glow-up dates.'));
+  };
+
+  useEffect(() => {
+    load();
+  }, []);
+
+  const respond = async (id: string, accept: boolean) => {
+    await socialSuiteAPI.respondGlowup(id, accept);
+    load();
+  };
+
+  return (
+    <SocialSuiteShell title="Glow-Up Dates">
+      {error ? <p>{error}</p> : null}
+      {rows.length === 0 ? <p className="social-suite-muted">No glow-up invites yet. Pass on a profile and choose Yes, I See Potential to start one.</p> : null}
+      {rows.map((row) => (
+        <article key={row.id} className="social-suite-card">
+          <h3>{row.role === 'to' ? 'Someone sees potential in you' : 'You sent a glow-up invite'}</h3>
+          <p className="social-suite-muted">Status: {row.status}</p>
+          {row.mySuggestions.length ? <p>Your ideas: {row.mySuggestions.join(', ')}</p> : null}
+          {row.theirSuggestions.length ? <p>Their ideas: {row.theirSuggestions.join(', ')}</p> : null}
+          {row.role === 'to' && row.status === 'pending' ? (
+            <div className="social-suite-row">
+              <button type="button" onClick={() => void respond(row.id, true)}>Accept challenge</button>
+              <button type="button" className="ghost" onClick={() => void respond(row.id, false)}>Pass</button>
+            </div>
+          ) : null}
+          {['accepted', 'dating', 'verdict', 'matched', 'passed'].includes(row.status) ? (
+            <Link to={`/trial-date/${row.id}`}>Open Shopping & Makeover Date</Link>
+          ) : null}
+        </article>
+      ))}
+    </SocialSuiteShell>
+  );
+}

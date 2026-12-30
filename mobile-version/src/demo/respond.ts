@@ -1186,6 +1186,12 @@ export function respondToDemo(config: InternalAxiosRequestConfig): DemoResult {
     if (path === '/api/social-suite/guide/chat') {
       return { status: 200, data: { reply: 'Keep it warm, specific, and easy to answer.', source: 'local', radarNearby: false } };
     }
+    if (path.startsWith('/api/social-suite/glowup')) {
+      return { status: 200, data: path === '/api/social-suite/glowup' && method === 'get' ? { challenges: [] } : { id: 'demo-glow', role: 'from', otherUserId: 'demo', status: 'pending', mySuggestions: [], theirSuggestions: [], myVote: null, verdictReady: false, matched: null, makeoverGuide: null, createdAt: new Date().toISOString() } };
+    }
+    if (path.startsWith('/api/social-suite/activity-plans')) {
+      return { status: 200, data: method === 'get' ? { plans: [] } : { id: 'demo-plan', ideaId: 'park-walk', title: 'Golden-hour park loop' } };
+    }
     return { status: 200, data: {} };
   }
 

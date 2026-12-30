@@ -26,6 +26,7 @@ const SECTIONS: Array<{ id: string; title: string; items: Item[] }> = [
       { id: 'radar', icon: '📡', label: 'Type Radar', action: { type: 'route', path: '/radar' } },
       { id: 'date-planner', icon: '💸', label: 'Date & Activity Planner', action: { type: 'route', path: '/activities' } },
       { id: 'ai-guide', icon: '🧭', label: 'AI Dating Guide', action: { type: 'route', path: '/ai-guide' } },
+      { id: 'glow-up', icon: '✨', label: 'Glow-Up Dates', action: { type: 'route', path: '/glow-up' } },
     ],
   },
   {

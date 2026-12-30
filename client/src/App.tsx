@@ -49,6 +49,9 @@ import InteractiveOnboardingWrapper from './components/closet/InteractiveOnboard
 import RadarScreen from './features/social-suite/RadarScreen';
 import ActivitiesScreen from './features/social-suite/ActivitiesScreen';
 import AIGuideScreen from './features/social-suite/AIGuideScreen';
+import GlowUpInboxScreen from './features/social-suite/GlowUpInboxScreen';
+import TrialDateScreen from './features/social-suite/TrialDateScreen';
+import PotentialMatchHost from './features/social-suite/PotentialMatchHost';
 
 function isPlainObject(v: unknown): v is Record<string, any> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -317,6 +320,8 @@ function App() {
           <Route path="/radar" element={<RequireAuth><RadarScreen /></RequireAuth>} />
           <Route path="/activities" element={<RequireAuth><ActivitiesScreen /></RequireAuth>} />
           <Route path="/ai-guide" element={<RequireAuth><AIGuideScreen /></RequireAuth>} />
+          <Route path="/glow-up" element={<RequireAuth><GlowUpInboxScreen /></RequireAuth>} />
+          <Route path="/trial-date/:id" element={<RequireAuth><TrialDateScreen /></RequireAuth>} />
           <Route path="/profile" element={<RequireAuth><Profile /></RequireAuth>} />
           <Route path="/profile/:userId" element={<RequireAuth><Profile /></RequireAuth>} />
           <Route path="/settings" element={<RequireAuth><Settings /></RequireAuth>} />
@@ -335,6 +340,7 @@ function App() {
         <PhotoVerificationGate />
         <GuideProgramGate />
         <SafetyVoiceWatcher />
+        {user ? <PotentialMatchHost /> : null}
         </div>
         </InteractiveOnboardingWrapper>
       </AuthContext.Provider>

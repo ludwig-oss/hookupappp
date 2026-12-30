@@ -5,7 +5,7 @@ import type { GuideChatTurn } from './types';
 
 export default function AIGuideScreen() {
   const [turns, setTurns] = useState<GuideChatTurn[]>([
-    { role: 'assistant', content: 'Ask for an icebreaker, help decoding a text, or advice on dating, relationships, or family planning.' },
+    { role: 'assistant', content: 'Ask for an icebreaker, help decoding a text, a glow-up makeover plan, or advice on dating, relationships, or family planning.' },
   ]);
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
@@ -33,7 +33,7 @@ export default function AIGuideScreen() {
   return (
     <SocialSuiteShell title="AI Dating Guide">
       <section className="social-suite-card">
-        <p>Dating, social, and relationship coaching. If Type Radar sees a mutual match within 50m, icebreakers can use that context without sharing exact location.</p>
+        <p>Dating, styling, and relationship coaching, including Potential Match makeovers. If Type Radar sees a mutual match within 50m, icebreakers can use that context without sharing exact location.</p>
         <div className="guide-log">
           {turns.map((turn, index) => (
             <div key={`${turn.role}-${index}`} className={`guide-bubble ${turn.role}`}>{turn.content}</div>

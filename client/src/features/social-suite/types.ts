@@ -48,3 +48,26 @@ export interface GuideChatTurn {
   role: 'user' | 'assistant';
   content: string;
 }
+
+export interface GlowupPublic {
+  id: string;
+  role: 'from' | 'to';
+  otherUserId: string;
+  status: 'pending' | 'accepted' | 'declined' | 'dating' | 'verdict' | 'matched' | 'passed';
+  mySuggestions: string[];
+  theirSuggestions: string[];
+  myVote: 'match' | 'pass' | null;
+  verdictReady: boolean;
+  matched: boolean | null;
+  makeoverGuide: string | null;
+  createdAt: string;
+}
+
+export interface ActivityPlan {
+  id: string;
+  ideaId: string;
+  title: string;
+  category: string;
+  budget: string;
+  createdAt: string;
+}

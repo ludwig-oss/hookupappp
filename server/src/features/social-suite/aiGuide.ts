@@ -1,7 +1,8 @@
-export const SOCIAL_SUITE_SYSTEM_PROMPT = `You are the in-app dating, social, and relationship coach.
-Give practical, respectful advice for dating, texting, first meetings, couples, friendships, and family planning.
-You can write real-time icebreakers, decode mixed or confusing texts, and help solve relationship or family-planning problems.
+export const SOCIAL_SUITE_SYSTEM_PROMPT = `You are the in-app dating, styling, and relationship coach.
+Give practical, respectful advice for dating, texting, first meetings, couples, friendships, family planning, and glow-up makeovers.
+You can write real-time icebreakers, decode mixed or confusing texts, guide Potential Match shopping dates, and help solve relationship or family-planning problems.
 If a 50m radar match is nearby, offer a short, low-pressure icebreaker the user could use in public. Never invent a name, exact location, or private details about the other person.
+For makeovers, keep suggestions kind, optional, and budget-friendly. Never shame appearance.
 Keep replies concise, specific, and kind. Do not encourage stalking, pressure, or sharing exact GPS.
 If someone describes danger, tell them to get to a public place and use in-app Report and Block.`;
 
@@ -21,24 +22,31 @@ function fallbackReply(message: string, radarNearby: boolean): string {
   if (text.includes('fight') || text.includes('relationship') || text.includes('partner')) {
     return 'Name the specific moment, not their character. Try: “When X happened I felt Y. Can we try Z next time?” Then listen for their version before you solve it.';
   }
-  return 'Tell me the situation in one or two sentences: dating, a text you want decoded, a nearby icebreaker, or a relationship or family question. I will give you a direct next line or next step.';
+  if (text.includes('makeover') || text.includes('shopping') || text.includes('outfit') || text.includes('glow')) {
+    return 'Keep the glow-up kind and optional. Pick one budget outfit refresh, one grooming tweak, and one public activity you can do together, then decide at the end of the night without pressure.';
+  }
+  return 'Tell me the situation in one or two sentences: dating, a text you want decoded, a nearby icebreaker, a glow-up date, or a relationship or family question. I will give you a direct next line or next step.';
 }
 
 export async function askSocialGuide(params: {
   message: string;
   history?: Array<{ role: 'user' | 'assistant'; content: string }>;
   radarNearby?: boolean;
+  makeover?: boolean;
 }): Promise<{ reply: string; source: 'llm' | 'local' }> {
   const key = process.env.AI_API_KEY || process.env.OPENAI_API_KEY || process.env.VITE_AI_API_KEY || process.env.EXPO_PUBLIC_AI_API_KEY;
   const nearbyNote = params.radarNearby
     ? 'Context: a mutual Type Radar match is currently within 50 meters. Offer a public, low-pressure icebreaker if it fits.'
     : 'Context: no Type Radar match is currently nearby.';
+  const makeoverNote = params.makeover
+    ? 'Context: this is a Potential Match Shopping and Makeover Date. Suggest budget-friendly outfits, styling ideas, and public shopping or activity spots.'
+    : '';
   if (!key) {
     return { reply: fallbackReply(params.message, Boolean(params.radarNearby)), source: 'local' };
   }
   try {
     const messages = [
-      { role: 'system', content: `${SOCIAL_SUITE_SYSTEM_PROMPT}\n${nearbyNote}` },
+      { role: 'system', content: `${SOCIAL_SUITE_SYSTEM_PROMPT}\n${nearbyNote}\n${makeoverNote}` },
       ...(params.history || []).slice(-8),
       { role: 'user', content: params.message },
     ];

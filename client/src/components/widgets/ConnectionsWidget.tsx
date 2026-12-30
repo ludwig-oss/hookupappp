@@ -598,7 +598,7 @@ const ConnectionsWidget = () => {
         <button type="button" onClick={() => handleSendBuzz(personId)} className="send-btn" disabled={loading} style={{ background: 'rgba(0, 0, 0, 0.4)', border: '2px solid #ff00ff', color: '#ff00ff', fontSize: '12px', padding: '8px 14px', fontFamily: 'Orbitron, monospace', fontWeight: 'bold', boxShadow: '0 0 10px rgba(255, 0, 255, 0.3)' }}>
           {copy.showInterest}
         </button>
-        <button type="button" onClick={() => handlePassNearby(personId)} className="send-btn" disabled={loading} style={{ background: 'rgba(239, 68, 68, 0.15)', border: '2px solid #ef4444', color: '#ef4444', fontSize: '11px', padding: '8px 12px', fontFamily: 'Orbitron, monospace', fontWeight: 'bold' }}>
+        <button type="button" data-potential-pass={personId} onClick={() => handlePassNearby(personId)} className="send-btn" disabled={loading} style={{ background: 'rgba(239, 68, 68, 0.15)', border: '2px solid #ef4444', color: '#ef4444', fontSize: '11px', padding: '8px 12px', fontFamily: 'Orbitron, monospace', fontWeight: 'bold' }}>
           {copy.pass}
         </button>
       </div>
@@ -801,7 +801,7 @@ const ConnectionsWidget = () => {
                   <SpotlightLines card={spotlights[nearbyUser.id]} />
                   <CircleOverlapModal userId={String(nearbyUser.id)} />
                   <div className="comfort-pass-connect">
-                    <button type="button" onClick={() => handlePassNearby(String(nearbyUser.id))}>Pass</button>
+                    <button type="button" data-potential-pass={String(nearbyUser.id)} onClick={() => handlePassNearby(String(nearbyUser.id))}>Pass</button>
                     <button type="button" onClick={() => handleSendBuzz(String(nearbyUser.id))}>Connect</button>
                   </div>
                 </div>
@@ -899,7 +899,7 @@ const ConnectionsWidget = () => {
                     <VibeBadges user={person} />
                     <CircleOverlapModal userId={String(person.id)} />
                     <div className="comfort-pass-connect">
-                      <button type="button" onClick={() => handlePassNearby(String(person.id))}>Pass</button>
+                      <button type="button" data-potential-pass={String(person.id)} onClick={() => handlePassNearby(String(person.id))}>Pass</button>
                       <button type="button" onClick={() => handleSendBuzz(String(person.id))}>Connect</button>
                     </div>
                   </div>

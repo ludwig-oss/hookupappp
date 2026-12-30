@@ -14,7 +14,7 @@ const CATEGORIES: Array<{ id: ActivityCategory | ''; label: string }> = [
 const BUDGETS: Array<{ id: ActivityBudget | ''; label: string }> = [
   { id: '', label: 'Any budget' },
   { id: 'free', label: 'Free' },
-  { id: 'under-15', label: 'Under $15' },
+  { id: 'under-15', label: 'Under €15/$15' },
   { id: 'budget', label: 'Budget-Friendly' },
 ];
 
@@ -57,6 +57,7 @@ export default function ActivitiesScreen() {
           <p className="social-suite-muted">{idea.costLabel} · {idea.placeType}</p>
           <p>{idea.summary}</p>
           <p><strong>Save money:</strong> {idea.savingsTip}</p>
+          <button type="button" className="ghost" onClick={() => void socialSuiteAPI.savePlan(idea.id)}>Save plan</button>
         </article>
       ))}
     </SocialSuiteShell>

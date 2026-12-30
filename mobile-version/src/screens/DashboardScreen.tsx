@@ -38,6 +38,7 @@ import { MatchHealthAlarm, MatchHealthBar, MatchHealthPanel } from '../component
 import { RadarScreen } from '../features/social-suite/RadarScreen';
 import { ActivitiesScreen } from '../features/social-suite/ActivitiesScreen';
 import { AIGuideScreen } from '../features/social-suite/AIGuideScreen';
+import { GlowUpInboxScreen, TrialDateScreen } from '../features/social-suite/GlowUpScreens';
 import { isDemoMode } from '../demo/mode';
 
 const DOCK: Array<{ id: MainTab; icon: string; label: string }> = [
@@ -59,6 +60,7 @@ const DRAWER: Array<{
       { id: 'radar', icon: '📡', label: 'Type Radar' },
       { id: 'dateplanner', icon: '💸', label: 'Date & Activity Planner' },
       { id: 'aiguide', icon: '🧭', label: 'AI Dating Guide' },
+      { id: 'glowup', icon: '✨', label: 'Glow-Up Dates' },
     ],
   },
   {
@@ -122,6 +124,7 @@ export function DashboardScreen() {
   const { user, logout } = useAuth();
   const [activeTab, setActiveTab] = useState<MainTab>(isDemoMode() ? 'Communications' : 'Connections');
   const [openWidget, setOpenWidget] = useState<WidgetId | null>(isDemoMode() ? 'chat' : 'connections');
+  const [trialDateId, setTrialDateId] = useState('');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [openSection, setOpenSection] = useState('discover');
   const [returnTo, setReturnTo] = useState<'help' | null>(null);
@@ -305,6 +308,17 @@ export function DashboardScreen() {
     if (openWidget === 'radar') return <RadarScreen />;
     if (openWidget === 'dateplanner') return <ActivitiesScreen />;
     if (openWidget === 'aiguide') return <AIGuideScreen />;
+    if (openWidget === 'glowup') {
+      return (
+        <GlowUpInboxScreen
+          onOpenTrial={(id) => {
+            setTrialDateId(id);
+            openFeature('trialdate');
+          }}
+        />
+      );
+    }
+    if (openWidget === 'trialdate') return <TrialDateScreen challengeId={trialDateId} />;
     if (activeTab === 'Profile') {
       return <ProfilePanel onSignOut={logout} onOpenSettings={() => openFeature('settings')} />;
     }
@@ -321,7 +335,7 @@ export function DashboardScreen() {
         </Text>
       </View>
     );
-  }, [user?.id, user?.city, user?.country, openWidget, nearbyPulse, chatUserId, activeTab, inRelationship, clearChatTarget, openFeature, openCrew, openGuideChat, logout]);
+  }, [user?.id, user?.city, user?.country, openWidget, nearbyPulse, chatUserId, activeTab, inRelationship, clearChatTarget, openFeature, openCrew, openGuideChat, logout, trialDateId]);
 
   return (
     <View style={styles.shell}>

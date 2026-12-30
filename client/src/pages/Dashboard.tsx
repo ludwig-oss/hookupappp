@@ -295,9 +295,13 @@ const Dashboard = () => {
   }, [user?.id]);
 
   useEffect(() => {
-    if (user?.id) {
+    if (!user?.id) return;
+    const loadRelationship = () => {
       relationshipAPI.getMyRelationship().then((r) => setInRelationship(r.relationship?.status === 'active')).catch(() => setInRelationship(false));
-    }
+    };
+    loadRelationship();
+    window.addEventListener('relationship:updated', loadRelationship);
+    return () => window.removeEventListener('relationship:updated', loadRelationship);
   }, [user?.id]);
 
   useEffect(() => {

@@ -22,6 +22,7 @@ import GrowthAllyPanel from '../GrowthAllyPanel';
 import CircleOverlapModal from '../CircleOverlapModal';
 import type { VibeUser } from '../../api/vibe';
 import { demoIncomingBuzzes, demoNearbyUsers, isDemoBuzzId, isDemoNearbyId } from '../../lib/demoNearby';
+import { openDemoChat } from '../../lib/demoChat';
 
 const locationApi = {
   getMyLocation: () => connectionsAPI.getMyLocation(),
@@ -455,8 +456,10 @@ const ConnectionsWidget = () => {
     if (!user?.id) return;
     if (isDemoNearbyId(toUserId)) {
       setDemoSent((current) => (current.includes(toUserId) ? current : [...current, toUserId]));
-      setComfortingMessage('Demo interest saved for this session. Nothing was sent to a real account.');
+      openDemoChat(toUserId, user.id);
+      setComfortingMessage('Demo match opened in Communications for this session.');
       setTimeout(() => setComfortingMessage(null), 4000);
+      openChatWithUser(toUserId);
       return;
     }
     const incoming = buzzes.received.some((b) => b.fromUserId === toUserId && b.status === 'pending');
@@ -521,13 +524,19 @@ const ConnectionsWidget = () => {
 
   const handleRespondBuzz = async (buzzId: string, response: 'accepted' | 'rejected' | 'talk_later') => {
     if (isDemoBuzzId(buzzId)) {
+      const demoBuzz = demoIncoming.find((buzz) => buzz.id === buzzId);
       setDemoIncoming((current) => current.map((buzz) => (buzz.id === buzzId ? { ...buzz, status: response } : buzz)));
-      setComfortingMessage(
-        response === 'rejected'
-          ? 'Demo interest declined for this session.'
-          : 'Demo interest accepted for this session. Nothing was written to a real chat.',
-      );
-      setTimeout(() => setComfortingMessage(null), 4000);
+      if (response === 'rejected') {
+        setComfortingMessage('Demo interest declined for this session.');
+        setTimeout(() => setComfortingMessage(null), 4000);
+        return;
+      }
+      if (demoBuzz?.fromUserId && user?.id) {
+        openDemoChat(demoBuzz.fromUserId, user.id);
+        setComfortingMessage('Demo match opened in Communications for this session.');
+        setTimeout(() => setComfortingMessage(null), 4000);
+        openChatWithUser(demoBuzz.fromUserId);
+      }
       return;
     }
     setLoading(true);

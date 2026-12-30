@@ -146,6 +146,8 @@ async function deletePostgresRows(userId: string): Promise<void> {
     'DELETE FROM daily_momentum WHERE user_id = $1',
     'DELETE FROM live_scene_status WHERE user_id = $1',
     'DELETE FROM scene_challenges WHERE from_user_id = $1 OR to_user_id = $1',
+    'DELETE FROM dance_pairs WHERE user_a = $1 OR user_b = $1',
+    'DELETE FROM dance_pair_locks WHERE user_id = $1',
     'DELETE FROM double_date_links WHERE user_a = $1 OR user_b = $1',
     'DELETE FROM security_audit_log WHERE user_id = $1',
     'DELETE FROM missed_vibes WHERE user_id = $1 OR target_user_id = $1',

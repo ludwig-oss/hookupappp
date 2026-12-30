@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { sceneHubAPI, type LiveSceneMode, type LiveSceneStatus, type SceneChallenge, type ScenePerson } from '../api/sceneHub';
+import DancePairPanel from './DancePairPanel';
 import './SceneHub.css';
 
 const MODES: Array<{ id: LiveSceneMode; label: string; hint: string }> = [
@@ -19,7 +20,6 @@ export default function LiveScenePanel() {
   const [venueLabel, setVenueLabel] = useState('');
   const [detail, setDetail] = useState('');
   const [musicPref, setMusicPref] = useState('');
-  const [prompt, setPrompt] = useState('Hit the smoothest two-step');
   const [error, setError] = useState('');
 
   const load = () => {
@@ -88,19 +88,10 @@ export default function LiveScenePanel() {
 
           {(mode === 'nightlife' || scene?.mode === 'nightlife') && (
             <div className="live-scene-challenges">
-              <h4>Dance & Vibe Challenges</h4>
-              <input value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="Dance Move Challenge prompt" />
-              <div className="live-scene-actions">
-                <button type="button" onClick={async () => { await sceneHubAPI.challenge({ kind: 'dance', prompt }); load(); }}>
-                  Launch Dance Move Challenge
-                </button>
-                <button type="button" onClick={async () => { await sceneHubAPI.challenge({ kind: 'dj_duel', prompt: 'Vote the next track vibe' }); load(); }}>
-                  Song Request / DJ Duel
-                </button>
-              </div>
-              {challenges.map((challenge) => (
+              <DancePairPanel />
+              {challenges.filter((challenge) => challenge.kind === 'coffee_break').map((challenge) => (
                 <div key={challenge.id} className="challenge-card">
-                  <strong>{challenge.kind === 'dance' ? 'Dance Move Challenge' : challenge.kind === 'dj_duel' ? 'DJ Duel' : 'Coffee break'}</strong>
+                  <strong>Coffee break</strong>
                   <p>{challenge.prompt}</p>
                   {challenge.status === 'open' && (
                     <button type="button" onClick={async () => { await sceneHubAPI.respondChallenge(challenge.id, true); load(); }}>

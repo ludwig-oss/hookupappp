@@ -47,6 +47,7 @@ import SchoolDailyNotification from '../components/SchoolDailyNotification';
 import RecapBanner from '../components/recap/RecapBanner';
 import ChatCapacityBanner from '../components/ChatCapacityBanner';
 import DailyMomentumBar from '../components/DailyMomentumBar';
+import SharedStreaksWidget from '../components/streaks/SharedStreaksWidget';
 import LiveScenePanel from '../components/LiveScenePanel';
 import NearbyHintBanner from '../components/NearbyHintBanner';
 import AppNavDrawer, { type DrawerAction } from '../components/AppNavDrawer';
@@ -67,7 +68,7 @@ import { relationshipAPI } from '../api/relationship';
 import { datingBattleAPI } from '../api/datingBattle';
 import './Dashboard.css';
 
-type WidgetId = 'activity' | 'compatibility' | 'connections' | 'highlights' | 'lovefeed' | 'advice' | 'confession' | 'chat' | 'events' | 'help' | 'safety' | 'datematch' | 'scout' | 'blueprint' | 'roadmap' | null;
+type WidgetId = 'activity' | 'compatibility' | 'connections' | 'highlights' | 'lovefeed' | 'advice' | 'confession' | 'chat' | 'events' | 'help' | 'safety' | 'datematch' | 'scout' | 'blueprint' | 'roadmap' | 'streaks' | null;
 type MainTab = 'Studio' | 'Connections' | 'Feed' | 'Communications' | 'Profile';
 
 function tabForWidget(id: Exclude<WidgetId, null>): MainTab {
@@ -85,6 +86,7 @@ function tabForWidget(id: Exclude<WidgetId, null>): MainTab {
     case 'help':
     case 'blueprint':
     case 'roadmap':
+    case 'streaks':
       return 'Profile';
     default:
       return 'Connections';
@@ -136,6 +138,7 @@ const Dashboard = () => {
     if (mustPickGuide && id !== 'compatibility') return;
     if (inRelationship && RELATIONSHIP_LOCKED.includes(id)) return;
     setReturnToWidget(null);
+    setActiveTab(tabForWidget(id));
     setOpenWidget(id);
     setIsSidebarOpen(false);
   };
@@ -633,6 +636,7 @@ const Dashboard = () => {
       <FeaturePulseCard />
       <ChatCapacityBanner />
       <DailyMomentumBar />
+      <SharedStreaksWidget />
       <LiveScenePanel />
       <ComfortViewBoot />
       <NearbyHintBanner />
@@ -794,6 +798,7 @@ const Dashboard = () => {
                 onTextingHelpResumed={() => setResumeTextingHelpId(null)}
               />
             )}
+            {openWidget === 'streaks' && <SharedStreaksWidget expanded />}
             {openWidget === 'blueprint' && <CoupleBlueprintPanel />}
             {openWidget === 'roadmap' && (
               <PartnershipRoadmapPanel

@@ -540,6 +540,56 @@ CREATE POLICY nearby_hint_own ON nearby_hint_state FOR ALL USING (
   app_rls_bypass() OR user_id = app_current_user_id()
 ) WITH CHECK (app_rls_bypass() OR user_id = app_current_user_id());
 
+ALTER TABLE shared_activities ENABLE ROW LEVEL SECURITY;
+ALTER TABLE shared_activities FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS shared_activities_select ON shared_activities;
+CREATE POLICY shared_activities_select ON shared_activities FOR SELECT USING (
+  app_rls_bypass()
+  OR status = 'approved'
+  OR creator_user_id = app_current_user_id()
+);
+DROP POLICY IF EXISTS shared_activities_insert ON shared_activities;
+CREATE POLICY shared_activities_insert ON shared_activities FOR INSERT WITH CHECK (
+  app_rls_bypass() OR creator_user_id = app_current_user_id()
+);
+DROP POLICY IF EXISTS shared_activities_update ON shared_activities;
+CREATE POLICY shared_activities_update ON shared_activities FOR UPDATE USING (app_rls_bypass()) WITH CHECK (app_rls_bypass());
+
+ALTER TABLE shared_streaks ENABLE ROW LEVEL SECURITY;
+ALTER TABLE shared_streaks FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS shared_streaks_rw ON shared_streaks;
+CREATE POLICY shared_streaks_rw ON shared_streaks FOR ALL USING (
+  app_rls_bypass() OR user_a = app_current_user_id() OR user_b = app_current_user_id()
+) WITH CHECK (
+  app_rls_bypass() OR user_a = app_current_user_id() OR user_b = app_current_user_id()
+);
+
+ALTER TABLE shared_streak_sessions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE shared_streak_sessions FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS shared_streak_sessions_rw ON shared_streak_sessions;
+CREATE POLICY shared_streak_sessions_rw ON shared_streak_sessions FOR ALL USING (
+  app_rls_bypass()
+  OR EXISTS (
+    SELECT 1 FROM shared_streaks s
+    WHERE s.id = streak_id AND (s.user_a = app_current_user_id() OR s.user_b = app_current_user_id())
+  )
+) WITH CHECK (
+  app_rls_bypass()
+  OR EXISTS (
+    SELECT 1 FROM shared_streaks s
+    WHERE s.id = streak_id AND (s.user_a = app_current_user_id() OR s.user_b = app_current_user_id())
+  )
+);
+
+ALTER TABLE shared_activity_months ENABLE ROW LEVEL SECURITY;
+ALTER TABLE shared_activity_months FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS shared_activity_months_read ON shared_activity_months;
+CREATE POLICY shared_activity_months_read ON shared_activity_months FOR SELECT USING (
+  app_rls_bypass() OR app_current_user_id() IS NOT NULL
+);
+DROP POLICY IF EXISTS shared_activity_months_write ON shared_activity_months;
+CREATE POLICY shared_activity_months_write ON shared_activity_months FOR ALL USING (app_rls_bypass()) WITH CHECK (app_rls_bypass());
+
 CREATE OR REPLACE FUNCTION app_append_post_comment(p_post_id TEXT, p_comment JSONB) RETURNS BOOLEAN AS $$
 DECLARE
   actor TEXT;

@@ -156,6 +156,9 @@ async function deletePostgresRows(userId: string): Promise<void> {
     'DELETE FROM vibe_waves WHERE from_user_id = $1 OR to_user_id = $1',
     'DELETE FROM circle_overlap_decisions WHERE viewer_id = $1 OR target_id = $1',
     'DELETE FROM nearby_hint_state WHERE user_id = $1',
+    'DELETE FROM shared_streak_sessions WHERE streak_id IN (SELECT id FROM shared_streaks WHERE user_a = $1 OR user_b = $1)',
+    'DELETE FROM shared_streaks WHERE user_a = $1 OR user_b = $1',
+    'UPDATE shared_activities SET creator_user_id = NULL WHERE creator_user_id = $1',
     'DELETE FROM users WHERE id = $1',
   ];
   await withTransaction(async (client) => {
@@ -198,6 +201,8 @@ export async function purgeAccount(userId: string): Promise<void> {
   await deletePostgresRows(id);
   await deleteUserSettings(id).catch(() => undefined);
   await deleteProductExtrasForUser(id).catch(() => undefined);
+  const { deleteSharedStreaksForUser } = await import('./sharedStreaks.js');
+  await deleteSharedStreaksForUser(id).catch(() => undefined);
   if (user.username) await releaseUsername(user.username, id).catch(() => undefined);
   for (const fileName of JSON_STORES) {
     await stripJsonStore(fileName, id);

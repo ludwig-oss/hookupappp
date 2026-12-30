@@ -84,6 +84,7 @@ import staffRoutes from './routes/staff.js';
 import sceneHubRoutes from './routes/sceneHub.js';
 import securityRoutes from './routes/security.js';
 import circleHubRoutes from './routes/circleHub.js';
+import sharedStreaksRoutes from './routes/sharedStreaks.js';
 import { runSchema } from './db/index.js';
 import { dbContext, getDbContext, runWithSystem } from './db/context.js';
 import { apiLimiter } from './middleware/rateLimit.js';
@@ -216,6 +217,7 @@ app.use('/api/config', configRoutes);
 app.use('/api/staff', staffRoutes);
 app.use('/api/hub', sceneHubRoutes);
 app.use('/api/circle', circleHubRoutes);
+app.use('/api/streaks', sharedStreaksRoutes);
 app.use('/api', securityRoutes);
 app.use('/api', supportRoutes);
 app.use('/api/admin', adminRoutes);
@@ -297,6 +299,14 @@ async function bootAfterListen() {
   } catch {
     /* non-fatal */
   }
+  void import('./models/sharedStreaks.js').then(({ expireOverdueStreaks, rotateMonthlyActivities }) => {
+    const tick = () => {
+      void runWithSystem(() => rotateMonthlyActivities()).catch((err) => console.error('Streak month rotate:', err));
+      void runWithSystem(() => expireOverdueStreaks()).catch((err) => console.error('Streak expiry:', err));
+    };
+    tick();
+    setInterval(tick, 15 * 60 * 1000);
+  }).catch(() => {});
   void import('./models/dateMatch.js').then(({ settleGuideLawyerCuts, closeExpiredLawyerRooms }) => {
     const settle = () => {
       void runWithSystem(() => closeExpiredLawyerRooms()).catch(() => {});

@@ -102,4 +102,12 @@ export const adminOpsAPI = {
     const response = await axios.patch(`${API_BASE}/api/admin/reports/${id}`, { status }, { headers: headers() });
     return response.data;
   },
+  pendingStreakActivities: async () => {
+    const response = await axios.get(`${API_BASE}/api/admin/streak-activities/pending`, { headers: headers() });
+    return response.data as { activities: Array<{ id: string; title: string; description: string; creatorName: string | null; audience: string }> };
+  },
+  decideStreakActivity: async (id: string, status: 'approved' | 'rejected') => {
+    const response = await axios.post(`${API_BASE}/api/admin/streak-activities/${id}/decide`, { status }, { headers: headers() });
+    return response.data;
+  },
 };

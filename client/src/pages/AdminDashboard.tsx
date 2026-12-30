@@ -15,20 +15,23 @@ export default function AdminDashboard() {
   const [bannerActive, setBannerActive] = useState(false);
   const [latestVersion, setLatestVersion] = useState('1.0.0');
   const [minSupportedVersion, setMinSupportedVersion] = useState('1.0.0');
+  const [pendingActivities, setPendingActivities] = useState<Array<{ id: string; title: string; description: string; creatorName: string | null; audience: string }>>([]);
   const [reports, setReports] = useState<Array<{ id: string; category: string; description: string; status: string }>>([]);
   const [tickets, setTickets] = useState<Array<{ id: string; category: string; summary: string; priority: string }>>([]);
   const [error, setError] = useState('');
 
   const load = async () => {
-    const [userRes, feedbackRes, queue, config] = await Promise.all([
+    const [userRes, feedbackRes, queue, config, pending] = await Promise.all([
       adminOpsAPI.searchUsers(query),
       adminOpsAPI.feedback(statusFilter || undefined),
       adminOpsAPI.safetyQueue(),
       pulseAPI.config(),
+      adminOpsAPI.pendingStreakActivities(),
     ]);
     setUsers(userRes.users);
     setFeedback(feedbackRes.feedback);
     setReports(queue.reports);
+    setPendingActivities(pending.activities);
     setTickets(queue.tickets);
     setFlags(config.rawFlags || {});
     setBannerTitle(config.whatsNewBanner.title);
@@ -125,6 +128,19 @@ export default function AdminDashboard() {
         >
           Save config
         </button>
+      </section>
+
+      <section style={{ marginBottom: 28 }}>
+        <h2>Community streak activities</h2>
+        {pendingActivities.length === 0 && <p>No pending suggestions.</p>}
+        {pendingActivities.map((activity) => (
+          <div key={activity.id} style={{ padding: '8px 0', borderBottom: '1px solid #eee' }}>
+            <p><strong>{activity.title}</strong> · {activity.audience} · {activity.creatorName || 'Unknown'}</p>
+            <p>{activity.description}</p>
+            <button type="button" onClick={() => void adminOpsAPI.decideStreakActivity(activity.id, 'approved').then(() => load())}>Approve</button>
+            <button type="button" onClick={() => void adminOpsAPI.decideStreakActivity(activity.id, 'rejected').then(() => load())}>Reject</button>
+          </div>
+        ))}
       </section>
 
       <section>

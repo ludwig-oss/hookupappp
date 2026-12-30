@@ -22,6 +22,7 @@ import {
   searchUsersForRoles,
   setUserRole,
 } from '../controllers/staffController.js';
+import { getPendingAdmin, postDecideAdmin } from '../controllers/sharedStreaksController.js';
 
 const router = express.Router();
 
@@ -47,5 +48,7 @@ router.patch('/feedback/:id', patchFeedbackAdmin);
 router.put('/config', putAdminConfig);
 router.get('/safety-queue', listSafetyQueue);
 router.patch('/reports/:id', patchReportStaff);
+router.get('/streak-activities/pending', getPendingAdmin);
+router.post('/streak-activities/:id/decide', postDecideAdmin);
 
 export default router;

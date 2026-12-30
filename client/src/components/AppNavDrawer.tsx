@@ -39,6 +39,7 @@ const SECTIONS: Array<{ id: string; title: string; items: Item[] }> = [
       { id: 'lovefeed', icon: '♥', label: 'Love Life Feed', action: { type: 'widget', id: 'lovefeed' }, lockId: 'lovefeed' },
       { id: 'confession', icon: '🤫', label: 'Confession Booth', action: { type: 'widget', id: 'confession' }, lockId: 'confession' },
       { id: 'live-scene', icon: '🌃', label: 'Live Scene', action: { type: 'tab', tab: 'Connections' } },
+      { id: 'streaks', icon: '🔥', label: 'Shared Streaks', action: { type: 'widget', id: 'streaks' }, lockId: 'streaks' },
     ],
   },
   {

@@ -32,6 +32,8 @@ import { BlueprintPanel, RoadmapPanel } from '../components/dashboard/BlueprintP
 import { StreaksPanel } from '../components/dashboard/StreaksPanel';
 import { EmojiChallengePanel } from '../components/dashboard/EmojiChallengePanel';
 import { VoiceSpeedDatePanel } from '../components/dashboard/VoiceSpeedDatePanel';
+import { VideoFeedPanel } from '../components/dashboard/VideoFeedPanel';
+import { DailyReelsPanel } from '../components/dashboard/DailyReelsPanel';
 import { isDemoMode } from '../demo/mode';
 
 const DOCK: Array<{ id: MainTab; icon: string; label: string }> = [
@@ -63,6 +65,8 @@ const DRAWER: Array<{
     items: [
       { id: 'events', icon: '📅', label: 'Events' },
       { id: 'lovefeed', icon: '♥', label: 'Love Life Feed' },
+      { id: 'videofeed', icon: '▶️', label: 'Personal Video Feed' },
+      { id: 'dailyreels', icon: '🎬', label: 'Daily Activity Reels' },
       { id: 'confession', icon: '🤫', label: 'Confession Booth' },
       { id: 'streaks', icon: '🔥', label: 'Shared Streaks & Activities' },
     ],
@@ -281,6 +285,8 @@ export function DashboardScreen() {
     if (openWidget === 'streaks') return <StreaksPanel />;
     if (openWidget === 'emoji') return <EmojiChallengePanel onOpenChat={openChat} />;
     if (openWidget === 'voicespeed') return <VoiceSpeedDatePanel onOpenChat={openChat} />;
+    if (openWidget === 'videofeed') return <VideoFeedPanel onOpenChat={openChat} />;
+    if (openWidget === 'dailyreels') return <DailyReelsPanel onOpenChat={openChat} />;
     if (activeTab === 'Profile') {
       return <ProfilePanel onSignOut={logout} onOpenSettings={() => openFeature('settings')} />;
     }

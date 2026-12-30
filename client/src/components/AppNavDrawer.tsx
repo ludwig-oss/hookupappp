@@ -37,6 +37,8 @@ const SECTIONS: Array<{ id: string; title: string; items: Item[] }> = [
     items: [
       { id: 'events', icon: '📅', label: 'Events', action: { type: 'widget', id: 'events' }, lockId: 'events' },
       { id: 'lovefeed', icon: '♥', label: 'Love Life Feed', action: { type: 'widget', id: 'lovefeed' }, lockId: 'lovefeed' },
+      { id: 'videofeed', icon: '▶️', label: 'Personal Video Feed', action: { type: 'widget', id: 'videofeed' }, lockId: 'videofeed' },
+      { id: 'dailyreels', icon: '🎬', label: 'Daily Activity Reels', action: { type: 'widget', id: 'dailyreels' }, lockId: 'dailyreels' },
       { id: 'confession', icon: '🤫', label: 'Confession Booth', action: { type: 'widget', id: 'confession' }, lockId: 'confession' },
       { id: 'live-scene', icon: '🌃', label: 'Live Scene', action: { type: 'tab', tab: 'Connections' } },
       { id: 'streaks', icon: '🔥', label: 'Shared Streaks & Activities', action: { type: 'widget', id: 'streaks' }, lockId: 'streaks' },

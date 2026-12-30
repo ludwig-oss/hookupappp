@@ -51,6 +51,8 @@ import SharedStreaksWidget from '../components/streaks/SharedStreaksWidget';
 import SharedStreaksPanel from '../components/streaks/SharedStreaksPanel';
 import EmojiChallengePanel from '../components/emoji/EmojiChallengePanel';
 import VoiceSpeedDatePanel from '../components/voice/VoiceSpeedDatePanel';
+import VideoFeedPanel from '../components/video/VideoFeedPanel';
+import DailyReelsPanel from '../components/video/DailyReelsPanel';
 import LiveScenePanel from '../components/LiveScenePanel';
 import NearbyHintBanner from '../components/NearbyHintBanner';
 import AppNavDrawer, { type DrawerAction } from '../components/AppNavDrawer';
@@ -71,12 +73,14 @@ import { relationshipAPI } from '../api/relationship';
 import { datingBattleAPI } from '../api/datingBattle';
 import './Dashboard.css';
 
-type WidgetId = 'activity' | 'compatibility' | 'connections' | 'highlights' | 'lovefeed' | 'advice' | 'confession' | 'chat' | 'events' | 'help' | 'safety' | 'datematch' | 'scout' | 'blueprint' | 'roadmap' | 'streaks' | 'emoji' | 'voicespeed' | null;
+type WidgetId = 'activity' | 'compatibility' | 'connections' | 'highlights' | 'lovefeed' | 'advice' | 'confession' | 'chat' | 'events' | 'help' | 'safety' | 'datematch' | 'scout' | 'blueprint' | 'roadmap' | 'streaks' | 'emoji' | 'voicespeed' | 'videofeed' | 'dailyreels' | null;
 type MainTab = 'Studio' | 'Connections' | 'Feed' | 'Communications' | 'Profile';
 
 function tabForWidget(id: Exclude<WidgetId, null>): MainTab {
   switch (id) {
     case 'lovefeed':
+    case 'videofeed':
+    case 'dailyreels':
       return 'Feed';
     case 'chat':
     case 'emoji':
@@ -107,7 +111,7 @@ function tabHomeWidget(tab: MainTab, inRelationship: boolean): WidgetId {
   return inRelationship ? null : 'connections';
 }
 
-const RELATIONSHIP_LOCKED: Array<Exclude<WidgetId, null>> = ['activity', 'connections', 'highlights', 'datematch', 'voicespeed'];
+const RELATIONSHIP_LOCKED: Array<Exclude<WidgetId, null>> = ['activity', 'connections', 'highlights', 'datematch', 'voicespeed', 'videofeed', 'dailyreels'];
 
 const Dashboard = () => {
   const { user, logout, updateUser } = useContext(AuthContext);
@@ -809,6 +813,22 @@ const Dashboard = () => {
             {openWidget === 'streaks' && <SharedStreaksPanel />}
             {openWidget === 'emoji' && (
               <EmojiChallengePanel
+                onOpenChat={(userId) => {
+                  setOpenChatWithUserId(userId);
+                  setOpenWidget('chat');
+                }}
+              />
+            )}
+            {openWidget === 'videofeed' && (
+              <VideoFeedPanel
+                onOpenChat={(userId) => {
+                  setOpenChatWithUserId(userId);
+                  setOpenWidget('chat');
+                }}
+              />
+            )}
+            {openWidget === 'dailyreels' && (
+              <DailyReelsPanel
                 onOpenChat={(userId) => {
                   setOpenChatWithUserId(userId);
                   setOpenWidget('chat');

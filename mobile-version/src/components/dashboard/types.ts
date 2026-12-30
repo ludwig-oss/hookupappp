@@ -17,15 +17,19 @@ export type WidgetId =
   | 'roadmap'
   | 'streaks'
   | 'emoji'
-  | 'voicespeed';
+  | 'voicespeed'
+  | 'videofeed'
+  | 'dailyreels';
 
 export type MainTab = 'Connections' | 'Feed' | 'Communications' | 'Profile';
 
-export const RELATIONSHIP_LOCKED: WidgetId[] = ['activity', 'connections', 'highlights', 'datematch', 'voicespeed'];
+export const RELATIONSHIP_LOCKED: WidgetId[] = ['activity', 'connections', 'highlights', 'datematch', 'voicespeed', 'videofeed', 'dailyreels'];
 
 export function tabForWidget(id: WidgetId): MainTab {
   switch (id) {
     case 'lovefeed':
+    case 'videofeed':
+    case 'dailyreels':
       return 'Feed';
     case 'chat':
     case 'emoji':

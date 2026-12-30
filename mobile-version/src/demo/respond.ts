@@ -1071,6 +1071,58 @@ export function respondToDemo(config: InternalAxiosRequestConfig): DemoResult {
     };
   }
 
+  if (path.startsWith('/api/video-discovery')) {
+    const person = state.people[0];
+    const sample = 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4';
+    const post = {
+      id: 'demo-video',
+      userId: person?.id || 'demo',
+      kind: 'goals',
+      mediaUrl: sample,
+      caption: 'Talking through my goals for this year.',
+      narration: 'I want a calmer routine and honest conversation.',
+      createdAt: new Date().toISOString(),
+      author: { id: person?.id || 'demo', name: person?.name || 'Demo', profilePicture: person?.profilePicture || null, city: person?.city || null },
+      comments: [{ id: 'c1', postId: 'demo-video', userId: person?.id || 'demo', userName: person?.name || 'Demo', content: 'This feels honest.', replyToId: null, replyToUserName: null, createdAt: new Date().toISOString() }],
+      commentCount: 1,
+      watched: false,
+      decision: null,
+    };
+    if (path === '/api/video-discovery/feed' && method === 'get') {
+      return { status: 200, data: { featuredMode: 'goals', mode: 'goals', goalsFeatured: true, rejectStreak: 0, override: null, posts: person ? [post] : [], mine: [] } };
+    }
+    if (path === '/api/video-discovery/posts' && method === 'post') return { status: 200, data: post };
+    if (path.startsWith('/api/video-discovery/posts/') && method === 'get') return { status: 200, data: post };
+    if (path.endsWith('/watch') && method === 'post') return { status: 200, data: { ...post, watched: true } };
+    if (path.endsWith('/comments') && method === 'post') {
+      return { status: 200, data: { ...post, comments: [...post.comments, { id: demoId('vc'), postId: post.id, userId: state.me.id, userName: state.me.name, content: text(body.content), replyToId: body.replyToId || null, replyToUserName: null, createdAt: new Date().toISOString() }], commentCount: 2 } };
+    }
+    if (path.endsWith('/decide') && method === 'post') {
+      return { status: 200, data: { post, chatUserId: body.action === 'chat' ? post.userId : null, prompt: body.action === 'chat' ? 'Want to start chatting?' : null, override: null } };
+    }
+    const reelState = {
+      day: new Date().toISOString().slice(0, 10),
+      prompt: { id: 'home', text: 'At home' },
+      prompts: [
+        { id: 'work', text: 'At work' },
+        { id: 'commute', text: 'Something odd on your commute' },
+        { id: 'home', text: 'At home' },
+        { id: 'shoes', text: 'Your shoes / angle right now' },
+        { id: 'hair', text: 'Your hair today' },
+      ],
+      activeLimit: 3,
+      reels: person ? [{ id: 'demo-reel', userId: person.id, promptId: 'home', promptText: 'At home', mediaUrl: person.profilePicture || sample, mediaType: 'photo', caption: 'At home', day: new Date().toISOString().slice(0, 10), createdAt: new Date().toISOString(), author: { id: person.id, name: person.name, profilePicture: person.profilePicture, city: person.city } }] : [],
+      mine: [],
+      activeMatches: person ? [{ userId: state.me.id, otherUserId: person.id, status: 'active', score: 40, name: person.name, profilePicture: person.profilePicture, blurred: false }] : [],
+      potentialMatches: state.people[1] ? [{ userId: state.me.id, otherUserId: state.people[1].id, status: 'vault', score: 22, name: 'Potential match', profilePicture: null, blurred: true }] : [],
+      vaultCount: state.people[1] ? 1 : 0,
+    };
+    if (path === '/api/video-discovery/reels' && method === 'get') return { status: 200, data: reelState };
+    if (path === '/api/video-discovery/reels' && method === 'post') return { status: 200, data: reelState };
+    if (path.includes('/reels/matches/') && method === 'post') return { status: 200, data: reelState };
+    return { status: 200, data: reelState };
+  }
+
   if (path.startsWith('/api/voice-speed')) {
     const person = state.people[0];
     const queue = state.ui.empty || !person

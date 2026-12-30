@@ -617,6 +617,64 @@ CREATE POLICY voice_speed_sessions_rw ON voice_speed_sessions FOR ALL USING (
   app_rls_bypass() OR user_a = app_current_user_id() OR user_b = app_current_user_id()
 );
 
+ALTER TABLE video_feed_posts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE video_feed_posts FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS video_feed_posts_read ON video_feed_posts;
+CREATE POLICY video_feed_posts_read ON video_feed_posts FOR SELECT USING (app_rls_bypass() OR app_current_user_id() IS NOT NULL);
+DROP POLICY IF EXISTS video_feed_posts_write ON video_feed_posts;
+CREATE POLICY video_feed_posts_write ON video_feed_posts FOR ALL USING (
+  app_rls_bypass() OR user_id = app_current_user_id()
+) WITH CHECK (
+  app_rls_bypass() OR user_id = app_current_user_id()
+);
+
+ALTER TABLE video_feed_comments ENABLE ROW LEVEL SECURITY;
+ALTER TABLE video_feed_comments FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS video_feed_comments_rw ON video_feed_comments;
+CREATE POLICY video_feed_comments_rw ON video_feed_comments FOR ALL USING (
+  app_rls_bypass() OR app_current_user_id() IS NOT NULL
+) WITH CHECK (
+  app_rls_bypass() OR user_id = app_current_user_id()
+);
+
+ALTER TABLE video_feed_watches ENABLE ROW LEVEL SECURITY;
+ALTER TABLE video_feed_watches FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS video_feed_watches_rw ON video_feed_watches;
+CREATE POLICY video_feed_watches_rw ON video_feed_watches FOR ALL USING (
+  app_rls_bypass() OR user_id = app_current_user_id()
+) WITH CHECK (
+  app_rls_bypass() OR user_id = app_current_user_id()
+);
+
+ALTER TABLE video_feed_state ENABLE ROW LEVEL SECURITY;
+ALTER TABLE video_feed_state FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS video_feed_state_rw ON video_feed_state;
+CREATE POLICY video_feed_state_rw ON video_feed_state FOR ALL USING (
+  app_rls_bypass() OR user_id = app_current_user_id()
+) WITH CHECK (
+  app_rls_bypass() OR user_id = app_current_user_id()
+);
+
+ALTER TABLE daily_reels ENABLE ROW LEVEL SECURITY;
+ALTER TABLE daily_reels FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS daily_reels_read ON daily_reels;
+CREATE POLICY daily_reels_read ON daily_reels FOR SELECT USING (app_rls_bypass() OR app_current_user_id() IS NOT NULL);
+DROP POLICY IF EXISTS daily_reels_write ON daily_reels;
+CREATE POLICY daily_reels_write ON daily_reels FOR ALL USING (
+  app_rls_bypass() OR user_id = app_current_user_id()
+) WITH CHECK (
+  app_rls_bypass() OR user_id = app_current_user_id()
+);
+
+ALTER TABLE daily_reel_matches ENABLE ROW LEVEL SECURITY;
+ALTER TABLE daily_reel_matches FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS daily_reel_matches_rw ON daily_reel_matches;
+CREATE POLICY daily_reel_matches_rw ON daily_reel_matches FOR ALL USING (
+  app_rls_bypass() OR user_id = app_current_user_id() OR other_user_id = app_current_user_id()
+) WITH CHECK (
+  app_rls_bypass() OR user_id = app_current_user_id() OR other_user_id = app_current_user_id()
+);
+
 CREATE OR REPLACE FUNCTION app_append_post_comment(p_post_id TEXT, p_comment JSONB) RETURNS BOOLEAN AS $$
 DECLARE
   actor TEXT;

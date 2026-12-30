@@ -729,6 +729,19 @@ CREATE POLICY dance_pair_locks_own ON dance_pair_locks FOR ALL USING (
   app_rls_bypass() OR user_id = app_current_user_id()
 );
 
+ALTER TABLE studio_media ENABLE ROW LEVEL SECURITY;
+ALTER TABLE studio_media FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS studio_media_read ON studio_media;
+CREATE POLICY studio_media_read ON studio_media FOR SELECT USING (
+  app_rls_bypass() OR (app_current_user_id() IS NOT NULL AND is_active = TRUE)
+);
+DROP POLICY IF EXISTS studio_media_write ON studio_media;
+CREATE POLICY studio_media_write ON studio_media FOR ALL USING (
+  app_rls_bypass()
+) WITH CHECK (
+  app_rls_bypass()
+);
+
 CREATE OR REPLACE FUNCTION app_append_post_comment(p_post_id TEXT, p_comment JSONB) RETURNS BOOLEAN AS $$
 DECLARE
   actor TEXT;

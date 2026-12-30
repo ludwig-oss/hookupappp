@@ -33,6 +33,7 @@ export const DEFAULT_APP_CONFIG: AppConfigPayload = {
     enableMatchmakerDJ: { enabled: true, audience: 'all' },
     enableLiveMeetupWindow: { enabled: true, audience: 'all' },
     enableFeaturePulse: { enabled: true, audience: 'all' },
+    enableGuideStudioPublish: { enabled: false, audience: 'staff' },
   },
   minSupportedVersion: '1.0.0',
   latestVersion: '1.0.0',

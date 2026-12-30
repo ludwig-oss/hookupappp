@@ -520,8 +520,16 @@ const Dashboard = () => {
       setOpenChatWithUserId(uid);
       setOpenWidget('chat');
     };
+    const onStudioShare = () => {
+      if (mustPickGuide) return;
+      setOpenWidget('chat');
+    };
     window.addEventListener('chat:open', onOpen);
-    return () => window.removeEventListener('chat:open', onOpen);
+    window.addEventListener('studio:share', onStudioShare);
+    return () => {
+      window.removeEventListener('chat:open', onOpen);
+      window.removeEventListener('studio:share', onStudioShare);
+    };
   }, [mustPickGuide]);
 
   useEffect(() => {

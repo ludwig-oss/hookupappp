@@ -77,7 +77,8 @@ export async function uploadMedia(data: string, folder: string = 'media'): Promi
 export async function uploadMediaBuffer(
   buffer: Buffer,
   mimeType: string,
-  folder: string = 'media'
+  folder: string = 'media',
+  maxLocalBytes: number = 3_500_000
 ): Promise<string> {
   const isVideo = mimeType.startsWith('video/');
   const safeBuffer = isVideo ? buffer : stripExifFromBuffer(buffer);
@@ -102,7 +103,7 @@ export async function uploadMediaBuffer(
       stream.end(safeBuffer);
     });
   }
-  if (safeBuffer.length > 3_500_000) {
+  if (safeBuffer.length > maxLocalBytes) {
     throw new Error('File is too large for local storage. Try a smaller photo.');
   }
   return `data:${mimeType || 'application/octet-stream'};base64,${safeBuffer.toString('base64')}`;

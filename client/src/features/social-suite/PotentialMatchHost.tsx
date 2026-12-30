@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { socialSuiteAPI } from './api';
 import PotentialMatchModal from './PotentialMatchModal';
+import { subscribeDemo } from './demoMode';
 import type { GlowupPublic } from './types';
 import './socialSuite.css';
 
@@ -35,7 +36,11 @@ export default function PotentialMatchHost() {
     };
     load();
     const id = window.setInterval(load, 20000);
-    return () => window.clearInterval(id);
+    const stop = subscribeDemo(load);
+    return () => {
+      window.clearInterval(id);
+      stop();
+    };
   }, []);
 
   const finishPass = () => {

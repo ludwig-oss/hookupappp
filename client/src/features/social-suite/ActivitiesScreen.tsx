@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { socialSuiteAPI } from './api';
 import SocialSuiteShell from './SocialSuiteShell';
+import { subscribeDemo } from './demoMode';
+import { useDemoMode } from './useDemoMode';
 import type { ActivityBudget, ActivityCategory, ActivityIdea } from './types';
 
 const CATEGORIES: Array<{ id: ActivityCategory | ''; label: string }> = [
@@ -19,17 +21,22 @@ const BUDGETS: Array<{ id: ActivityBudget | ''; label: string }> = [
 ];
 
 export default function ActivitiesScreen() {
+  const demo = useDemoMode();
   const [category, setCategory] = useState<ActivityCategory | ''>('');
   const [budget, setBudget] = useState<ActivityBudget | ''>('');
   const [ideas, setIdeas] = useState<ActivityIdea[]>([]);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    socialSuiteAPI
-      .activities(category, budget)
-      .then(setIdeas)
-      .catch(() => setError('Could not load activity ideas.'));
-  }, [category, budget]);
+    const load = () => {
+      socialSuiteAPI
+        .activities(category, budget)
+        .then(setIdeas)
+        .catch(() => setError('Could not load activity ideas.'));
+    };
+    load();
+    return subscribeDemo(load);
+  }, [category, budget, demo]);
 
   return (
     <SocialSuiteShell title="Date & Activity Planner">

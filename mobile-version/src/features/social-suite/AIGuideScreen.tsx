@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { colors } from '../../ui/theme';
 import { socialSuiteAPI } from './api';
+import { DemoBanner } from './DemoBanner';
 import type { GuideChatTurn } from './types';
 
 export function AIGuideScreen() {
@@ -32,6 +33,7 @@ export function AIGuideScreen() {
 
   return (
     <View>
+      <DemoBanner />
       <Text style={styles.copy}>Dating, social, and relationship coaching. Nearby radar context can shape icebreakers without sharing exact location.</Text>
       {turns.map((turn, index) => (
         <View key={`${turn.role}-${index}`} style={[styles.bubble, turn.role === 'user' ? styles.user : styles.assistant]}>

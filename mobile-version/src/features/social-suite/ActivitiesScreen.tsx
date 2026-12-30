@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors } from '../../ui/theme';
 import { socialSuiteAPI } from './api';
+import { DemoBanner } from './DemoBanner';
+import { subscribeDemo } from './demoMode';
+import { useDemoMode } from './useDemoMode';
 import type { ActivityBudget, ActivityCategory, ActivityIdea } from './types';
 
 const CATEGORIES: Array<{ id: ActivityCategory | ''; label: string }> = [
@@ -20,17 +23,21 @@ const BUDGETS: Array<{ id: ActivityBudget | ''; label: string }> = [
 ];
 
 export function ActivitiesScreen() {
+  const demo = useDemoMode();
   const [category, setCategory] = useState<ActivityCategory | ''>('');
   const [budget, setBudget] = useState<ActivityBudget | ''>('');
   const [ideas, setIdeas] = useState<ActivityIdea[]>([]);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    socialSuiteAPI.activities(category, budget).then(setIdeas).catch(() => setError('Could not load activity ideas.'));
-  }, [category, budget]);
+    const load = () => socialSuiteAPI.activities(category, budget).then(setIdeas).catch(() => setError('Could not load activity ideas.'));
+    load();
+    return subscribeDemo(load);
+  }, [category, budget, demo]);
 
   return (
     <View>
+      <DemoBanner />
       <Text style={styles.copy}>Low-cost first dates, couple plans, friend hangouts, and family outings.</Text>
       <View style={styles.row}>
         {CATEGORIES.map((item) => (

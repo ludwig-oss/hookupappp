@@ -46,6 +46,9 @@ import PhotoVerificationGate from './components/PhotoVerificationGate';
 import GuideProgramGate from './components/GuideProgramGate';
 import SafetyVoiceWatcher from './components/SafetyVoiceWatcher';
 import InteractiveOnboardingWrapper from './components/closet/InteractiveOnboardingWrapper';
+import RadarScreen from './features/social-suite/RadarScreen';
+import ActivitiesScreen from './features/social-suite/ActivitiesScreen';
+import AIGuideScreen from './features/social-suite/AIGuideScreen';
 
 function isPlainObject(v: unknown): v is Record<string, any> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -311,6 +314,9 @@ function App() {
           <Route path="/verify-email" element={<VerifyEmail />} />
           <Route path="/verify-email-pending" element={<VerifyEmailPending />} />
           <Route path="/dashboard" element={<RequireAuth><Dashboard /></RequireAuth>} />
+          <Route path="/radar" element={<RequireAuth><RadarScreen /></RequireAuth>} />
+          <Route path="/activities" element={<RequireAuth><ActivitiesScreen /></RequireAuth>} />
+          <Route path="/ai-guide" element={<RequireAuth><AIGuideScreen /></RequireAuth>} />
           <Route path="/profile" element={<RequireAuth><Profile /></RequireAuth>} />
           <Route path="/profile/:userId" element={<RequireAuth><Profile /></RequireAuth>} />
           <Route path="/settings" element={<RequireAuth><Settings /></RequireAuth>} />

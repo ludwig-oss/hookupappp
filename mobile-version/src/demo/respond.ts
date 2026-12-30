@@ -1123,6 +1123,72 @@ export function respondToDemo(config: InternalAxiosRequestConfig): DemoResult {
     return { status: 200, data: reelState };
   }
 
+  if (path.startsWith('/api/social-suite')) {
+    if (path === '/api/social-suite/radar' && method === 'get') {
+      return {
+        status: 200,
+        data: {
+          optedIn: false,
+          ghostMode: false,
+          gender: '',
+          lookingForGender: 'anyone',
+          heightCm: null,
+          hairColor: '',
+          bodyType: '',
+          lookingHeightMin: null,
+          lookingHeightMax: null,
+          lookingHairColors: [],
+          lookingBodyTypes: [],
+          locationFresh: false,
+        },
+      };
+    }
+    if (path.startsWith('/api/social-suite/radar')) {
+      return {
+        status: 200,
+        data: path.includes('/scan')
+          ? { optedIn: true, ghostMode: false, nearby: null }
+          : {
+              optedIn: true,
+              ghostMode: false,
+              gender: 'female',
+              lookingForGender: 'anyone',
+              heightCm: 168,
+              hairColor: 'brown',
+              bodyType: 'athletic',
+              lookingHeightMin: null,
+              lookingHeightMax: null,
+              lookingHairColors: [],
+              lookingBodyTypes: [],
+              locationFresh: true,
+            },
+      };
+    }
+    if (path.startsWith('/api/social-suite/activities')) {
+      return {
+        status: 200,
+        data: {
+          ideas: [
+            {
+              id: 'park-walk',
+              title: 'Golden-hour park loop',
+              category: 'first-dates',
+              budget: 'free',
+              costLabel: 'Free',
+              summary: 'Meet at a public park entrance and walk one easy loop.',
+              savingsTip: 'Skip the cafe bill and keep the first hangout public.',
+              placeType: 'park',
+            },
+          ],
+        },
+      };
+    }
+    if (path === '/api/social-suite/guide/chat') {
+      return { status: 200, data: { reply: 'Keep it warm, specific, and easy to answer.', source: 'local', radarNearby: false } };
+    }
+    return { status: 200, data: {} };
+  }
+
   if (path.startsWith('/api/match-health')) {
     const health = {
       percent: 100,

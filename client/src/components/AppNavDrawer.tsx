@@ -20,6 +20,15 @@ type Item = {
 
 const SECTIONS: Array<{ id: string; title: string; items: Item[] }> = [
   {
+    id: 'social-suite',
+    title: 'Social Suite',
+    items: [
+      { id: 'radar', icon: '📡', label: 'Type Radar', action: { type: 'route', path: '/radar' } },
+      { id: 'date-planner', icon: '💸', label: 'Date & Activity Planner', action: { type: 'route', path: '/activities' } },
+      { id: 'ai-guide', icon: '🧭', label: 'AI Dating Guide', action: { type: 'route', path: '/ai-guide' } },
+    ],
+  },
+  {
     id: 'discover',
     title: 'Discover & Connect',
     items: [

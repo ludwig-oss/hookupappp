@@ -684,6 +684,15 @@ CREATE POLICY match_health_state_rw ON match_health_state FOR ALL USING (
   app_rls_bypass() OR user_id = app_current_user_id()
 );
 
+ALTER TABLE radar_profiles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE radar_profiles FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS radar_profiles_own ON radar_profiles;
+CREATE POLICY radar_profiles_own ON radar_profiles FOR ALL USING (
+  app_rls_bypass() OR user_id = app_current_user_id()
+) WITH CHECK (
+  app_rls_bypass() OR user_id = app_current_user_id()
+);
+
 CREATE OR REPLACE FUNCTION app_append_post_comment(p_post_id TEXT, p_comment JSONB) RETURNS BOOLEAN AS $$
 DECLARE
   actor TEXT;

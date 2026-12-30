@@ -1,0 +1,144 @@
+.social-suite-page {
+  min-height: 100vh;
+  padding: 20px 16px 40px;
+  box-sizing: border-box;
+  background: linear-gradient(160deg, #1a0a12 0%, #2d0a1a 40%, #1f0a28 100%);
+  color: #f4eef4;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+}
+
+.social-suite-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.social-suite-top h1 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.social-suite-back,
+.social-suite-page button {
+  border: 0;
+  border-radius: 10px;
+  padding: 10px 14px;
+  background: #ff6fa8;
+  color: #1a0a12;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.social-suite-page button.ghost {
+  background: transparent;
+  color: #f4eef4;
+  border: 1px solid #6b4a62;
+}
+
+.social-suite-card {
+  background: rgba(20, 8, 18, 0.72);
+  border: 1px solid #4a2a3c;
+  border-radius: 16px;
+  padding: 16px;
+  margin-bottom: 14px;
+}
+
+.social-suite-card p,
+.social-suite-muted {
+  color: #d7c4d2;
+  line-height: 1.45;
+}
+
+.social-suite-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.social-suite-page label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 10px;
+  font-size: 0.92rem;
+}
+
+.social-suite-page input,
+.social-suite-page select,
+.social-suite-page textarea {
+  border-radius: 10px;
+  border: 1px solid #6b4a62;
+  background: #140812;
+  color: #f4eef4;
+  padding: 10px;
+}
+
+.social-suite-tabs button.is-active,
+.social-suite-page button.is-active {
+  outline: 2px solid #fff;
+}
+
+.radar-compass {
+  width: 180px;
+  height: 180px;
+  margin: 16px auto;
+  border-radius: 50%;
+  border: 2px solid #ff6fa8;
+  position: relative;
+  background: radial-gradient(circle, #2a1020 0%, #140812 70%);
+}
+
+.radar-arrow {
+  position: absolute;
+  left: 50%;
+  top: 18px;
+  width: 0;
+  height: 0;
+  border-left: 14px solid transparent;
+  border-right: 14px solid transparent;
+  border-bottom: 72px solid #ff6fa8;
+  transform-origin: 50% 72px;
+}
+
+.radar-compass-label {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.guide-log {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 240px;
+  margin-bottom: 12px;
+}
+
+.guide-bubble {
+  max-width: 86%;
+  padding: 10px 12px;
+  border-radius: 14px;
+  line-height: 1.4;
+}
+
+.guide-bubble.user {
+  align-self: flex-end;
+  background: #ff6fa8;
+  color: #1a0a12;
+}
+
+.guide-bubble.assistant {
+  align-self: flex-start;
+  background: #2a1424;
+}
+
+.activity-idea h3 {
+  margin: 0 0 6px;
+}

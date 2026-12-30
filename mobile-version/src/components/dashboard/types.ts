@@ -20,7 +20,10 @@ export type WidgetId =
   | 'voicespeed'
   | 'videofeed'
   | 'dailyreels'
-  | 'matchhealth';
+  | 'matchhealth'
+  | 'radar'
+  | 'dateplanner'
+  | 'aiguide';
 
 export type MainTab = 'Connections' | 'Feed' | 'Communications' | 'Profile';
 
@@ -46,6 +49,9 @@ export function tabForWidget(id: WidgetId): MainTab {
     case 'blueprint':
     case 'roadmap':
     case 'matchhealth':
+    case 'radar':
+    case 'dateplanner':
+    case 'aiguide':
       return 'Profile';
     default:
       return 'Connections';

@@ -35,6 +35,9 @@ import { VoiceSpeedDatePanel } from '../components/dashboard/VoiceSpeedDatePanel
 import { VideoFeedPanel } from '../components/dashboard/VideoFeedPanel';
 import { DailyReelsPanel } from '../components/dashboard/DailyReelsPanel';
 import { MatchHealthAlarm, MatchHealthBar, MatchHealthPanel } from '../components/dashboard/MatchHealthPanel';
+import { RadarScreen } from '../features/social-suite/RadarScreen';
+import { ActivitiesScreen } from '../features/social-suite/ActivitiesScreen';
+import { AIGuideScreen } from '../features/social-suite/AIGuideScreen';
 import { isDemoMode } from '../demo/mode';
 
 const DOCK: Array<{ id: MainTab; icon: string; label: string }> = [
@@ -49,6 +52,15 @@ const DRAWER: Array<{
   title: string;
   items: Array<{ id: WidgetId | 'profile'; icon: string; label: string }>;
 }> = [
+  {
+    id: 'social-suite',
+    title: 'Social Suite',
+    items: [
+      { id: 'radar', icon: '📡', label: 'Type Radar' },
+      { id: 'dateplanner', icon: '💸', label: 'Date & Activity Planner' },
+      { id: 'aiguide', icon: '🧭', label: 'AI Dating Guide' },
+    ],
+  },
   {
     id: 'discover',
     title: 'Discover & Connect',
@@ -290,6 +302,9 @@ export function DashboardScreen() {
     if (openWidget === 'videofeed') return <VideoFeedPanel onOpenChat={openChat} />;
     if (openWidget === 'dailyreels') return <DailyReelsPanel onOpenChat={openChat} />;
     if (openWidget === 'matchhealth') return <MatchHealthPanel onOpenShortcut={(id) => openFeature(id)} />;
+    if (openWidget === 'radar') return <RadarScreen />;
+    if (openWidget === 'dateplanner') return <ActivitiesScreen />;
+    if (openWidget === 'aiguide') return <AIGuideScreen />;
     if (activeTab === 'Profile') {
       return <ProfilePanel onSignOut={logout} onOpenSettings={() => openFeature('settings')} />;
     }

@@ -3,6 +3,7 @@ import { dirname, join } from 'path';
 import { usePostgres } from '../db/index.js';
 import * as pgPosts from '../db/pg-posts.js';
 import { viewerHiddenAuthorIds } from './user.js';
+import { isPlaceholderUserId } from './placeholderUsers.js';
 
 export interface DatingPost {
   id: string;
@@ -102,6 +103,7 @@ export async function getFeedPosts(options?: {
   const posts = (await readPosts()).filter(
     (post) =>
       !(post.tags || []).includes('profile-gallery') &&
+      !isPlaceholderUserId(post.userId) &&
       (!hidden.has(String(post.userId)) || String(post.userId) === viewerId)
   );
   const withViews = await attachViewCounts(posts);
@@ -153,8 +155,8 @@ export async function createPost(post: Omit<DatingPost, 'id' | 'createdAt' | 'li
 }
 
 export async function getAllPosts(): Promise<DatingPost[]> {
-  if (usePostgres()) return pgPosts.getAllPosts();
-  return readPosts();
+  const posts = usePostgres() ? await pgPosts.getAllPosts() : await readPosts();
+  return posts.filter((post) => !isPlaceholderUserId(post.userId));
 }
 
 export async function getPostById(postId: string): Promise<DatingPost | null> {

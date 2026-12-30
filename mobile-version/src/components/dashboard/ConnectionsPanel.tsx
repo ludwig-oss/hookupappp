@@ -7,7 +7,6 @@ import { Field, Hint, NeonButton, Notice, PanelTitle, PersonRow, StageFrame, she
 import { DatingBattlePanel, SpotlightLines } from './DatingBattlePanel';
 import { datingBattleAPI, type SpotlightCard } from '../../api/datingBattle';
 import { UgcSafetyActions } from '../UgcSafetyActions';
-import { demoIncomingBuzzes, demoNearbyUsers, isDemoBuzzId, isDemoNearbyId } from '../../lib/demoNearby';
 
 const RADII = [
   { value: 500, label: '500 m' },
@@ -61,9 +60,6 @@ export function ConnectionsPanel({
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [spotlights, setSpotlights] = useState<Record<string, SpotlightCard>>({});
-  const [demoPassed, setDemoPassed] = useState<string[]>([]);
-  const [demoSent, setDemoSent] = useState<string[]>([]);
-  const [demoIncoming, setDemoIncoming] = useState(() => demoIncomingBuzzes());
 
   const loadBuzzes = useCallback(async () => {
     const mine = await connectionsAPI.getMyBuzzes(userId);
@@ -108,7 +104,7 @@ export function ConnectionsPanel({
         setPlaceLabel(geo.city && geo.country ? `${geo.city}, ${geo.country}` : geo.displayName);
       }
       const found = await connectionsAPI.getNearby({ lat, lon, userId, radius: 2000 });
-      setNearby((found.users || []).filter((person) => !isDemoNearbyId(person.id)));
+      setNearby(found.users || []);
     } catch (err) {
       setError(formatAxiosError(err, 'Could not load people nearby.'));
     } finally {
@@ -136,17 +132,7 @@ export function ConnectionsPanel({
     return () => { cancel = true; };
   }, [nearby, buzzes.received]);
 
-  const pendingDemo = demoIncoming.filter((item) => item.status === 'pending');
-  const nearbyWithDemo = [
-    ...demoNearbyUsers().filter((person) => !demoPassed.includes(person.id) && !demoSent.includes(person.id) && !pendingDemo.some((buzz) => buzz.fromUserId === person.id)),
-    ...nearby,
-  ];
-
   const buzz = async (toUserId: string) => {
-    if (isDemoNearbyId(toUserId)) {
-      setDemoSent((current) => (current.includes(toUserId) ? current : [...current, toUserId]));
-      return;
-    }
     if (!coords) return;
     setError('');
     try {
@@ -159,10 +145,6 @@ export function ConnectionsPanel({
   };
 
   const respond = async (buzzId: string, response: 'accepted' | 'rejected' | 'talk_later') => {
-    if (isDemoBuzzId(buzzId)) {
-      setDemoIncoming((current) => current.map((buzz) => (buzz.id === buzzId ? { ...buzz, status: response } : buzz)));
-      return;
-    }
     setError('');
     try {
       const res = await connectionsAPI.respondBuzz({ buzzId, response });
@@ -207,7 +189,7 @@ export function ConnectionsPanel({
     }
   };
 
-  const pending = [...pendingDemo, ...buzzes.received.filter((item) => item.status === 'pending')];
+  const pending = buzzes.received.filter((item) => item.status === 'pending');
   const radiusLabel = radius >= 1000 ? `${radius / 1000} km` : `${radius} m`;
 
   return (
@@ -226,25 +208,21 @@ export function ConnectionsPanel({
               {`🔔 ${pending.length} nearby interest${pending.length === 1 ? '' : 's'} — respond below`}
             </Notice>
           ) : null}
-          <Text style={styles.section}>Nearby now{nearbyWithDemo.length ? ` · ${nearbyWithDemo.length}` : ''}</Text>
-          {nearbyWithDemo.length === 0 && !loading ? <Hint>No one is in range right now.</Hint> : null}
-          {nearbyWithDemo.map((person) => (
+          <Text style={styles.section}>Nearby now{nearby.length ? ` · ${nearby.length}` : ''}</Text>
+          {nearby.length === 0 && !loading ? <Hint>No profiles in your area yet—check back soon!</Hint> : null}
+          {nearby.map((person) => (
             <View key={person.id}>
               <PersonRow
                 name={person.username ? `@${person.username}` : person.name || 'Nearby match'}
-                meta={isDemoNearbyId(person.id) ? 'Demo nearby · session only' : person.isOnline ? 'Active nearby · your type' : 'Recently nearby · your type'}
+                meta={person.isOnline ? 'Active nearby · your type' : 'Recently nearby · your type'}
                 action="Buzz"
                 onAction={() => void buzz(person.id)}
               />
               <SpotlightLines card={spotlights[person.id]} />
-              {!isDemoNearbyId(person.id) ? (
               <UgcSafetyActions
                 userId={person.id}
                 onBlocked={(id) => setNearby((current) => current.filter((item) => item.id !== id))}
               />
-              ) : (
-                <NeonButton label="Pass" tone="ghost" onPress={() => setDemoPassed((current) => (current.includes(person.id) ? current : [...current, person.id]))} />
-              )}
             </View>
           ))}
           {pending.map((item) => (

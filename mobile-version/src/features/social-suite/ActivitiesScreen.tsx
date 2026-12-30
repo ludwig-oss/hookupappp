@@ -12,9 +12,6 @@ import {
 } from '../../lib/placeActivity';
 import { socialSuiteAPI } from './api';
 import { DailyMomentumBar } from '../../components/dashboard/DailyMomentumBar';
-import { DemoBanner } from './DemoBanner';
-import { subscribeDemo } from './demoMode';
-import { useDemoMode } from './useDemoMode';
 import type { ActivityBudget, ActivityCategory, ActivityIdea } from './types';
 
 const CATEGORIES: Array<{ id: ActivityCategory | ''; label: string }> = [
@@ -33,7 +30,6 @@ const BUDGETS: Array<{ id: ActivityBudget | ''; label: string }> = [
 ];
 
 export function ActivitiesScreen() {
-  const demo = useDemoMode();
   const [category, setCategory] = useState<ActivityCategory | ''>('');
   const [budget, setBudget] = useState<ActivityBudget | ''>('');
   const [ideas, setIdeas] = useState<ActivityIdea[]>([]);
@@ -47,8 +43,7 @@ export function ActivitiesScreen() {
   useEffect(() => {
     const load = () => socialSuiteAPI.activities(category, budget).then(setIdeas).catch(() => setError('Could not load activity ideas.'));
     load();
-    return subscribeDemo(load);
-  }, [category, budget, demo]);
+  }, [category, budget]);
 
   const ranked = useMemo(() => {
     return [...ideas].sort((a, b) => {
@@ -69,12 +64,6 @@ export function ActivitiesScreen() {
     setChecking(true);
     setError('');
     try {
-      if (demo) {
-        const simulated = headed || 'park';
-        setHerePlace(simulated);
-        setHereLabel(`Demo location · ${simulated}`);
-        return;
-      }
       const found = await detectCurrentPlace((lat, lon) => connectionsAPI.reverseGeocode(lat, lon));
       setHerePlace(found.place);
       setHereLabel(found.label);
@@ -100,7 +89,6 @@ export function ActivitiesScreen() {
 
   return (
     <View>
-      <DemoBanner />
       <DailyMomentumBar compact />
       <Text style={styles.copy}>Low-cost first dates, couple plans, friend hangouts, and family outings.</Text>
       <Text style={styles.copy}>Where are you headed today? Movement plans turn on when you pick a place or when you are already there.</Text>
@@ -131,6 +119,7 @@ export function ActivitiesScreen() {
         ))}
       </View>
       {error ? <Text style={styles.error}>{error}</Text> : null}
+      {ranked.length === 0 ? <Text style={styles.muted}>No activity ideas yet—check back soon!</Text> : null}
       {ranked.map((idea) => {
         const movement = isMovementPlace(idea.placeType);
         const arrived = matchesPlace(idea.placeType, herePlace);

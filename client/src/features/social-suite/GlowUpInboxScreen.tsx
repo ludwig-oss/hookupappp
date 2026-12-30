@@ -1,14 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { socialSuiteAPI } from './api';
-import DemoProfileDeck from './DemoProfileDeck';
 import SocialSuiteShell from './SocialSuiteShell';
-import { subscribeDemo } from './demoMode';
-import { useDemoMode } from './useDemoMode';
 import type { GlowupPublic } from './types';
 
 export default function GlowUpInboxScreen() {
-  const demo = useDemoMode();
   const [rows, setRows] = useState<GlowupPublic[]>([]);
   const [error, setError] = useState('');
 
@@ -18,7 +14,6 @@ export default function GlowUpInboxScreen() {
 
   useEffect(() => {
     load();
-    return subscribeDemo(() => load());
   }, []);
 
   const respond = async (id: string, accept: boolean) => {
@@ -28,7 +23,6 @@ export default function GlowUpInboxScreen() {
 
   return (
     <SocialSuiteShell title="Glow-Up Dates">
-      <DemoProfileDeck />
       {error ? <p>{error}</p> : null}
       {rows.length === 0 ? <p className="social-suite-muted">No glow-up invites yet. Pass on a profile and choose Yes, I See Potential to start one.</p> : null}
       {rows.map((row) => (
@@ -42,11 +36,6 @@ export default function GlowUpInboxScreen() {
               <button type="button" onClick={() => void respond(row.id, true)}>Accept challenge</button>
               <button type="button" className="ghost" onClick={() => void respond(row.id, false)}>Pass</button>
             </div>
-          ) : null}
-          {demo && row.role === 'from' && row.status === 'pending' ? (
-            <button type="button" onClick={() => void socialSuiteAPI.simulateOtherAccept(row.id).then(load)}>
-              Simulate Other User Accepting & Sending Reverse List
-            </button>
           ) : null}
           {['accepted', 'dating', 'verdict', 'matched', 'passed'].includes(row.status) ? (
             <Link to={`/trial-date/${row.id}`}>Open Shopping & Makeover Date</Link>

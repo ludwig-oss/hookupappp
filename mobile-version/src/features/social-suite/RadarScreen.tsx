@@ -3,9 +3,6 @@ import { Pressable, StyleSheet, Text, TextInput, Vibration, View } from 'react-n
 import * as Location from 'expo-location';
 import { colors } from '../../ui/theme';
 import { socialSuiteAPI } from './api';
-import { DemoBanner } from './DemoBanner';
-import { subscribeDemo } from './demoMode';
-import { useDemoMode } from './useDemoMode';
 import type { RadarNearbyHit, RadarPublicProfile } from './types';
 
 const HAIR = ['black', 'brown', 'blonde', 'red', 'gray', 'other'];
@@ -35,7 +32,6 @@ function Chip({ label, active, onPress }: { label: string; active?: boolean; onP
 }
 
 export function RadarScreen() {
-  const demo = useDemoMode();
   const [profile, setProfile] = useState<RadarPublicProfile>(emptyProfile);
   const [nearby, setNearby] = useState<RadarNearbyHit | null>(null);
   const [status, setStatus] = useState('Radar is off until you opt in.');
@@ -45,11 +41,6 @@ export function RadarScreen() {
   useEffect(() => {
     const load = () => socialSuiteAPI.getRadar().then(setProfile).catch(() => setError('Could not load Type Radar.'));
     void load();
-    return subscribeDemo(() => {
-      alerted.current = false;
-      setNearby(null);
-      void load();
-    });
   }, []);
 
   useEffect(() => {
@@ -60,14 +51,10 @@ export function RadarScreen() {
     let cancelled = false;
     const tick = async () => {
       try {
-        if (!demo) {
-          const permission = await Location.requestForegroundPermissionsAsync();
-          if (permission.status !== 'granted') throw new Error('Location permission is needed for the 50m radar.');
-          const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
-          await socialSuiteAPI.pingLocation(position.coords.latitude, position.coords.longitude);
-        } else {
-          await socialSuiteAPI.pingLocation(0, 0);
-        }
+        const permission = await Location.requestForegroundPermissionsAsync();
+        if (permission.status !== 'granted') throw new Error('Location permission is needed for the 50m radar.');
+        const position = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+        await socialSuiteAPI.pingLocation(position.coords.latitude, position.coords.longitude);
         const scan = await socialSuiteAPI.scan();
         if (cancelled) return;
         setNearby(scan.nearby);
@@ -91,17 +78,7 @@ export function RadarScreen() {
       cancelled = true;
       clearInterval(id);
     };
-  }, [profile.optedIn, profile.ghostMode, demo]);
-
-  const simulateNearby = async () => {
-    setError('');
-    const scan = await socialSuiteAPI.simulateNearby();
-    setProfile(await socialSuiteAPI.getRadar());
-    setNearby(scan.nearby);
-    setStatus('Someone matching your type is within 50m.');
-    alerted.current = true;
-    Vibration.vibrate([180, 80, 180]);
-  };
+  }, [profile.optedIn, profile.ghostMode]);
 
   const save = async (patch: Partial<RadarPublicProfile>) => {
     setError('');
@@ -118,14 +95,12 @@ export function RadarScreen() {
 
   return (
     <View>
-      <DemoBanner />
       <Text style={styles.copy}>Opt in to find mutual type matches within 50 meters. Radar starts off. Ghost Mode pauses discovery. Exact GPS is never shown.</Text>
       <View style={styles.row}>
         <Chip label={profile.optedIn ? 'Radar on' : 'Opt in to Radar'} active={profile.optedIn} onPress={() => void save({ optedIn: !profile.optedIn })} />
         <Chip label={profile.ghostMode ? 'Ghost Mode on' : 'Ghost Mode'} active={profile.ghostMode} onPress={() => profile.optedIn && void save({ ghostMode: !profile.ghostMode })} />
       </View>
       <Text style={styles.muted}>{status}</Text>
-      {demo ? <Chip label="Simulate Nearby Match (within 50m)" active onPress={() => void simulateNearby()} /> : null}
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
       <Text style={styles.heading}>Your attributes</Text>

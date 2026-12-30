@@ -482,8 +482,8 @@ export async function listEligiblePartners(userId: string): Promise<EligiblePart
       add(buzz.fromUserId === userId ? buzz.toUserId : buzz.fromUserId, 'couple', 'Match');
     }
 
-    for (const link of await listInnerCircle(userId)) add(link.friendUserId, 'friend', 'Inner Circle');
-    for (const id of await reverseInnerCircle(userId)) add(id, 'friend', 'Inner Circle');
+    for (const link of await listInnerCircle(userId)) add(link.friendUserId, 'friend', 'Trusted friends');
+    for (const id of await reverseInnerCircle(userId)) add(id, 'friend', 'Trusted friends');
     for (const id of me.closeFriendIds || []) add(String(id), 'friend', 'Close friend');
 
     const users = await getAllUsers();

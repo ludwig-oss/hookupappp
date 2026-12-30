@@ -87,9 +87,9 @@ export default function CirclePrivacyPanel() {
         Sync hashed contacts
       </button>
       <div className="inner-circle-row">
-        <input value={friend} onChange={(e) => setFriend(e.target.value)} placeholder="Inner Circle username" />
+        <input value={friend} onChange={(e) => setFriend(e.target.value)} placeholder="Trusted friend username" />
         <button type="button" onClick={async () => { await circleHubAPI.addInnerCircle(friend); setFriend(''); await load(); }}>
-          Add to Inner Circle
+          Add trusted friend
         </button>
       </div>
       {status.innerCircle.map((person) => (

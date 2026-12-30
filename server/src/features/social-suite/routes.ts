@@ -6,7 +6,6 @@ import {
   pingRadarLocation,
   readRadarProfile,
   scanRadar,
-  simulateRadarNearby,
   updateRadarProfile,
 } from './radarService.js';
 import {
@@ -56,16 +55,8 @@ router.get('/radar/scan', async (req: AuthRequest, res) => {
   }
 });
 
-router.post('/radar/simulate-nearby', async (req: AuthRequest, res) => {
-  try {
-    if (process.env.NODE_ENV === 'production') {
-      res.status(404).json({ error: 'Not available.' });
-      return;
-    }
-    res.json(await simulateRadarNearby(req.userId!));
-  } catch (err) {
-    res.status(400).json({ error: err instanceof Error ? err.message : 'Could not simulate radar.' });
-  }
+router.post('/radar/simulate-nearby', async (_req: AuthRequest, res) => {
+  res.status(404).json({ error: 'Not available.' });
 });
 
 router.get('/activities', (req, res) => {

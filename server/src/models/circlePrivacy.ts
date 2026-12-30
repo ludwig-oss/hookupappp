@@ -135,7 +135,7 @@ export async function listInnerCircle(userId: string): Promise<InnerCircleLink[]
 
 export async function addInnerCircleFriend(userId: string, usernameOrId: string): Promise<InnerCircleLink> {
   const current = await listInnerCircle(userId);
-  if (current.length >= 5) throw new Error('Inner Circle holds up to 5 trusted friends.');
+  if (current.length >= 5) throw new Error('Trusted friends holds up to 5 people.');
   const friend = (await getUserByUsername(usernameOrId)) || (await getUserById(usernameOrId));
   if (!friend || String(friend.id) === userId) throw new Error('Friend not found');
   if (current.some((row) => row.friendUserId === String(friend.id))) {

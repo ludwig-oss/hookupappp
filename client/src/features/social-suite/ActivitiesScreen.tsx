@@ -10,8 +10,6 @@ import {
 } from '../../lib/placeActivity';
 import { socialSuiteAPI } from './api';
 import SocialSuiteShell from './SocialSuiteShell';
-import { subscribeDemo } from './demoMode';
-import { useDemoMode } from './useDemoMode';
 import type { ActivityBudget, ActivityCategory, ActivityIdea } from './types';
 
 const CATEGORIES: Array<{ id: ActivityCategory | ''; label: string }> = [
@@ -30,7 +28,6 @@ const BUDGETS: Array<{ id: ActivityBudget | ''; label: string }> = [
 ];
 
 export default function ActivitiesScreen() {
-  const demo = useDemoMode();
   const [category, setCategory] = useState<ActivityCategory | ''>('');
   const [budget, setBudget] = useState<ActivityBudget | ''>('');
   const [ideas, setIdeas] = useState<ActivityIdea[]>([]);
@@ -49,8 +46,7 @@ export default function ActivitiesScreen() {
         .catch(() => setError('Could not load activity ideas.'));
     };
     load();
-    return subscribeDemo(load);
-  }, [category, budget, demo]);
+  }, [category, budget]);
 
   const chooseHeaded = (place: string) => {
     const next = headed === place ? '' : place;
@@ -63,12 +59,6 @@ export default function ActivitiesScreen() {
     setChecking(true);
     setError('');
     try {
-      if (demo) {
-        const simulated = headed || 'park';
-        setHerePlace(simulated);
-        setHereLabel(`Demo location · ${simulated}`);
-        return;
-      }
       const found = await detectCurrentPlace((lat, lon) => connectionsAPI.reverseGeocode(lat, lon));
       setHerePlace(found.place);
       setHereLabel(found.label);
@@ -135,6 +125,7 @@ export default function ActivitiesScreen() {
         </div>
         {error ? <p>{error}</p> : null}
       </section>
+      {ranked.length === 0 ? <p className="social-suite-muted">No activity ideas yet—check back soon!</p> : null}
       {ranked.map((idea) => {
         const movement = isMovementPlace(idea.placeType);
         const arrived = matchesPlace(idea.placeType, herePlace);

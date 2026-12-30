@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { scoutAPI, type Profession, type ScoutCard, type ScoutState } from '../../../api/scout';
-import { ScoutPeople } from './ScoutDemo';
 
 export function ScoutBoard({
   state,
@@ -48,7 +47,6 @@ export function ScoutBoard({
           </button>
         ))}
       </div>
-      <ScoutPeople profession={filterLabel || query} place={place} />
       <div className="scout-actions">
         <button type="button" disabled={busy} onClick={() => onCycle(filter || undefined)}>Run cycle</button>
       </div>

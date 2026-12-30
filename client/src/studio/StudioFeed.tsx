@@ -96,7 +96,7 @@ export default function StudioFeed({
     <section className="studio-feed" aria-label="Studio feed">
       <h2>Studio feed</h2>
       {note ? <p className="studio-status">{note}</p> : null}
-      {!items.length ? <p className="studio-feed-empty">New Studio pictures and videos will show up here.</p> : null}
+      {!items.length ? <p className="studio-feed-empty">No Studio posts yet</p> : null}
       <div className="studio-feed-grid">
         {items.filter((item) => item.isActive).map((item) => (
           <article key={item.id} className={item.isPinned ? 'studio-card pinned' : 'studio-card'}>

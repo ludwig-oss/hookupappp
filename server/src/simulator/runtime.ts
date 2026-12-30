@@ -14,9 +14,7 @@ const userOverrides = new Map<string, User>();
 const prefOverrides = new Map<string, UserPreference>();
 
 export function isSimulatorEnabled(): boolean {
-  if (process.env.NODE_ENV === 'production') return false;
-  const v = (process.env.SIMULATOR || process.env.MOCK_USERS || '').trim().toLowerCase();
-  return v === '1' || v === 'true' || v === 'yes' || v === 'on';
+  return false;
 }
 
 export function ensureSimulatorStarted(): void {

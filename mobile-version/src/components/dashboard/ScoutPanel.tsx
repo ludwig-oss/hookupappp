@@ -69,26 +69,6 @@ export function ScoutPanel({ onOpenChat }: { onOpenChat: (userId: string) => voi
               </Pressable>
             ))}
           </View>
-          {PHONE_DEMOS.filter((item) => {
-            const job = query.trim().toLowerCase();
-            const where = place.trim().toLowerCase();
-            const jobHit = !job || item.profession.toLowerCase().includes(job);
-            const placeHit = !where || item.city.toLowerCase().includes(where) || item.country.toLowerCase().includes(where);
-            return jobHit && placeHit && (job || where);
-          }).map((item) => (
-            <Pressable key={item.name} style={styles.card} onPress={() => setPicked(item.name)}>
-              <Text style={styles.name}>{item.name}</Text>
-              <Text style={styles.meta}>{item.profession} · {item.city}, {item.country}</Text>
-              <Text style={styles.name}>{item.best}</Text>
-              <Text style={styles.meta}>Age {item.age} · {item.years} yrs experience</Text>
-              {picked === item.name ? (
-                <View>
-                  <Text style={styles.meta}>Chat is open with {item.name}.</Text>
-                  <Text style={styles.meta}>Building contract is ready to sign.</Text>
-                </View>
-              ) : null}
-            </Pressable>
-          ))}
           <TextInput value={years} onChangeText={setYears} keyboardType="number-pad" placeholder="Years" placeholderTextColor={shell.faint} style={styles.input} />
           <TextInput value={judgment} onChangeText={setJudgment} keyboardType="number-pad" placeholder="Judgment 0-100" placeholderTextColor={shell.faint} style={styles.input} />
           <Pressable style={styles.primary} onPress={() => void run(() => scoutAPI.saveProfile({ professionId, years: Number(years), judgment: Number(judgment) }))}>
@@ -171,13 +151,6 @@ export function ScoutPanel({ onOpenChat }: { onOpenChat: (userId: string) => voi
 }
 
 let phoneHelpSeen = false;
-
-const PHONE_DEMOS = [
-  { name: 'Amara Okonkwo', profession: 'Lawyer', city: 'Munich', country: 'Germany', age: 31, years: 8, best: 'Closes hearings clean' },
-  { name: 'Luis Navarro', profession: 'Judge', city: 'Madrid', country: 'Spain', age: 44, years: 14, best: 'Reads a room fast' },
-  { name: 'Noor El-Sayed', profession: 'Model', city: 'Paris', country: 'France', age: 24, years: 6, best: 'Good at catwalks. Booked often' },
-  { name: 'Mina Chen', profession: 'Producer', city: 'Berlin', country: 'Germany', age: 34, years: 11, best: 'Ships records on time' },
-];
 
 const styles = StyleSheet.create({
   wrap: { paddingBottom: 24 },

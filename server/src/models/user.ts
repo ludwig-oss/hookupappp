@@ -8,6 +8,7 @@ import { STORY_TTL_MS } from '../constants/socialMedia.js';
 import { writeMergedRows } from '../utils/writeJsonFile.js';
 import { sameMailbox } from '../utils/mailbox.js';
 import { isFounderUser, protectFounderUpdates } from './founder.js';
+import { isPlaceholderUserId } from './placeholderUsers.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -896,9 +897,8 @@ export async function findUserForGoogle(googleId: string, email: string): Promis
 }
 
 export async function getAllUsers(): Promise<Omit<User, 'password' | 'resetToken' | 'resetTokenExpiry'>[]> {
-  if (usePostgres()) return pgUsers.getAllUsers();
-  const users = await readUsers();
-  return users.map(({ password, resetToken, resetTokenExpiry, ...user }) => user);
+  const users = usePostgres() ? await pgUsers.getAllUsers() : (await readUsers()).map(({ password, resetToken, resetTokenExpiry, ...user }) => user);
+  return users.filter((user) => !isPlaceholderUserId(user.id));
 }
 
 export async function getUserByResetToken(token: string): Promise<User | null> {

@@ -3,9 +3,10 @@ import { join } from 'path';
 import { query, usePostgres } from '../db/index.js';
 import { runWithSystem } from '../db/context.js';
 import { writeJsonFile } from '../utils/writeJsonFile.js';
-import { getAllUsers, getUserById, type User } from './user.js';
+import { getUserById, type User } from './user.js';
 import { getUserPreference } from './discover.js';
 import { ensureMatchConversation } from './chat.js';
+import { isPlaceholderUserId } from './placeholderUsers.js';
 
 export type VideoKind = 'personal' | 'goals';
 export type ReelMatchStatus = 'active' | 'vault' | 'cleared';
@@ -407,60 +408,13 @@ async function decoratePost(post: VideoPost, viewerId: string) {
   };
 }
 
-async function seedIfEmpty(): Promise<void> {
-  const users = (await getAllUsers()).filter((user) => user.profileSetupComplete !== false).slice(0, 8);
-  const sample = 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4';
-  const posts = await listPosts();
-  if (!posts.length) {
-    for (const [index, user] of users.entries()) {
-      await savePost({
-        id: `seed-video-personal-${user.id}`,
-        userId: user.id,
-        kind: 'personal',
-        mediaUrl: sample,
-        caption: 'A clip from my day.',
-        narration: null,
-        createdAt: new Date(Date.now() - index * 3600_000).toISOString(),
-      });
-      await savePost({
-        id: `seed-video-goals-${user.id}`,
-        userId: user.id,
-        kind: 'goals',
-        mediaUrl: sample,
-        caption: 'Talking through my goals for this year.',
-        narration: 'I want a calmer routine, honest conversation, and a trip I can plan with someone.',
-        createdAt: new Date(Date.now() - index * 1800_000).toISOString(),
-      });
-    }
-  }
-  const day = todayKey();
-  const reels = await listReels();
-  if (!reels.some((reel) => reel.day === day)) {
-    const prompt = todaysPrompt();
-    for (const [index, user] of users.entries()) {
-      await saveReel({
-        id: `seed-reel-${day}-${user.id}`,
-        userId: user.id,
-        promptId: prompt.id,
-        promptText: prompt.text,
-        mediaUrl: user.profilePicture || sample,
-        mediaType: user.profilePicture ? 'photo' : 'video',
-        caption: prompt.text,
-        day,
-        createdAt: new Date(Date.now() - index * 900_000).toISOString(),
-      });
-    }
-  }
-}
-
 export async function getVideoFeed(userId: string, mode?: string) {
   return runWithSystem(async () => {
-    await seedIfEmpty();
     const me = await getUserById(userId);
     const blocked = new Set([...(me?.blockedUsers || []), ...(me?.unmatchedUsers || [])].map(String));
     const featured = featuredVideoMode();
     const kind = mode === 'goals' || mode === 'personal' ? mode : featured;
-    const posts = (await listPosts()).filter((post) => post.kind === kind && post.userId !== userId && !blocked.has(post.userId));
+    const posts = (await listPosts()).filter((post) => post.kind === kind && post.userId !== userId && !blocked.has(post.userId) && !isPlaceholderUserId(post.userId) && !post.id.startsWith('seed-video-'));
     const mine = (await listPosts()).filter((post) => post.userId === userId);
     const state = await getState(userId);
     return {
@@ -686,11 +640,10 @@ async function matchFromReel(posterId: string) {
 
 export async function getDailyReels(userId: string) {
   return runWithSystem(async () => {
-    await seedIfEmpty();
     await promoteVault(userId);
     const day = todayKey();
     const prompt = todaysPrompt();
-    const reels = (await listReels()).filter((reel) => reel.day === day);
+    const reels = (await listReels()).filter((reel) => reel.day === day && !isPlaceholderUserId(reel.userId) && !reel.id.startsWith('seed-reel-'));
     const mine = reels.filter((reel) => reel.userId === userId);
     const matches = await listReelMatches(userId);
     const decorateMatch = async (row: ReelMatch, hidden: boolean) => {

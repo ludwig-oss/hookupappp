@@ -1,20 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import { dancePairAPI, type DanceGenre, type DanceMove, type DanceState } from '../api/dancePair';
-import {
-  demoAgree,
-  demoDanceCandidate,
-  demoDanceState,
-  demoEject,
-  demoFollowup,
-  demoMessage,
-  demoMiss,
-  demoMove,
-  demoPrompt,
-  demoSmoke,
-  demoStyle,
-  demoTalk,
-  startDemoDance,
-} from '../lib/demoDancePair';
 import { openChatWithUser } from '../lib/openChat';
 
 const DECADES = ['1970s', '1980s', '1990s', '2000s', '2010s', '2020s'];
@@ -22,10 +7,6 @@ const DECADES = ['1970s', '1980s', '1990s', '2000s', '2010s', '2020s'];
 function clock(ms: number): string {
   const total = Math.max(0, Math.ceil(ms / 1000));
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
-}
-
-function isDemoId(id?: string | null) {
-  return Boolean(id && (id.startsWith('demo-') || id.startsWith('demo-dance-')));
 }
 
 function babySteps(move: DanceMove): string[] {
@@ -57,23 +38,10 @@ export default function DancePairPanel() {
   const [draft, setDraft] = useState('');
   const [error, setError] = useState('');
   const [now, setNow] = useState(Date.now());
-  const demo = isDemoId(state?.pair?.partner.id) || isDemoId(state?.candidate?.id) || Boolean(state?.pair?.id.startsWith('demo-dance-'));
-
   const load = async (genre = music) => {
     try {
       const next = await dancePairAPI.state(genre || undefined);
-      const demoActive = demoDanceState(next, genre || undefined);
-      if (next.lock?.message) {
-        setState(next);
-        setError('');
-        return;
-      }
-      if (demoActive.pair || demoActive.lock.message) {
-        setState(demoActive);
-        setError('');
-        return;
-      }
-      setState(next.candidate || next.pair ? next : demoActive);
+      setState(next);
       setError('');
     } catch {
       setError('Could not load dance pairing.');
@@ -112,7 +80,7 @@ export default function DancePairPanel() {
 
   const pair = state?.pair && state.pair.stage !== 'done' && state.pair.stage !== 'declined' ? state.pair : null;
   const talkLeft = pair?.talkEndsAt ? Math.max(0, new Date(pair.talkEndsAt).getTime() - now) : pair?.talkMsLeft || 0;
-  const redReady = Boolean(pair?.stage === 'talk' && pair.talkEndsAt && talkLeft <= (demo ? 30_000 : 4 * 60 * 1000));
+  const redReady = Boolean(pair?.stage === 'talk' && pair.talkEndsAt && talkLeft <= 4 * 60 * 1000);
 
   if (!state) return <p className="live-scene-copy">Loading dance pairing…</p>;
 
@@ -148,7 +116,7 @@ export default function DancePairPanel() {
               </button>
             ))}
           </div>
-          {music && state.candidate && !isDemoId(state.candidate.id) && (
+          {music && state.candidate && (
             <div className="challenge-card">
               <strong>{state.candidate.name}</strong>
               <p>{state.candidate.reasonLabel} · {state.candidate.distanceLabel}</p>
@@ -160,14 +128,8 @@ export default function DancePairPanel() {
               </button>
             </div>
           )}
-          {music && (
-            <div className="challenge-card">
-              <strong>{demoDanceCandidate(music).name}</strong>
-              <p>{demoDanceCandidate(music).reasonLabel} · {demoDanceCandidate(music).distanceLabel} · session only</p>
-              <button type="button" onClick={() => apply(startDemoDance(state, music))}>
-                Pair with this demo and give each other a chance
-              </button>
-            </div>
+          {music && !state.candidate && (
+            <p className="live-scene-copy">No profiles in your area yet—check back soon!</p>
           )}
         </>
       )}
@@ -184,10 +146,10 @@ export default function DancePairPanel() {
               <p>Do you want to dance with {pair.partner.name}?</p>
               {pair.myAgree == null || pair.myAgree === false ? (
                 <div className="live-scene-actions">
-                  <button type="button" onClick={() => void run(async () => (demo ? demoAgree(state, true) : dancePairAPI.agree(pair.id, true)))}>
+                  <button type="button" onClick={() => void run(async () => dancePairAPI.agree(pair.id, true))}>
                     Yes, I want to dance
                   </button>
-                  <button type="button" onClick={() => void run(async () => (demo ? demoAgree(state, false) : dancePairAPI.agree(pair.id, false)))}>
+                  <button type="button" onClick={() => void run(async () => dancePairAPI.agree(pair.id, false))}>
                     No
                   </button>
                 </div>
@@ -202,10 +164,10 @@ export default function DancePairPanel() {
               <p>You both agreed. Choose how you want to dance.</p>
               {!pair.myStyle ? (
                 <div className="live-scene-actions">
-                  <button type="button" onClick={() => void run(async () => (demo ? demoStyle(state, 'challenge') : dancePairAPI.style(pair.id, 'challenge')))}>
+                  <button type="button" onClick={() => void run(async () => dancePairAPI.style(pair.id, 'challenge'))}>
                     Challenge each other
                   </button>
-                  <button type="button" onClick={() => void run(async () => (demo ? demoStyle(state, 'together') : dancePairAPI.style(pair.id, 'together')))}>
+                  <button type="button" onClick={() => void run(async () => dancePairAPI.style(pair.id, 'together'))}>
                     Dance with each other
                   </button>
                 </div>
@@ -233,11 +195,7 @@ export default function DancePairPanel() {
                     type="button"
                     className={pair.myMoveId === move.id ? 'is-active' : ''}
                     onClick={() =>
-                      void run(async () => {
-                        if (!demo) return dancePairAPI.move(pair.id, move.id);
-                        const their = moves.find((item) => item.id !== move.id) || move;
-                        return demoMove(state, move, their);
-                      })
+                      void run(async () => dancePairAPI.move(pair.id, move.id))
                     }
                   >
                     <strong>{move.name}</strong>
@@ -272,7 +230,7 @@ export default function DancePairPanel() {
                       const text = draft.trim();
                       if (!text) return;
                       setDraft('');
-                      void run(async () => (demo ? demoMessage(state, text) : dancePairAPI.message(pair.id, text)));
+                      void run(async () => dancePairAPI.message(pair.id, text));
                     }}
                   >
                     Send
@@ -283,7 +241,7 @@ export default function DancePairPanel() {
           )}
 
           {pair.stage === 'dance_chat' && (
-            <button type="button" onClick={() => void run(async () => (demo ? demoSmoke(state) : dancePairAPI.smoke(pair.id)))}>
+            <button type="button" onClick={() => void run(async () => dancePairAPI.smoke(pair.id))}>
               Go for a smoke
             </button>
           )}
@@ -291,7 +249,7 @@ export default function DancePairPanel() {
           {pair.stage === 'smoke' && (
             <div className="challenge-card">
               <p>Go for a smoke. Step outside, take a breath, then come back. After that you both go into the chat.</p>
-              <button type="button" onClick={() => void run(async () => (demo ? demoTalk(state) : dancePairAPI.talk(pair.id)))}>
+              <button type="button" onClick={() => void run(async () => dancePairAPI.talk(pair.id))}>
                 We are back — open the chat
               </button>
             </div>
@@ -302,14 +260,12 @@ export default function DancePairPanel() {
               <p>Talk about this: {pair.prompt}</p>
               <p className="dance-clock">{clock(talkLeft)} left</p>
               <div className="live-scene-actions">
-                <button type="button" onClick={() => void run(async () => (demo ? demoPrompt(state) : dancePairAPI.prompt(pair.id)))}>
+                <button type="button" onClick={() => void run(async () => dancePairAPI.prompt(pair.id))}>
                   New question
                 </button>
-                {!demo && (
-                  <button type="button" onClick={() => openChatWithUser(pair.partner.id)}>
-                    Open Communications
-                  </button>
-                )}
+                <button type="button" onClick={() => openChatWithUser(pair.partner.id)}>
+                  Open Communications
+                </button>
               </div>
               {!redReady ? (
                 <button type="button" className="dance-wingman" disabled>
@@ -319,7 +275,7 @@ export default function DancePairPanel() {
                 <button
                   type="button"
                   className="dance-eject"
-                  onClick={() => void run(async () => (demo ? demoEject(state) : dancePairAPI.eject(pair.id)))}
+                  onClick={() => void run(async () => dancePairAPI.eject(pair.id))}
                 >
                   End round
                 </button>
@@ -341,13 +297,13 @@ export default function DancePairPanel() {
             <div className="challenge-card">
               <p>Do you want to continue talking with {pair.partner.name}?</p>
               <div className="live-scene-actions">
-                <button type="button" onClick={() => void run(async () => (demo ? demoFollowup(state, true) : dancePairAPI.followup(pair.id, true)))}>
+                <button type="button" onClick={() => void run(async () => dancePairAPI.followup(pair.id, true))}>
                   Yes, continue talking
                 </button>
-                <button type="button" onClick={() => void run(async () => (demo ? demoFollowup(state, false) : dancePairAPI.followup(pair.id, false)))}>
+                <button type="button" onClick={() => void run(async () => dancePairAPI.followup(pair.id, false))}>
                   No
                 </button>
-                <button type="button" onClick={() => void run(async () => (demo ? demoMiss(state) : dancePairAPI.miss(pair.id)))}>
+                <button type="button" onClick={() => void run(async () => dancePairAPI.miss(pair.id))}>
                   Skip follow-up
                 </button>
               </div>

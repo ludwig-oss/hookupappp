@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { socialSuiteAPI } from './api';
 import SocialSuiteShell from './SocialSuiteShell';
-import { subscribeDemo } from './demoMode';
-import { useDemoMode } from './useDemoMode';
 import type { RadarNearbyHit, RadarPublicProfile } from './types';
 
 const HAIR = ['black', 'brown', 'blonde', 'red', 'gray', 'other'];
@@ -49,7 +47,6 @@ async function notifyNearby() {
 }
 
 export default function RadarScreen() {
-  const demo = useDemoMode();
   const [profile, setProfile] = useState<RadarPublicProfile>(emptyProfile);
   const [nearby, setNearby] = useState<RadarNearbyHit | null>(null);
   const [heading, setHeading] = useState(0);
@@ -64,11 +61,6 @@ export default function RadarScreen() {
 
   useEffect(() => {
     void load().catch(() => setError('Could not load Type Radar.'));
-    return subscribeDemo(() => {
-      lastAlert.current = false;
-      setNearby(null);
-      void load().catch(() => setError('Could not load Type Radar.'));
-    });
   }, []);
 
   useEffect(() => {
@@ -89,18 +81,14 @@ export default function RadarScreen() {
     let cancelled = false;
     const tick = async () => {
       try {
-        if (!demo) {
-          const position = await new Promise<GeolocationPosition>((resolve, reject) => {
-            if (!navigator.geolocation) {
-              reject(new Error('Location is not available in this browser.'));
-              return;
-            }
-            navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, timeout: 12000 });
-          });
-          await socialSuiteAPI.pingLocation(position.coords.latitude, position.coords.longitude);
-        } else {
-          await socialSuiteAPI.pingLocation(0, 0);
-        }
+        const position = await new Promise<GeolocationPosition>((resolve, reject) => {
+          if (!navigator.geolocation) {
+            reject(new Error('Location is not available in this browser.'));
+            return;
+          }
+          navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, timeout: 12000 });
+        });
+        await socialSuiteAPI.pingLocation(position.coords.latitude, position.coords.longitude);
         const scan = await socialSuiteAPI.scan();
         if (cancelled) return;
         setNearby(scan.nearby);
@@ -124,17 +112,7 @@ export default function RadarScreen() {
       cancelled = true;
       window.clearInterval(id);
     };
-  }, [profile.optedIn, profile.ghostMode, demo]);
-
-  const simulateNearby = async () => {
-    setError('');
-    const scan = await socialSuiteAPI.simulateNearby();
-    setProfile(await socialSuiteAPI.getRadar());
-    setNearby(scan.nearby);
-    setStatus('Someone matching your type is within 50m.');
-    lastAlert.current = true;
-    void notifyNearby();
-  };
+  }, [profile.optedIn, profile.ghostMode]);
 
   const save = async (patch: Partial<RadarPublicProfile>) => {
     setError('');
@@ -165,11 +143,6 @@ export default function RadarScreen() {
           </button>
         </div>
         <p className="social-suite-muted">{status}</p>
-        {demo ? (
-          <button type="button" onClick={() => void simulateNearby()}>
-            Simulate Nearby Match (within 50m)
-          </button>
-        ) : null}
         {error ? <p>{error}</p> : null}
       </section>
 

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { dateMatchAPI, type DateMatch, type PublicUserCard } from '../../api/dateMatch';
-import { isDemoMode } from '../../demo/mode';
 import { formatAxiosError } from '../../lib/apiError';
 import { useAuth } from '../../state/AuthContext';
 import { Field, Hint, NeonButton, Notice, PanelTitle, StageFrame, shell } from './chrome';
@@ -144,7 +143,7 @@ export function DateArenaPanel({ onOpenGuides }: { onOpenGuides: () => void }) {
       return;
     }
     if (withProof && !proof.trim()) {
-      setError('Add the emergency proof. A note of what happened is enough in the demo.');
+      setError('Add the emergency proof. A note of what happened is enough.');
       return;
     }
     setLoading(true);
@@ -244,7 +243,6 @@ export function DateArenaPanel({ onOpenGuides }: { onOpenGuides: () => void }) {
       <Hint>
         {`Each week the app sets one date on your free day. You meet them on an intro call first. The date stays locked only after you are both ready. It repeats the next week until you choose the one. Missing the date without emergency proof costs €${fine}.`}
       </Hint>
-      {isDemoMode() ? <Notice>{`Demo wallet €${wallet}. Nothing is charged to a card.`}</Notice> : null}
       <NeonButton label="Get a guide" tone="gold" onPress={onOpenGuides} />
 
       <Text style={styles.label}>{`Age gap: up to ${gap} years (ages ${ageLow}–${ageHigh})`}</Text>
@@ -352,15 +350,12 @@ export function DateArenaPanel({ onOpenGuides }: { onOpenGuides: () => void }) {
           <Field label="Emergency proof" value={proof} onChangeText={setProof} placeholder="Doctor note, family emergency, what happened" />
           <NeonButton label="Send emergency proof" tone="gold" onPress={() => void cancel(true)} disabled={loading} />
           <NeonButton label={`Cancel with no proof — owe €${fine}`} tone="danger" onPress={() => void cancel(false)} disabled={loading} />
-          {isDemoMode() ? (
-            <NeonButton label={`They didn't show — they owe you €${fine}`} tone="magenta" onPress={() => void noShow()} disabled={loading} />
-          ) : null}
         </>
       ) : null}
 
       {waitingProof ? (
         <>
-          <Hint>The proof is in. In this demo you can answer as the other person.</Hint>
+          <Hint>The proof is in. Review it and confirm whether it is valid.</Hint>
           <Text style={styles.meta}>{match?.cancelProofUrl}</Text>
           <NeonButton label="Proof is real — no fee" tone="gold" onPress={() => void verify(true)} disabled={loading} />
           <NeonButton label={`Proof is not valid — charge €${fine}`} tone="danger" onPress={() => void verify(false)} disabled={loading} />

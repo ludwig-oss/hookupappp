@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { scoutAPI, type Profession } from '../../../api/scout';
-import { ScoutPeople } from './ScoutDemo';
 
 export function ScoutOnboarding({ onSaved }: { onSaved: () => void }) {
   const [query, setQuery] = useState('');
@@ -53,7 +52,6 @@ export function ScoutOnboarding({ onSaved }: { onSaved: () => void }) {
           </button>
         ))}
       </div>
-      <ScoutPeople profession={professionLabel || query} place={place} />
       <label>
         Years of experience
         <input type="number" min={0} max={60} value={years} onChange={(event) => setYears(Number(event.target.value))} />

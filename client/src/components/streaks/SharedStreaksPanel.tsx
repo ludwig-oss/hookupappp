@@ -172,7 +172,7 @@ export default function SharedStreaksPanel() {
               Invite
             </button>
           </div>
-          {!data?.partners.length && <p className="streak-meta">Add Inner Circle friends, match with someone, or confirm a relationship to start a streak.</p>}
+          {!data?.partners.length && <p className="streak-meta">Add trusted friends, match with someone, or confirm a relationship to start a streak.</p>}
         </>
       )}
 

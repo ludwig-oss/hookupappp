@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { createMessage, getConversation, getUserConversations, markMessagesAsRead } from '../models/chat.js';
 import { getAllUsers, getUserById, blockUser, muteUser, unmatchUser } from '../models/user.js';
+import { isPlaceholderUserId } from '../models/placeholderUsers.js';
 import { getActiveFocus, setFocus as setFocusRecord, clearFocus } from '../models/chatFocus.js';
 import { checkContent } from '../utils/moderation.js';
 import { notifyChatDisinterest, notifyNewMessage } from '../realtime/notifications.js';
@@ -298,7 +299,7 @@ export const getConversationsList = async (req: Request, res: Response) => {
     const unmatchedSet = new Set(currentUser?.unmatchedUsers || []);
 
     const raw = await getUserConversations(userId);
-    const filtered = raw.filter((c) => !blockedSet.has(c.userId) && !unmatchedSet.has(c.userId));
+    const filtered = raw.filter((c) => !blockedSet.has(c.userId) && !unmatchedSet.has(c.userId) && !isPlaceholderUserId(c.userId));
     const intents = await getChatIntents(userId);
     const conversations = (
       await Promise.all(

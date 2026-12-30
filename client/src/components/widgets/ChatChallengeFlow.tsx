@@ -70,12 +70,6 @@ async function winToCommunications(
   toUserId: string,
   onOpenChat?: (userId: string) => void
 ): Promise<{ mutual: boolean; message: string }> {
-  if (toUserId.startsWith('wheel_fill_')) {
-    return {
-      mutual: true,
-      message: `Challenge cleared — you’re in Communications (demo match). ${MATCH_24H}`,
-    };
-  }
   const res = await activityAPI.sendInterest(toUserId);
   markWheelUserActed(toUserId);
   const chatId = (res as { chatUserId?: string }).chatUserId;

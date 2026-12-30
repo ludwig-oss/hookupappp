@@ -1,5 +1,6 @@
 import { query } from './index.js';
 import { viewerHiddenAuthorIds } from '../models/user.js';
+import { isPlaceholderUserId } from '../models/placeholderUsers.js';
 import type { DatingPost } from '../models/posts.js';
 
 const BLOWING_UP_LIKES_THRESHOLD = 25;
@@ -60,6 +61,7 @@ export async function getFeedPosts(options?: {
     .filter(
       (post) =>
         !(post.tags || []).includes('profile-gallery') &&
+        !isPlaceholderUserId(post.userId) &&
         (!hidden.has(String(post.userId)) || String(post.userId) === viewerId)
     );
   const { attachViewCounts } = await import('../models/feedEngagement.js');

@@ -85,35 +85,13 @@ export default function WheelOutcomeFlow({ gameId, country, city, onClose, onOpe
       .getRegionUsers(effectiveCountry || '', effectiveCity || undefined)
       .then((r) => {
         if (cancelled) return;
-        let list = shuffle(filterWheelUsers(r.users || []));
-        // Always keep a playable cast so the spun game actually opens
-        if (list.length < 5) {
-          const fillers: UserInfo[] = Array.from({ length: 5 - list.length }, (_, i) => ({
-            id: `wheel_fill_${i + 1}`,
-            name: `Someone nearby`,
-            username: `nearby_${i + 1}`,
-            profilePicture: null,
-            city: effectiveCity || 'Nearby',
-            country: effectiveCountry || 'Local',
-          }));
-          list = [...list, ...fillers];
-        }
-        setRegionUsers(list);
+        setRegionUsers(shuffle(filterWheelUsers(r.users || [])));
         setError(null);
       })
       .catch((e) => {
         if (cancelled) return;
-        // Still open games with local fillers if API is down
-        const fillers: UserInfo[] = Array.from({ length: 5 }, (_, i) => ({
-          id: `wheel_fill_${i + 1}`,
-          name: `Someone nearby`,
-          username: `nearby_${i + 1}`,
-          profilePicture: null,
-          city: effectiveCity || 'Nearby',
-          country: effectiveCountry || 'Local',
-        }));
-        setRegionUsers(fillers);
-        setError(formatAxiosError(e, 'Playing offline match — API was unreachable.'));
+        setRegionUsers([]);
+        setError(formatAxiosError(e, 'Could not load people nearby.'));
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -166,13 +144,19 @@ export default function WheelOutcomeFlow({ gameId, country, city, onClose, onOpe
   const game = getWheelGameById(gameId);
   const mechanic = game?.mechanic || 'blind_date';
   const gameTitle = game?.name || 'Mini-game';
-  const playUsers = regionUsers.length ? regionUsers : [
-    { id: 'wheel_fill_1', name: 'Someone nearby', username: 'nearby_1', profilePicture: null },
-    { id: 'wheel_fill_2', name: 'Someone nearby', username: 'nearby_2', profilePicture: null },
-    { id: 'wheel_fill_3', name: 'Someone nearby', username: 'nearby_3', profilePicture: null },
-    { id: 'wheel_fill_4', name: 'Someone nearby', username: 'nearby_4', profilePicture: null },
-    { id: 'wheel_fill_5', name: 'Someone nearby', username: 'nearby_5', profilePicture: null },
-  ];
+  const playUsers = regionUsers;
+
+  if (!playUsers.length) {
+    return createPortal(
+      <div className="wheel-outcome-overlay" onClick={onClose}>
+        <div className="wheel-outcome-modal" onClick={(e) => e.stopPropagation()}>
+          <button type="button" className="wheel-outcome-close" onClick={onClose} aria-label="Close">×</button>
+          <p className="wheel-outcome-loading">{error || 'No profiles in your area yet—check back soon!'}</p>
+        </div>
+      </div>,
+      document.body
+    );
+  }
 
   if (mechanic === 'chat_challenge' && game) {
     return <ChatChallengeFlow game={game} users={playUsers} onClose={onClose} onOpenChat={onOpenChat} />;

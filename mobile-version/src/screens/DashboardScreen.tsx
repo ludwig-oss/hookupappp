@@ -40,7 +40,6 @@ import { RadarScreen } from '../features/social-suite/RadarScreen';
 import { ActivitiesScreen } from '../features/social-suite/ActivitiesScreen';
 import { AIGuideScreen } from '../features/social-suite/AIGuideScreen';
 import { GlowUpInboxScreen, TrialDateScreen } from '../features/social-suite/GlowUpScreens';
-import { isDemoMode } from '../demo/mode';
 
 const DOCK: Array<{ id: MainTab; icon: string; label: string }> = [
   { id: 'Connections', icon: '👥', label: 'Connection' },
@@ -123,8 +122,8 @@ const DRAWER: Array<{
 export function DashboardScreen() {
   const insets = useSafeAreaInsets();
   const { user, logout } = useAuth();
-  const [activeTab, setActiveTab] = useState<MainTab>(isDemoMode() ? 'Communications' : 'Connections');
-  const [openWidget, setOpenWidget] = useState<WidgetId | null>(isDemoMode() ? 'chat' : 'connections');
+  const [activeTab, setActiveTab] = useState<MainTab>('Connections');
+  const [openWidget, setOpenWidget] = useState<WidgetId | null>('connections');
   const [trialDateId, setTrialDateId] = useState('');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [openSection, setOpenSection] = useState('discover');

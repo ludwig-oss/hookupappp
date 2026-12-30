@@ -2,15 +2,12 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { socialSuiteAPI } from './api';
 import SocialSuiteShell from './SocialSuiteShell';
-import { subscribeDemo } from './demoMode';
-import { useDemoMode } from './useDemoMode';
 import type { GlowupPublic } from './types';
 
 const REVERSE = ['Wardrobe refresh', 'New hairstyle', 'Grooming', 'Fitness routine', 'Trying new hobbies', 'Trying new social spots'];
 
 export default function TrialDateScreen() {
   const { id } = useParams();
-  const demo = useDemoMode();
   const [row, setRow] = useState<GlowupPublic | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
   const [note, setNote] = useState('');
@@ -25,9 +22,6 @@ export default function TrialDateScreen() {
 
   useEffect(() => {
     void load().catch(() => setError('Could not load this glow-up date.'));
-    return subscribeDemo(() => {
-      void load().catch(() => setError('Could not load this glow-up date.'));
-    });
   }, [id]);
 
   if (!row) {
@@ -48,11 +42,6 @@ export default function TrialDateScreen() {
       <section className="social-suite-card">
         <p>Status: {row.status}</p>
         <p>Their ideas: {row.theirSuggestions.join(', ') || 'None yet'}</p>
-        {demo && row.status === 'pending' ? (
-          <button type="button" onClick={() => void socialSuiteAPI.simulateOtherAccept(row.id).then(setRow)}>
-            Simulate Other User Accepting & Sending Reverse List
-          </button>
-        ) : null}
         <p>Add your own list of suggested changes in return.</p>
         <div className="social-suite-row">
           {REVERSE.map((item) => (
@@ -88,12 +77,6 @@ export default function TrialDateScreen() {
               <button type="button" className="ghost" onClick={() => void socialSuiteAPI.voteGlowup(row.id, 'pass').then(setRow)}>Pass</button>
             </div>
           )}
-          {demo && row.myVote && row.matched == null ? (
-            <div className="social-suite-row">
-              <button type="button" onClick={() => void socialSuiteAPI.simulateOtherVote(row.id, 'match').then(setRow)}>Simulate their Official Match</button>
-              <button type="button" className="ghost" onClick={() => void socialSuiteAPI.simulateOtherVote(row.id, 'pass').then(setRow)}>Simulate their Pass</button>
-            </div>
-          ) : null}
         </section>
       )}
     </SocialSuiteShell>

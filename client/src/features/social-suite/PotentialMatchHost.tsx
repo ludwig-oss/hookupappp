@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { socialSuiteAPI } from './api';
 import PotentialMatchModal from './PotentialMatchModal';
-import { subscribeDemo } from './demoMode';
 import type { GlowupPublic } from './types';
 import './socialSuite.css';
 
@@ -18,7 +17,7 @@ export default function PotentialMatchHost() {
       const button = (event.target as HTMLElement | null)?.closest('button[data-potential-pass]') as HTMLButtonElement | null;
       if (!button) return;
       const userId = button.getAttribute('data-potential-pass');
-      if (!userId || userId.startsWith('demo-')) return;
+      if (!userId) return;
       event.preventDefault();
       event.stopPropagation();
       pendingButton.current = button;
@@ -36,10 +35,8 @@ export default function PotentialMatchHost() {
     };
     load();
     const id = window.setInterval(load, 20000);
-    const stop = subscribeDemo(load);
     return () => {
       window.clearInterval(id);
-      stop();
     };
   }, []);
 

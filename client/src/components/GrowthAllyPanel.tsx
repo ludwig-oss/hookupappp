@@ -69,6 +69,7 @@ export default function GrowthAllyPanel() {
           >
             Save Growth Allies profile
           </button>
+          {people.length === 0 ? <p>No profiles in your area yet—check back soon!</p> : null}
           {people.map((person) => (
             <Link key={person.id} to={`/profile/${person.id}`} className="growth-ally-card">
               <strong>{person.name}</strong>

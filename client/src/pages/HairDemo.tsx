@@ -1,43 +1,28 @@
 import { useEffect, useState } from 'react';
-import axios from 'axios';
 import StudioHost from '../studio/StudioHost';
 import { aiGuidesAPI, type AiGuideCharacter } from '../api/aiGuides';
-import { persistAuth } from '../lib/authStorage';
-import { clearLoggedOutFlag } from '../lib/endSession';
+import { getAuthToken } from '../lib/authStorage';
 
-/** Local-only preview of the hair desk. Signs in the demo account so the catalog can load. */
+/** Hair desk preview. Uses the signed-in account and live guide catalog. */
 export default function HairDemo() {
   const [guide, setGuide] = useState<AiGuideCharacter | null>(null);
-  const [crew, setCrew] = useState<AiGuideCharacter[]>([]);
-  const [who, setWho] = useState('Demo user');
   const [error, setError] = useState('');
 
   useEffect(() => {
     let cancel = false;
-    const local = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-    if (!local) {
-      setError('The hair preview only runs on this computer.');
+    if (!getAuthToken()) {
+      setError('Sign in to open the hair desk.');
       return;
     }
-    clearLoggedOutFlag();
-    axios
-      .post('/api/auth/dev-demo')
-      .then(async (res) => {
+    aiGuidesAPI.list()
+      .then((listed) => {
         if (cancel) return;
-        const user = res.data?.user;
-        const token = res.data?.token;
-        if (!user || !token) throw new Error('demo');
-        persistAuth(user, token, false);
-        axios.defaults.headers.common.Authorization = `Bearer ${token}`;
-        setWho(user.name || user.username || 'Demo user');
-        const listed = await aiGuidesAPI.list();
         const hair = (listed.guides || []).filter((g) => g.servesAll || g.desk === 'hair' || g.id === 'elena');
         if (!hair.length) throw new Error('catalog');
-        setCrew(hair);
         setGuide(hair.find((g) => g.id === 'kayra-theodore') || hair[0]);
       })
       .catch(() => {
-        if (!cancel) setError('The hair desk could not open. The local API needs to be running.');
+        if (!cancel) setError('The hair desk could not open.');
       });
     return () => {
       cancel = true;
@@ -55,14 +40,13 @@ export default function HairDemo() {
   if (!guide) {
     return (
       <div style={{ minHeight: '100vh', background: '#0c0c10', color: '#fff', padding: 24 }}>
-        Opening the hair desk as the demo user...
+        Opening the hair desk...
       </div>
     );
   }
 
   return (
     <div style={{ minHeight: '100vh', background: '#0c0c10', color: '#fff' }}>
-      <p style={{ margin: 0, padding: '10px 16px', color: '#c4a574', fontSize: 13 }}>Demo user · {who}</p>
       <StudioHost
         onClose={() => {
           window.location.assign('/dashboard');

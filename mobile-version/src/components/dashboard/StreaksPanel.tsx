@@ -192,7 +192,7 @@ export function StreaksPanel() {
             disabled={!partnerId}
             onPress={() => void sharedStreaksAPI.request(partnerId, kind).then(load).catch((err) => setError(err?.response?.data?.error || 'Could not start'))}
           />
-          {!data?.partners.length ? <Hint>Add Inner Circle friends, match, or confirm a relationship first.</Hint> : null}
+          {!data?.partners.length ? <Hint>Add trusted friends, match, or confirm a relationship first.</Hint> : null}
         </View>
       )}
 

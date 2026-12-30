@@ -28,14 +28,6 @@ import { parseChatGif, previewChatContent } from '../../lib/chatGif';
 import { voiceRecordingAPI } from '../../api/voiceRecording';
 import CommunicationsTutorial, { commsTutorialSeen } from '../CommunicationsTutorial';
 import DisinterestAnalyzer from '../DisinterestAnalyzer';
-import {
-  demoChatName,
-  getDemoMessages,
-  isDemoChatId,
-  listDemoConversations,
-  markDemoChatRead,
-  sendDemoMessage,
-} from '../../lib/demoChat';
 import ButtonHostCard from '../chat/ButtonHostCard';
 import TextingHelpWheel from '../TextingHelpWheel';
 import { disinterestAPI, type DisinterestReport } from '../../api/disinterest';
@@ -379,11 +371,6 @@ const ChatWidget = ({
       const otherId = detail?.userId || localStorage.getItem('chatSelectedUserId');
       if (!otherId || !user?.id) return;
       localStorage.removeItem('chatSelectedUserId');
-      if (isDemoChatId(otherId)) {
-        loadMessages(otherId, demoChatName(otherId), null);
-        loadConversations();
-        return;
-      }
       profileAPI.getUserProfile(otherId)
         .then((profile) => {
           loadMessages(otherId, profile.name || 'User', profile.profilePicture || null);
@@ -460,7 +447,7 @@ const ChatWidget = ({
     setError('');
     try {
       const { conversations: list } = await chatAPI.getConversations(user.id);
-      setConversations([...listDemoConversations(), ...list.filter((row) => !isDemoChatId(row.userId))]);
+      setConversations(list);
     } catch (e: any) {
       setError(e.response?.data?.error || 'Failed to load conversations');
     } finally {
@@ -646,17 +633,6 @@ const ChatWidget = ({
     setRoulettePostId(null);
     setRouletteHealNote(null);
     try {
-      if (isDemoChatId(otherUserId)) {
-        markDemoChatRead(otherUserId);
-        setMessages(getDemoMessages(otherUserId));
-        setReplyDeadline(null);
-        setMeetupWeek(null);
-        setDateLock(null);
-        setMechanics(null);
-        setEmojiChallenge(null);
-        await loadConversations();
-        return;
-      }
       const data = await chatAPI.getConversation(otherUserId, user.id);
       if (data.unmatched) {
         handleReplyDeadlineUnmatched(data.unmatchedReason);
@@ -878,12 +854,6 @@ const ChatWidget = ({
         setError('Emoji-Only Challenge is on. Send emojis only until this round ends.');
         return;
       }
-      if (isDemoChatId(selectedUserId)) {
-        const message = sendDemoMessage(selectedUserId, user.id, content);
-        setMessages(getDemoMessages(selectedUserId));
-        await loadConversations();
-        return;
-      }
       const { message, replyDeadline: nextDeadline, emojiChallenge: nextEmoji } = await chatAPI.sendMessage(
         selectedUserId,
         content,
@@ -993,7 +963,7 @@ const ChatWidget = ({
   }, [iOweReply, replyDeadline?.deadlineAt]);
 
   useEffect(() => {
-    if (!replyWindowExpired || view !== 'thread' || !selectedUserId || !user?.id || isDemoChatId(selectedUserId)) return;
+    if (!replyWindowExpired || view !== 'thread' || !selectedUserId || !user?.id) return;
     chatAPI
       .getConversation(selectedUserId, user.id)
       .then((data) => {
@@ -1007,7 +977,7 @@ const ChatWidget = ({
     const id = setInterval(() => {
       chatAPI
         .getConversations(user.id)
-        .then(({ conversations: list }) => setConversations([...listDemoConversations(), ...list.filter((row) => !isDemoChatId(row.userId))]))
+        .then(({ conversations: list }) => setConversations(list))
         .catch(() => {});
     }, 45_000);
     return () => clearInterval(id);

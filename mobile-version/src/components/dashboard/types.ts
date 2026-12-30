@@ -19,7 +19,8 @@ export type WidgetId =
   | 'emoji'
   | 'voicespeed'
   | 'videofeed'
-  | 'dailyreels';
+  | 'dailyreels'
+  | 'matchhealth';
 
 export type MainTab = 'Connections' | 'Feed' | 'Communications' | 'Profile';
 
@@ -44,6 +45,7 @@ export function tabForWidget(id: WidgetId): MainTab {
     case 'settings':
     case 'blueprint':
     case 'roadmap':
+    case 'matchhealth':
       return 'Profile';
     default:
       return 'Connections';

@@ -60,6 +60,7 @@ const SECTIONS: Array<{ id: string; title: string; items: Item[] }> = [
     title: 'Insights & Progress',
     items: [
       { id: 'compatibility', icon: '🧬', label: 'Compatibility', action: { type: 'widget', id: 'compatibility' }, lockId: 'compatibility' },
+      { id: 'matchhealth', icon: '💗', label: 'Match Health Bar', action: { type: 'widget', id: 'matchhealth' }, lockId: 'matchhealth' },
       { id: 'advice', icon: '💡', label: 'Dating Advice', action: { type: 'widget', id: 'advice' }, lockId: 'advice' },
       { id: 'roadmap', icon: '🗺️', label: 'My 3-Year Vision & Roadmap', action: { type: 'widget', id: 'roadmap' }, lockId: 'roadmap' },
     ],

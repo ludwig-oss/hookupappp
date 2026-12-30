@@ -53,6 +53,9 @@ import EmojiChallengePanel from '../components/emoji/EmojiChallengePanel';
 import VoiceSpeedDatePanel from '../components/voice/VoiceSpeedDatePanel';
 import VideoFeedPanel from '../components/video/VideoFeedPanel';
 import DailyReelsPanel from '../components/video/DailyReelsPanel';
+import MatchHealthBar from '../components/health/MatchHealthBar';
+import MatchHealthPanel from '../components/health/MatchHealthPanel';
+import MatchHealthAlarm from '../components/health/MatchHealthAlarm';
 import LiveScenePanel from '../components/LiveScenePanel';
 import NearbyHintBanner from '../components/NearbyHintBanner';
 import AppNavDrawer, { type DrawerAction } from '../components/AppNavDrawer';
@@ -73,7 +76,7 @@ import { relationshipAPI } from '../api/relationship';
 import { datingBattleAPI } from '../api/datingBattle';
 import './Dashboard.css';
 
-type WidgetId = 'activity' | 'compatibility' | 'connections' | 'highlights' | 'lovefeed' | 'advice' | 'confession' | 'chat' | 'events' | 'help' | 'safety' | 'datematch' | 'scout' | 'blueprint' | 'roadmap' | 'streaks' | 'emoji' | 'voicespeed' | 'videofeed' | 'dailyreels' | null;
+type WidgetId = 'activity' | 'compatibility' | 'connections' | 'highlights' | 'lovefeed' | 'advice' | 'confession' | 'chat' | 'events' | 'help' | 'safety' | 'datematch' | 'scout' | 'blueprint' | 'roadmap' | 'streaks' | 'emoji' | 'voicespeed' | 'videofeed' | 'dailyreels' | 'matchhealth' | null;
 type MainTab = 'Studio' | 'Connections' | 'Feed' | 'Communications' | 'Profile';
 
 function tabForWidget(id: Exclude<WidgetId, null>): MainTab {
@@ -94,6 +97,7 @@ function tabForWidget(id: Exclude<WidgetId, null>): MainTab {
     case 'help':
     case 'blueprint':
     case 'roadmap':
+    case 'matchhealth':
       return 'Profile';
     case 'streaks':
     case 'voicespeed':
@@ -646,6 +650,10 @@ const Dashboard = () => {
       <FeaturePulseCard />
       <ChatCapacityBanner />
       <DailyMomentumBar />
+      <MatchHealthBar onOpen={() => openWidgetFromHome('matchhealth')} />
+      <MatchHealthAlarm
+        onOpenShortcut={(id) => openWidgetFromHome(id)}
+      />
       {openWidget !== 'streaks' && (
         <SharedStreaksWidget compact onOpen={() => openWidgetFromHome('streaks')} />
       )}
@@ -834,6 +842,9 @@ const Dashboard = () => {
                   setOpenWidget('chat');
                 }}
               />
+            )}
+            {openWidget === 'matchhealth' && (
+              <MatchHealthPanel onOpenShortcut={(id) => openWidgetFromHome(id)} />
             )}
             {openWidget === 'voicespeed' && (
               <VoiceSpeedDatePanel

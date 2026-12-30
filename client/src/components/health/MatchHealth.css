@@ -1,0 +1,113 @@
+.match-health-bar,
+.match-health-panel {
+  margin: 10px 12px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 143, 171, 0.35);
+  background: rgba(12, 8, 24, 0.72);
+  color: #fff;
+}
+
+.match-health-bar-top,
+.match-health-panel h2 {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-family: Orbitron, monospace;
+  font-size: 12px;
+  margin: 0;
+}
+
+.match-health-zone {
+  margin-left: auto;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #ff8fab;
+}
+
+.match-health-track {
+  height: 10px;
+  margin-top: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.match-health-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #34d399, #ff6b9d);
+}
+
+.match-health-fill.is-low {
+  background: linear-gradient(90deg, #f59e0b, #ff6b9d);
+}
+
+.match-health-fill.is-critical {
+  background: linear-gradient(90deg, #ef4444, #f59e0b);
+}
+
+.match-health-hint,
+.match-health-panel p {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: #d1d5db;
+  font-family: 'Segoe UI', sans-serif;
+}
+
+.match-health-bar button,
+.match-health-panel button,
+.match-health-alarm button {
+  margin-top: 8px;
+  border: 0;
+  border-radius: 999px;
+  padding: 8px 12px;
+  background: #ff4d8d;
+  color: #fff;
+  cursor: pointer;
+  font-family: Orbitron, 'Segoe UI', sans-serif;
+  font-size: 12px;
+}
+
+.match-health-panel button.ghost,
+.match-health-alarm button.ghost {
+  background: transparent;
+  border: 1px solid rgba(255, 143, 171, 0.45);
+}
+
+.match-health-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.match-health-alarm {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(0, 0, 0, 0.72);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.match-health-alarm-card {
+  width: min(420px, 100%);
+  padding: 18px;
+  border-radius: 16px;
+  background: #1a0d16;
+  border: 1px solid rgba(255, 77, 141, 0.55);
+  color: #fff;
+  box-shadow: 0 0 40px rgba(255, 77, 141, 0.25);
+}
+
+.match-health-alarm-card h2 {
+  margin: 0 0 8px;
+  font-family: Orbitron, sans-serif;
+  font-size: 16px;
+}
+
+.match-health-alarm-card p {
+  margin: 0;
+  font-size: 13px;
+  color: #f3d5df;
+}

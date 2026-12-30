@@ -87,6 +87,7 @@ import circleHubRoutes from './routes/circleHub.js';
 import sharedStreaksRoutes from './routes/sharedStreaks.js';
 import voiceSpeedDateRoutes from './routes/voiceSpeedDate.js';
 import videoDiscoveryRoutes from './routes/videoDiscovery.js';
+import matchHealthRoutes from './routes/matchHealth.js';
 import { runSchema } from './db/index.js';
 import { dbContext, getDbContext, runWithSystem } from './db/context.js';
 import { apiLimiter } from './middleware/rateLimit.js';
@@ -222,6 +223,7 @@ app.use('/api/circle', circleHubRoutes);
 app.use('/api/streaks', sharedStreaksRoutes);
 app.use('/api/voice-speed', voiceSpeedDateRoutes);
 app.use('/api/video-discovery', videoDiscoveryRoutes);
+app.use('/api/match-health', matchHealthRoutes);
 app.use('/api', securityRoutes);
 app.use('/api', supportRoutes);
 app.use('/api/admin', adminRoutes);
@@ -318,6 +320,13 @@ async function bootAfterListen() {
     };
     settle();
     setInterval(settle, 6 * 60 * 60 * 1000);
+  }).catch(() => {});
+  void import('./models/matchHealth.js').then(({ tickMatchHealthAlarms }) => {
+    const tick = () => {
+      void runWithSystem(() => tickMatchHealthAlarms()).catch((err) => console.error('Match health alarms:', err));
+    };
+    tick();
+    setInterval(tick, 5 * 60 * 1000);
   }).catch(() => {});
 }
 

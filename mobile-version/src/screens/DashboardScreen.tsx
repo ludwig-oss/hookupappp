@@ -34,6 +34,7 @@ import { EmojiChallengePanel } from '../components/dashboard/EmojiChallengePanel
 import { VoiceSpeedDatePanel } from '../components/dashboard/VoiceSpeedDatePanel';
 import { VideoFeedPanel } from '../components/dashboard/VideoFeedPanel';
 import { DailyReelsPanel } from '../components/dashboard/DailyReelsPanel';
+import { MatchHealthAlarm, MatchHealthBar, MatchHealthPanel } from '../components/dashboard/MatchHealthPanel';
 import { isDemoMode } from '../demo/mode';
 
 const DOCK: Array<{ id: MainTab; icon: string; label: string }> = [
@@ -87,6 +88,7 @@ const DRAWER: Array<{
     title: 'Insights & Progress',
     items: [
       { id: 'compatibility', icon: '🧬', label: 'Compatibility' },
+      { id: 'matchhealth', icon: '💗', label: 'Match Health Bar' },
       { id: 'advice', icon: '💡', label: 'Dating Advice' },
       { id: 'roadmap', icon: '🗺️', label: 'My 3-Year Vision & Roadmap' },
     ],
@@ -287,6 +289,7 @@ export function DashboardScreen() {
     if (openWidget === 'voicespeed') return <VoiceSpeedDatePanel onOpenChat={openChat} />;
     if (openWidget === 'videofeed') return <VideoFeedPanel onOpenChat={openChat} />;
     if (openWidget === 'dailyreels') return <DailyReelsPanel onOpenChat={openChat} />;
+    if (openWidget === 'matchhealth') return <MatchHealthPanel onOpenShortcut={(id) => openFeature(id)} />;
     if (activeTab === 'Profile') {
       return <ProfilePanel onSignOut={logout} onOpenSettings={() => openFeature('settings')} />;
     }
@@ -336,6 +339,7 @@ export function DashboardScreen() {
         </View>
       </View>
 
+      <MatchHealthAlarm onOpenShortcut={(id) => openFeature(id)} />
       <View style={styles.stage}>
         <ScrollView
           ref={stageScroll}
@@ -347,6 +351,7 @@ export function DashboardScreen() {
           showsVerticalScrollIndicator={false}
         >
           {liveNote ? <Text style={styles.liveNote}>{liveNote}</Text> : null}
+          <MatchHealthBar onOpen={() => openFeature('matchhealth')} />
           {stage}
         </ScrollView>
 

@@ -675,6 +675,15 @@ CREATE POLICY daily_reel_matches_rw ON daily_reel_matches FOR ALL USING (
   app_rls_bypass() OR user_id = app_current_user_id() OR other_user_id = app_current_user_id()
 );
 
+ALTER TABLE match_health_state ENABLE ROW LEVEL SECURITY;
+ALTER TABLE match_health_state FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS match_health_state_rw ON match_health_state;
+CREATE POLICY match_health_state_rw ON match_health_state FOR ALL USING (
+  app_rls_bypass() OR user_id = app_current_user_id()
+) WITH CHECK (
+  app_rls_bypass() OR user_id = app_current_user_id()
+);
+
 CREATE OR REPLACE FUNCTION app_append_post_comment(p_post_id TEXT, p_comment JSONB) RETURNS BOOLEAN AS $$
 DECLARE
   actor TEXT;

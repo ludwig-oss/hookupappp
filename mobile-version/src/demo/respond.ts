@@ -1123,6 +1123,31 @@ export function respondToDemo(config: InternalAxiosRequestConfig): DemoResult {
     return { status: 200, data: reelState };
   }
 
+  if (path.startsWith('/api/match-health')) {
+    const health = {
+      percent: 100,
+      zone: 'full',
+      lastActivityAt: new Date().toISOString(),
+      lastMatchAt: new Date().toISOString(),
+      lastChatAt: new Date().toISOString(),
+      lastDateAt: null,
+      idleHours: 1,
+      graceHours: 24,
+      refillHint: 'Matches, chats, and dates refill this bar to 100%.',
+      alarmDue: false,
+      alarmActive: false,
+      alarmOff: false,
+      snoozeUntil: null,
+      soundEnabled: true,
+      vibrateEnabled: true,
+      shortcuts: [
+        { id: 'voicespeed', label: 'Blind Voice Speed Date' },
+        { id: 'dailyreels', label: 'Daily Activity Reels' },
+      ],
+    };
+    return { status: 200, data: health };
+  }
+
   if (path.startsWith('/api/voice-speed')) {
     const person = state.people[0];
     const queue = state.ui.empty || !person

@@ -764,6 +764,16 @@ export async function clearReelMatch(userId: string, otherUserId: string) {
   return getDailyReels(userId);
 }
 
+export async function listReelMatchesForHealth(userId: string): Promise<string | null> {
+  const rows = await runWithSystem(() => listReelMatches(userId));
+  const latest = rows
+    .filter((row) => row.status === 'active' || row.status === 'vault')
+    .map((row) => row.createdAt)
+    .sort()
+    .pop();
+  return latest || null;
+}
+
 export async function deleteVideoDiscoveryForUser(userId: string): Promise<void> {
   await runWithSystem(async () => {
     if (usePostgres()) {

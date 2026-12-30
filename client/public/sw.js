@@ -18,7 +18,9 @@ self.addEventListener('push', (event) => {
 
   const silent = payload.silent === '1';
   // Slight phone vibration when allowed
-  const vibratePattern = !silent && payload.vibrate === '1' ? [90, 50, 90, 50, 110] : undefined;
+  const vibratePattern = !silent && payload.vibrate === '1'
+    ? (payload.type === 'match_health_alarm' ? [400, 120, 400, 120, 400, 120, 600] : [90, 50, 90, 50, 110])
+    : undefined;
   const tag =
     payload.type === 'chat_disinterest'
       ? `disinterest-${Date.now()}`
@@ -28,7 +30,9 @@ self.addEventListener('push', (event) => {
           ? `interest-${Date.now()}`
           : payload.type === 'buzz_match' || payload.type === 'buzz_accepted'
             ? `match-${Date.now()}`
-            : `hookup-${Date.now()}`;
+            : payload.type === 'match_health_alarm'
+              ? 'match-health-alarm'
+              : `hookup-${Date.now()}`;
 
   event.waitUntil(
     self.registration.showNotification(payload.title, {
@@ -44,7 +48,9 @@ self.addEventListener('push', (event) => {
           ? `/home?open=chat&disinterest=1&other=${encodeURIComponent(payload.otherUserId)}`
           : payload.type === 'texting_help_sos' || payload.type === 'buzz_incoming'
             ? '/home'
-            : '/',
+            : payload.type === 'match_health_alarm'
+              ? '/dashboard'
+              : '/',
         type: payload.type,
       },
     })

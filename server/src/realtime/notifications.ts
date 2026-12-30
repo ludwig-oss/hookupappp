@@ -235,6 +235,17 @@ export function notifyLawyerRoom(
   list.forEach((res) => sendEvent(res, 'date_lawyer', data));
 }
 
+/** Dating health alarm while the app is open. */
+export function notifyMatchHealthAlarm(
+  recipientUserId: string,
+  payload: { percent: number; zone: string; title: string; body: string }
+): void {
+  const list = connections.get(recipientUserId);
+  if (!list?.length) return;
+  const data = { type: 'match_health_alarm', ...payload };
+  list.forEach((res) => sendEvent(res, 'match_health_alarm', data));
+}
+
 /** Send a keep-alive comment so the connection is not dropped by proxies. */
 export function keepAlive(): void {
   connections.forEach((list) => {

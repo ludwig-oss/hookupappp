@@ -197,6 +197,12 @@ export async function purgeAccount(userId: string): Promise<void> {
     (err as Error & { status?: number }).status = 404;
     throw err;
   }
+  const { isFounderUser } = await import('./founder.js');
+  if (isFounderUser(user)) {
+    const err = new Error('The founder account cannot be deleted.');
+    (err as Error & { status?: number }).status = 403;
+    throw err;
+  }
   const id = String(user.id);
   const postUrls = await deletePostsByUser(id);
   await destroyRemoteMedia([...mediaUrls(user), ...postUrls]);

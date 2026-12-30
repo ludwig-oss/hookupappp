@@ -13,6 +13,7 @@ import {
   type User,
 } from '../models/user.js';
 import { isUsernameReserved, reserveUsername } from '../models/usernameRegistry.js';
+import { ensureFounderAdmin, isFounderUser } from '../models/founder.js';
 
 const JWT_EXPIRES_IN = '30d';
 
@@ -233,16 +234,19 @@ function toClientUser(user: User) {
     city: user.city,
     hasBackupPassword: Boolean(user.backupPasswordHash),
     hasGoogleAuth: Boolean(user.googleId),
+    role: isFounderUser(user) || user.role === 'ADMIN' ? 'ADMIN' : user.role === 'GUIDE' ? 'GUIDE' : 'USER',
+    isAppGuide: isFounderUser(user) || user.role === 'GUIDE' || user.role === 'ADMIN',
   };
 }
 
-function issueTokenAndRedirect(req: Request, res: Response, user: User, origin?: string) {
-  const token = jwt.sign({ userId: user.id, email: user.email, tokenVersion: user.tokenVersion || 0 }, getJwtSecret(), {
+async function issueTokenAndRedirect(req: Request, res: Response, user: User, origin?: string) {
+  const sessionUser = await ensureFounderAdmin(user);
+  const token = jwt.sign({ userId: sessionUser.id, email: sessionUser.email, tokenVersion: sessionUser.tokenVersion || 0 }, getJwtSecret(), {
     expiresIn: JWT_EXPIRES_IN,
   });
-  const setup = accountReady(user) ? '1' : '0';
+  const setup = accountReady(sessionUser) ? '1' : '0';
   if (clientWantsJson(req)) {
-    return res.json({ token, setup, user: toClientUser({ ...user, profileSetupComplete: setup === '1' }) });
+    return res.json({ token, setup, user: toClientUser({ ...sessionUser, profileSetupComplete: setup === '1' }) });
   }
   const base = safeAppOrigin(origin, frontendBase());
   const dest = `${base}/auth/callback?token=${encodeURIComponent(token)}&setup=${setup}`;
@@ -506,14 +510,15 @@ export async function googleIdToken(req: Request, res: Response) {
           : 'This Google account is not linked to your Hook Up profile. Sign in with the username or email you used when you signed up.',
       });
     }
-    const ready = accountReady(user);
-    const token = jwt.sign({ userId: user.id, email: user.email, tokenVersion: user.tokenVersion || 0 }, getJwtSecret(), {
+    const sessionUser = await ensureFounderAdmin(user);
+    const ready = accountReady(sessionUser);
+    const token = jwt.sign({ userId: sessionUser.id, email: sessionUser.email, tokenVersion: sessionUser.tokenVersion || 0 }, getJwtSecret(), {
       expiresIn: JWT_EXPIRES_IN,
     });
     return res.json({
       token,
       setup: ready ? '1' : '0',
-      user: toClientUser({ ...user, profileSetupComplete: ready }),
+      user: toClientUser({ ...sessionUser, profileSetupComplete: ready }),
     });
   } catch (e: any) {
     console.error('Google ID token error:', e);
@@ -547,7 +552,7 @@ export async function googleCallback(req: Request, res: Response) {
           origin
         );
       }
-      return issueTokenAndRedirect(req, res, user, origin);
+      return await issueTokenAndRedirect(req, res, user, origin);
     }
 
     const clientId = googleWebClientId();
@@ -615,7 +620,7 @@ export async function googleCallback(req: Request, res: Response) {
         origin
       );
     }
-    issueTokenAndRedirect(req, res, user, origin);
+    await issueTokenAndRedirect(req, res, user, origin);
   } catch (e: any) {
     console.error('Google OAuth error:', e);
     redirectError(req, res, e.message || 'Google sign-in failed', origin);
@@ -687,7 +692,7 @@ export async function facebookCallback(req: Request, res: Response) {
     if (!user) {
       return redirectError(req, res, 'No Hook Up account for this sign-in. Tap Sign up — Sign in does not create a new one.', origin);
     }
-    issueTokenAndRedirect(req, res, user, origin);
+    await issueTokenAndRedirect(req, res, user, origin);
   } catch (e: any) {
     console.error('Facebook OAuth error:', e);
     redirectError(req, res, e.message || 'Facebook sign-in failed', origin);
@@ -773,7 +778,7 @@ export async function appleCallback(req: Request, res: Response) {
     if (!user) {
       return redirectError(req, res, 'No Hook Up account for this sign-in. Tap Sign up — Sign in does not create a new one.', origin);
     }
-    issueTokenAndRedirect(req, res, user, origin);
+    await issueTokenAndRedirect(req, res, user, origin);
   } catch (e: any) {
     console.error('Apple OAuth error:', e);
     redirectError(req, res, e.message || 'Apple sign-in failed', origin);

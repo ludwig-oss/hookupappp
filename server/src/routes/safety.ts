@@ -69,14 +69,15 @@ import {
 } from '../controllers/personalSafetyController.js';
 import { authenticateToken } from '../middleware/auth.js';
 import type { AuthRequest } from '../middleware/auth.js';
-import { isAdminUserId } from '../middleware/requireAdmin.js';
+import { resolveRole } from '../models/roles.js';
 
 const router = express.Router();
 
 router.use(authenticateToken);
 
-router.get('/is-admin', (req: AuthRequest, res) => {
-  res.json({ isAdmin: isAdminUserId(req.userId) });
+router.get('/is-admin', async (req: AuthRequest, res) => {
+  const role = await resolveRole(req.userId);
+  res.json({ isAdmin: role === 'ADMIN' });
 });
 
 // Emergency Contacts

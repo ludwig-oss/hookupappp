@@ -21,6 +21,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { uploadImage, uploadMedia, isRemoteMediaUrl } from '../utils/storage.js';
 import { stripExactLocation } from '../utils/locationPrivacy.js';
 import { signedMediaPath } from '../utils/signedMedia.js';
+import { publicRoleFields } from '../models/roles.js';
 import { inferMediaTypeFromUrl } from '../utils/mediaType.js';
 import {
   isValidDescriptor,
@@ -292,8 +293,7 @@ export const getUserProfile = async (req: Request, res: Response) => {
       roadmapGoals: Array.isArray((user as any).roadmapGoals) ? (user as any).roadmapGoals : [],
       freeTonightUntil: (user as any).freeTonightUntil ?? null,
       freeTonightActivity: (user as any).freeTonightActivity ?? null,
-      role: (user as any).role === 'GUIDE' || (user as any).role === 'ADMIN' ? (user as any).role : 'USER',
-      isAppGuide: (user as any).role === 'GUIDE' || (user as any).role === 'ADMIN',
+      ...publicRoleFields(user),
       createdAt: ownPhotoLock?.createdAt,
       photoLock: ownPhotoLock ?? undefined,
       hasBackupPassword: viewingOwnProfile ? Boolean(backupPasswordHash) : undefined,

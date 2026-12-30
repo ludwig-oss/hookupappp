@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 import type { AuthRequest } from '../middleware/auth.js';
 import { getAllUsers, getUserById, updateUserProfile } from '../models/user.js';
 import { normalizeRole, resolveRole, type AppRole } from '../models/roles.js';
+import { isFounderUser } from '../models/founder.js';
 import { listFeatureFeedback, updateFeatureFeedback, type FeedbackStatus } from '../models/featureFeedback.js';
 import { getAllReports, updateReportStatus } from '../models/reports.js';
 import { listSupportTickets } from '../models/supportConcierge.js';
@@ -32,7 +33,7 @@ export async function searchUsersForRoles(req: Request, res: Response) {
         name: user.name,
         email: user.email,
         username: user.username,
-        role: normalizeRole(user.role),
+        role: isFounderUser(user) ? 'ADMIN' : normalizeRole(user.role),
       }));
     res.json({ users: matches });
   } catch (error: any) {
@@ -48,7 +49,7 @@ export async function setUserRole(req: Request, res: Response) {
     if (role === 'ADMIN') return res.status(400).json({ error: 'Admin role is reserved for the founder account list.' });
     const target = await getUserById(targetId);
     if (!target) return res.status(404).json({ error: 'User not found' });
-    if (normalizeRole(target.role) === 'ADMIN') {
+    if (normalizeRole(target.role) === 'ADMIN' || isFounderUser(target)) {
       return res.status(400).json({ error: 'Founder admin accounts cannot be changed here.' });
     }
     const updated = await updateUserProfile(targetId, { role: role === 'GUIDE' ? 'GUIDE' : 'USER' });

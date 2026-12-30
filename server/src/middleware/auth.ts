@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import { dbContext, runWithSystem } from '../db/context.js';
 import { getUserById } from '../models/user.js';
+import { ensureFounderAdmin, isFounderUser } from '../models/founder.js';
 
 function getJwtSecret(): string {
   const secret = process.env.JWT_SECRET;
@@ -38,9 +39,10 @@ export const authenticateToken = async (req: AuthRequest, res: Response, next: N
 
     // Suspension gate (serious-users only enforcement)
     try {
-      const u = await runWithSystem(() => getUserById(uid));
+      const loaded = await runWithSystem(() => getUserById(uid));
+      const u = loaded ? await runWithSystem(() => ensureFounderAdmin(loaded)) : loaded;
       const until = u?.suspensionUntil ? new Date(u.suspensionUntil).getTime() : 0;
-      if (until && until > Date.now()) {
+      if (until && until > Date.now() && !isFounderUser(u)) {
         return res.status(403).json({
           error: u?.suspensionReason || 'Account suspended',
           suspensionUntil: u?.suspensionUntil,

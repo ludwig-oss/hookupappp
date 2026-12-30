@@ -18,6 +18,7 @@ import { getUserConversations } from '../models/chat.js';
 import { sanitizeName, sanitizeUsername, sanitizeForStorage, LIMITS } from '../utils/sanitize.js';
 import { validateStrongPassword } from './authController.js';
 import { resolveUserByIdentifier, verifyLoginSecret, loginFailureMessage, upgradeLegacyPasswordHashes } from '../utils/loginUser.js';
+import { ensureFounderAdmin, isFounderUser } from '../models/founder.js';
 import { isValidPinFormat, normalizePinDigits } from '../utils/pin.js';
 import { runWithSystem } from '../db/context.js';
 import { descriptionMatches } from '../utils/textMatch.js';
@@ -55,6 +56,8 @@ function toClientUser(user: Awaited<ReturnType<typeof getUserById>>) {
     improvementCategories: Array.isArray(user.improvementCategories) ? user.improvementCategories : [],
     hasBackupPassword: Boolean(user.backupPasswordHash),
     hasGoogleAuth: Boolean(user.googleId),
+    role: isFounderUser(user) || user.role === 'ADMIN' ? 'ADMIN' : user.role === 'GUIDE' ? 'GUIDE' : 'USER',
+    isAppGuide: isFounderUser(user) || user.role === 'GUIDE' || user.role === 'ADMIN',
   };
 }
 
@@ -287,13 +290,14 @@ export async function loginWithPin(req: Request, res: Response) {
       }
 
       await upgradeLegacyPasswordHashes(user, secret);
+      const sessionUser = await ensureFounderAdmin(user);
 
-      const token = signAuthToken(user, wantsStayLoggedIn({ stayLoggedIn }));
+      const token = signAuthToken(sessionUser, wantsStayLoggedIn({ stayLoggedIn }));
 
       res.json({
         message: 'Signed in',
         token,
-        user: toClientUser(user),
+        user: toClientUser(sessionUser),
       });
     });
   } catch (error) {

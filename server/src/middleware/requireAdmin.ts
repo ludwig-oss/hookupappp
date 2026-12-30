@@ -2,9 +2,11 @@ import { Response, NextFunction } from 'express';
 import type { AuthRequest } from './auth.js';
 import { dbContext } from '../db/context.js';
 import { getUserById } from '../models/user.js';
+import { isFounderUser, isFounderUserId } from '../models/founder.js';
 
 export function isAdminUserId(userId: string | undefined): boolean {
   if (!userId) return false;
+  if (isFounderUserId(userId)) return true;
   const ids = (process.env.ADMIN_USER_IDS || '')
     .split(',')
     .map((s) => s.trim())
@@ -26,7 +28,7 @@ export const requireAdmin = async (req: AuthRequest, res: Response, next: NextFu
   }
   if (userId) {
     const user = await getUserById(userId);
-    if (user?.role === 'ADMIN') {
+    if (user?.role === 'ADMIN' || isFounderUser(user)) {
       return dbContext.run({ mode: 'system' }, () => next());
     }
   }

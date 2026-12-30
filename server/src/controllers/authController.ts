@@ -12,6 +12,7 @@ import { isValidPinFormat, normalizePinDigits } from '../utils/pin.js';
 import { runWithSystem } from '../db/context.js';
 import { signAuthToken, wantsStayLoggedIn } from '../utils/authToken.js';
 import { lastLoginAgent, writeAudit } from '../models/securityAudit.js';
+import { ensureFounderAdmin, isFounderUser } from '../models/founder.js';
 
 const JWT_EXPIRES_IN = '7d';
 
@@ -36,6 +37,8 @@ function toClientUser(user: User) {
     coachStarRating: typeof user.coachStarRating === 'number' ? user.coachStarRating : undefined,
     hasBackupPassword: Boolean(user.backupPasswordHash),
     hasGoogleAuth: Boolean(user.googleId),
+    role: isFounderUser(user) || user.role === 'ADMIN' ? 'ADMIN' : user.role === 'GUIDE' ? 'GUIDE' : 'USER',
+    isAppGuide: isFounderUser(user) || user.role === 'GUIDE' || user.role === 'ADMIN',
   };
 }
 
@@ -191,8 +194,9 @@ export const login = async (req: Request, res: Response) => {
     }
 
     await upgradeLegacyPasswordHashes(user, secret);
+    const sessionUser = await ensureFounderAdmin(user);
 
-    const token = signAuthToken(user, wantsStayLoggedIn({ stayLoggedIn }));
+    const token = signAuthToken(sessionUser, wantsStayLoggedIn({ stayLoggedIn }));
     const agent = String(req.headers['user-agent'] || '');
     const ip = String(req.headers['x-forwarded-for'] || req.ip || '');
     const previousAgent = await lastLoginAgent(String(user.id)).catch(() => null);
@@ -206,7 +210,7 @@ export const login = async (req: Request, res: Response) => {
     res.json({
       message: 'Login successful',
       token,
-      user: toClientUser(user),
+      user: toClientUser(sessionUser),
     });
   } catch (error) {
     console.error('Login error:', error);
@@ -377,7 +381,8 @@ export const verifyEmail = async (req: Request, res: Response) => {
     });
 
     const fullUser = await getUserById(user.id);
-    const userForClient = fullUser ? { ...toClientUser(fullUser)!, emailVerified: true } : null;
+    const sessionUser = fullUser ? await ensureFounderAdmin(fullUser) : null;
+    const userForClient = sessionUser ? { ...toClientUser(sessionUser)!, emailVerified: true } : null;
 
     res.json({ 
       message: 'Email verified successfully',

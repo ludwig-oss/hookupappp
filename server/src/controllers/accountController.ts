@@ -45,6 +45,7 @@ export async function deleteAccount(req: AuthRequest, res: Response) {
   } catch (err) {
     const status = (err as { status?: number })?.status;
     if (status === 404) return res.status(404).json({ error: 'Account not found' });
+    if (status === 403) return res.status(403).json({ error: err instanceof Error ? err.message : 'Forbidden' });
     console.error('Delete account error:', err);
     return res.status(500).json({ error: 'Could not delete the account. Try again.' });
   }

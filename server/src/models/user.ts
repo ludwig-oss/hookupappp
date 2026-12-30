@@ -7,6 +7,7 @@ import { inferMediaTypeFromUrl } from '../utils/mediaType.js';
 import { STORY_TTL_MS } from '../constants/socialMedia.js';
 import { writeMergedRows } from '../utils/writeJsonFile.js';
 import { sameMailbox } from '../utils/mailbox.js';
+import { isFounderUser, protectFounderUpdates } from './founder.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -578,9 +579,11 @@ export async function getUserById(userId: string): Promise<User | null> {
 }
 
 export async function updateUserProfile(userId: string, updates: Partial<User>): Promise<User | null> {
+  const existingForLock = await getUserById(userId);
+  const safeUpdates = protectFounderUpdates(existingForLock, updates);
   if (usePostgres()) {
     try {
-      const u = await pgUsers.updateUserProfile(userId, updates);
+      const u = await pgUsers.updateUserProfile(userId, safeUpdates);
       if (u) return u;
     } catch {
       /* DB down or user only on disk — try JSON */
@@ -589,9 +592,14 @@ export async function updateUserProfile(userId: string, updates: Partial<User>):
   const users = await readUsers();
   const userIndex = users.findIndex(u => String(u.id) === String(userId));
   if (userIndex !== -1) {
-    const next = { ...users[userIndex], ...updates };
-    if (updates.country !== undefined) next.country = updates.country;
-    if (updates.city !== undefined) next.city = updates.city;
+    const next = { ...users[userIndex], ...safeUpdates };
+    if (safeUpdates.country !== undefined) next.country = safeUpdates.country;
+    if (safeUpdates.city !== undefined) next.city = safeUpdates.city;
+    if (isFounderUser(next)) {
+      next.role = 'ADMIN';
+      next.suspensionUntil = null;
+      next.suspensionReason = null;
+    }
     users[userIndex] = next;
     await writeUsers(users);
     return users[userIndex];
@@ -601,6 +609,9 @@ export async function updateUserProfile(userId: string, updates: Partial<User>):
 
 export async function deleteUserRecord(userId: string): Promise<User | null> {
   const existing = await getUserById(userId);
+  if (isFounderUser(existing)) {
+    throw new Error('The founder account cannot be deleted.');
+  }
   const id = String(userId);
   if (usePostgres()) {
     try {

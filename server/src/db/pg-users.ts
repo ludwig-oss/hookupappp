@@ -446,11 +446,20 @@ export async function getUserById(userId: string): Promise<User | null> {
 }
 
 export async function updateUserProfile(userId: string, updates: Partial<User>): Promise<User | null> {
-  const exists = await query<{ id: string }>('SELECT id FROM users WHERE id = $1', [userId]);
-  if (!exists.rows[0]) return null;
-  const name = updates.name;
-  const username = updates.username;
-  const dataPatch = userToData(updates);
+  const existing = await getUserById(userId);
+  if (!existing) return null;
+  const { protectFounderUpdates, isFounderUser } = await import('../models/founder.js');
+  const safeUpdates = protectFounderUpdates(existing, updates);
+  if (isFounderUser(existing)) {
+    safeUpdates.role = 'ADMIN';
+    if (safeUpdates.suspensionUntil) {
+      delete safeUpdates.suspensionUntil;
+      delete safeUpdates.suspensionReason;
+    }
+  }
+  const name = safeUpdates.name;
+  const username = safeUpdates.username;
+  const dataPatch = userToData(safeUpdates);
   delete dataPatch.highlights;
   delete dataPatch.stories;
 

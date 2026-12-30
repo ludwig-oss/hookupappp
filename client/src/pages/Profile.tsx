@@ -26,6 +26,8 @@ import PartnershipRoadmapPanel from '../components/PartnershipRoadmapPanel';
 import { partnershipLabel } from '../lib/partnership';
 import '../components/PartnershipSuite.css';
 import DailyMomentumBar from '../components/DailyMomentumBar';
+import MatchHealthBar from '../components/health/MatchHealthBar';
+import SharedStreaksWidget from '../components/streaks/SharedStreaksWidget';
 import { endSession } from '../lib/endSession';
 import { prepareAndUploadFile } from '../lib/uploadMedia';
 import { MEDIA_FILE_ACCEPT, isProbablyImageFile, isProbablyVideoFile } from '../lib/compressVideo';
@@ -62,7 +64,15 @@ function buildSessionProfile(user: {
   };
 }
 
-const Profile = ({ embedded = false }: { embedded?: boolean }) => {
+const Profile = ({
+  embedded = false,
+  onOpenMatchHealth,
+  onOpenStreaks,
+}: {
+  embedded?: boolean;
+  onOpenMatchHealth?: () => void;
+  onOpenStreaks?: () => void;
+}) => {
   const { user, logout, updateUser } = useContext(AuthContext);
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -831,6 +841,12 @@ const Profile = ({ embedded = false }: { embedded?: boolean }) => {
               </div>
               {isOwnProfile ? <DailyMomentumBar profile /> : null}
               </div>
+              {isOwnProfile ? (
+                <div className="profile-status-stack">
+                  <MatchHealthBar onOpen={() => (onOpenMatchHealth ? onOpenMatchHealth() : navigate('/dashboard', { state: { openWidget: 'matchhealth' } }))} />
+                  <SharedStreaksWidget compact onOpen={() => (onOpenStreaks ? onOpenStreaks() : navigate('/dashboard', { state: { openWidget: 'streaks' } }))} />
+                </div>
+              ) : null}
               {!isOwnProfile ? (
                 <UgcSafetyActions userId={viewingUserId} onBlocked={() => navigate('/home')} />
               ) : null}

@@ -507,7 +507,10 @@ const Dashboard = () => {
     if (state.openWidget === 'chat') {
       if (state.openChatWithUserId) setOpenChatWithUserId(state.openChatWithUserId);
       setOpenWidget('chat');
+      return;
     }
+    setActiveTab(tabForWidget(state.openWidget));
+    setOpenWidget(state.openWidget);
   }, [location.state]);
 
   useEffect(() => {
@@ -875,7 +878,11 @@ const Dashboard = () => {
         </div>
       ) : activeTab === 'Profile' ? (
         <div className="app-profile-embed">
-          <Profile embedded />
+          <Profile
+            embedded
+            onOpenMatchHealth={() => openWidgetFromHome('matchhealth')}
+            onOpenStreaks={() => openWidgetFromHome('streaks')}
+          />
         </div>
       ) : (
         <p className="app-stage-placeholder">

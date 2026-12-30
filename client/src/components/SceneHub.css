@@ -85,6 +85,18 @@
   flex-wrap: wrap;
 }
 
+.profile-status-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px 0 4px;
+}
+
+.profile-status-stack .match-health-bar,
+.profile-status-stack .shared-streaks {
+  margin: 0;
+}
+
 .momentum-bar-profile {
   max-width: 168px;
   margin: 0;

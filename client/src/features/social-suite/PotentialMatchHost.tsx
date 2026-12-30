@@ -18,7 +18,7 @@ export default function PotentialMatchHost() {
       const button = (event.target as HTMLElement | null)?.closest('button[data-potential-pass]') as HTMLButtonElement | null;
       if (!button) return;
       const userId = button.getAttribute('data-potential-pass');
-      if (!userId) return;
+      if (!userId || userId.startsWith('demo-')) return;
       event.preventDefault();
       event.stopPropagation();
       pendingButton.current = button;

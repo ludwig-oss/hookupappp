@@ -21,6 +21,7 @@ import { sceneHubAPI } from '../../api/sceneHub';
 import GrowthAllyPanel from '../GrowthAllyPanel';
 import CircleOverlapModal from '../CircleOverlapModal';
 import type { VibeUser } from '../../api/vibe';
+import { demoNearbyUsers, isDemoNearbyId } from '../../lib/demoNearby';
 
 const locationApi = {
   getMyLocation: () => connectionsAPI.getMyLocation(),
@@ -111,6 +112,8 @@ const ConnectionsWidget = () => {
   const [buzzPage, setBuzzPage] = useState(0);
   const [vibeUsers, setVibeUsers] = useState<VibeUser[]>([]);
   const [vibeLabel, setVibeLabel] = useState('');
+  const [demoPassed, setDemoPassed] = useState<string[]>([]);
+  const [demoSent, setDemoSent] = useState<string[]>([]);
 
   useEffect(() => {
     const onQueue = (event: Event) => {
@@ -449,6 +452,12 @@ const ConnectionsWidget = () => {
 
   const handleSendBuzz = async (toUserId: string) => {
     if (!user?.id) return;
+    if (isDemoNearbyId(toUserId)) {
+      setDemoSent((current) => (current.includes(toUserId) ? current : [...current, toUserId]));
+      setComfortingMessage('Demo interest saved for this session. Nothing was sent to a real account.');
+      setTimeout(() => setComfortingMessage(null), 4000);
+      return;
+    }
     const incoming = buzzes.received.some((b) => b.fromUserId === toUserId && b.status === 'pending');
     if (!location && !incoming) {
       setError('Turn on location (or wait a moment for GPS) to show interest to nearby people.');
@@ -497,6 +506,12 @@ const ConnectionsWidget = () => {
   };
 
   const handlePassNearby = (personId: string) => {
+    if (isDemoNearbyId(personId)) {
+      setDemoPassed((current) => (current.includes(personId) ? current : [...current, personId]));
+      setComfortingMessage('Passed. The next demo person can fill this slot.');
+      setTimeout(() => setComfortingMessage(null), 2500);
+      return;
+    }
     markProximityBannerShown('nearby-match', personId);
     void sceneHubAPI.recordMissed(personId).catch(() => undefined);
     setComfortingMessage('Passed. The next person nearby can fill this slot.');
@@ -546,7 +561,11 @@ const ConnectionsWidget = () => {
     }
   };
 
-  const visibleNearbyUsers = nearbyUsers.filter((u) => {
+  const nearbyWithDemo = [
+    ...demoNearbyUsers().filter((person) => !demoPassed.includes(person.id) && !demoSent.includes(person.id)),
+    ...nearbyUsers.filter((person) => !isDemoNearbyId(person.id)),
+  ];
+  const visibleNearbyUsers = nearbyWithDemo.filter((u) => {
     void handledRev;
     // Pending incoming belongs in the accept list only — not “show interest” nearby
     if (buzzes.received.some((b) => b.fromUserId === u.id && b.status === 'pending')) return false;
@@ -590,7 +609,7 @@ const ConnectionsWidget = () => {
         </div>
       );
     }
-    if (alreadyBuzzed) {
+    if (alreadyBuzzed || demoSent.includes(personId)) {
       return <span style={{ fontSize: '12px', color: '#9ca3af', fontFamily: 'Orbitron, monospace' }}>{copy.interestSentLabel}</span>;
     }
     return (
@@ -678,7 +697,7 @@ const ConnectionsWidget = () => {
   };
 
   const renderNearbyList = () => {
-    if (!location) {
+    if (!location && visibleNearbyUsers.length === 0 && pendingBuzzNotNearby.length === 0) {
       return (
         <p style={{ color: '#9ca3af', fontSize: '12px', fontFamily: 'Orbitron, monospace', textAlign: 'center', padding: '12px 0' }}>
           Turn on location above to see who&apos;s nearby.
@@ -789,6 +808,7 @@ const ConnectionsWidget = () => {
                     {nearbyUser.username ? `@${nearbyUser.username}` : nearbyUser.name || 'Nearby match'}
                     {nearbyUser.isVerified && <span className="verified-badge">Verified</span>}
                     {nearbyUser.relationshipIntentLabel && <span className="intent-badge">{nearbyUser.relationshipIntentLabel}</span>}
+                    {isDemoNearbyId(nearbyUser.id) && <span className="intent-badge">Demo</span>}
                   </div>
                   {nearbyUser.voicePrompt?.url && (
                     <div className="voice-prompt-player">
@@ -796,10 +816,10 @@ const ConnectionsWidget = () => {
                     </div>
                   )}
                   <div className="nearby-person-status" style={{ fontSize: '11px', color: nearbyUser.isOnline ? '#10b981' : '#9ca3af', marginTop: 4 }}>
-                    {nearbyUser.isOnline ? 'Active nearby · your type' : 'Recently nearby · your type'}
+                    {isDemoNearbyId(nearbyUser.id) ? 'Demo nearby · session only' : nearbyUser.isOnline ? 'Active nearby · your type' : 'Recently nearby · your type'}
                   </div>
                   <SpotlightLines card={spotlights[nearbyUser.id]} />
-                  <CircleOverlapModal userId={String(nearbyUser.id)} />
+                  {!isDemoNearbyId(nearbyUser.id) ? <CircleOverlapModal userId={String(nearbyUser.id)} /> : null}
                   <div className="comfort-pass-connect">
                     <button type="button" data-potential-pass={String(nearbyUser.id)} onClick={() => handlePassNearby(String(nearbyUser.id))}>Pass</button>
                     <button type="button" onClick={() => handleSendBuzz(String(nearbyUser.id))}>Connect</button>
@@ -807,10 +827,12 @@ const ConnectionsWidget = () => {
                 </div>
               </div>
               {renderPersonActions(nearbyUser.id)}
+              {!isDemoNearbyId(nearbyUser.id) ? (
               <UgcSafetyActions
                 userId={nearbyUser.id}
                 onBlocked={(id) => setNearbyUsers((current) => current.filter((person) => person.id !== id))}
               />
+              ) : null}
             </div>
           ))}
         </div>

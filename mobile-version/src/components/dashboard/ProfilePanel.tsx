@@ -21,10 +21,14 @@ import { displayFirstName } from '../../lib/displayName';
 import { pickAndUploadLibrary } from '../../lib/uploadMedia';
 import { useAuth } from '../../state/AuthContext';
 import { DailyMomentumBar } from './DailyMomentumBar';
+import { MatchHealthBar } from './MatchHealthPanel';
+import { sharedStreaksAPI } from '../../api/sharedStreaks';
 
 type Props = {
   onSignOut: () => void;
   onOpenSettings: () => void;
+  onOpenMatchHealth?: () => void;
+  onOpenStreaks?: () => void;
 };
 
 const COUNTRY_TO_ISO: Record<string, string> = {
@@ -42,7 +46,7 @@ function flagCode(country: string): string | null {
   return key ? COUNTRY_TO_ISO[key] ?? null : null;
 }
 
-export function ProfilePanel({ onSignOut, onOpenSettings }: Props) {
+export function ProfilePanel({ onSignOut, onOpenSettings, onOpenMatchHealth, onOpenStreaks }: Props) {
   const { user, updateUser } = useAuth();
   const [profile, setProfile] = useState<ProfileData | null>(null);
   const [nameDraft, setNameDraft] = useState(displayFirstName(user?.name));
@@ -58,6 +62,7 @@ export function ProfilePanel({ onSignOut, onOpenSettings }: Props) {
   const [reportsOpen, setReportsOpen] = useState(false);
   const [friendsOpen, setFriendsOpen] = useState(false);
   const [applyOpen, setApplyOpen] = useState(false);
+  const [streakLine, setStreakLine] = useState('Open Shared Streaks');
 
   const load = useCallback(async () => {
     if (!user?.id) return;
@@ -91,6 +96,13 @@ export function ProfilePanel({ onSignOut, onOpenSettings }: Props) {
     }
     setLoading(false);
   }, [user?.id, updateUser]);
+
+  useEffect(() => {
+    sharedStreaksAPI.dashboard().then((data) => {
+      const lead = (data.streaks || []).find((card) => card.streak.status === 'active');
+      setStreakLine(lead ? `${lead.partner.name} · ${lead.streak.streakCount}🔥` : `${data.monthActivityCount || 0} this month`);
+    }).catch(() => setStreakLine('Open Shared Streaks'));
+  }, []);
 
   useEffect(() => {
     void load();
@@ -238,6 +250,11 @@ export function ProfilePanel({ onSignOut, onOpenSettings }: Props) {
           </Pressable>
           <DailyMomentumBar />
         </View>
+        <MatchHealthBar onOpen={() => onOpenMatchHealth?.()} />
+        <Pressable onPress={() => onOpenStreaks?.()} style={styles.streakTeaser}>
+          <Text style={styles.streakTeaserTitle}>Shared Streaks</Text>
+          <Text style={styles.streakTeaserMeta}>{streakLine}</Text>
+        </Pressable>
         <View style={styles.avatarActions}>
           <Pressable style={styles.cyanBtn} onPress={() => void changePhoto()} disabled={uploading}>
             <Text style={styles.cyanBtnText}>{uploading ? 'LOADING' : 'CHANGE'}</Text>
@@ -445,6 +462,15 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     minHeight: 236,
   },
+  streakTeaser: {
+    borderWidth: 1,
+    borderColor: '#ff8fab',
+    borderRadius: 12,
+    padding: 10,
+    marginBottom: 10,
+  },
+  streakTeaserTitle: { color: '#fff', fontWeight: '700' },
+  streakTeaserMeta: { color: '#d1d5db', marginTop: 4, fontSize: 12 },
   glow: {
     position: 'absolute',
     width: 200,

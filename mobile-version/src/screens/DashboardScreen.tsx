@@ -321,7 +321,14 @@ export function DashboardScreen() {
     }
     if (openWidget === 'trialdate') return <TrialDateScreen challengeId={trialDateId} />;
     if (activeTab === 'Profile') {
-      return <ProfilePanel onSignOut={logout} onOpenSettings={() => openFeature('settings')} />;
+      return (
+        <ProfilePanel
+          onSignOut={logout}
+          onOpenSettings={() => openFeature('settings')}
+          onOpenMatchHealth={() => openFeature('matchhealth')}
+          onOpenStreaks={() => openFeature('streaks')}
+        />
+      );
     }
     return (
       <View style={styles.placeholder}>

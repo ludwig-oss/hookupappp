@@ -15,17 +15,20 @@ export type WidgetId =
   | 'settings'
   | 'blueprint'
   | 'roadmap'
-  | 'streaks';
+  | 'streaks'
+  | 'emoji'
+  | 'voicespeed';
 
 export type MainTab = 'Connections' | 'Feed' | 'Communications' | 'Profile';
 
-export const RELATIONSHIP_LOCKED: WidgetId[] = ['activity', 'connections', 'highlights', 'datematch'];
+export const RELATIONSHIP_LOCKED: WidgetId[] = ['activity', 'connections', 'highlights', 'datematch', 'voicespeed'];
 
 export function tabForWidget(id: WidgetId): MainTab {
   switch (id) {
     case 'lovefeed':
       return 'Feed';
     case 'chat':
+    case 'emoji':
     case 'advice':
     case 'confession':
     case 'activity':

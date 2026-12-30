@@ -49,6 +49,8 @@ import ChatCapacityBanner from '../components/ChatCapacityBanner';
 import DailyMomentumBar from '../components/DailyMomentumBar';
 import SharedStreaksWidget from '../components/streaks/SharedStreaksWidget';
 import SharedStreaksPanel from '../components/streaks/SharedStreaksPanel';
+import EmojiChallengePanel from '../components/emoji/EmojiChallengePanel';
+import VoiceSpeedDatePanel from '../components/voice/VoiceSpeedDatePanel';
 import LiveScenePanel from '../components/LiveScenePanel';
 import NearbyHintBanner from '../components/NearbyHintBanner';
 import AppNavDrawer, { type DrawerAction } from '../components/AppNavDrawer';
@@ -69,7 +71,7 @@ import { relationshipAPI } from '../api/relationship';
 import { datingBattleAPI } from '../api/datingBattle';
 import './Dashboard.css';
 
-type WidgetId = 'activity' | 'compatibility' | 'connections' | 'highlights' | 'lovefeed' | 'advice' | 'confession' | 'chat' | 'events' | 'help' | 'safety' | 'datematch' | 'scout' | 'blueprint' | 'roadmap' | 'streaks' | null;
+type WidgetId = 'activity' | 'compatibility' | 'connections' | 'highlights' | 'lovefeed' | 'advice' | 'confession' | 'chat' | 'events' | 'help' | 'safety' | 'datematch' | 'scout' | 'blueprint' | 'roadmap' | 'streaks' | 'emoji' | 'voicespeed' | null;
 type MainTab = 'Studio' | 'Connections' | 'Feed' | 'Communications' | 'Profile';
 
 function tabForWidget(id: Exclude<WidgetId, null>): MainTab {
@@ -77,6 +79,7 @@ function tabForWidget(id: Exclude<WidgetId, null>): MainTab {
     case 'lovefeed':
       return 'Feed';
     case 'chat':
+    case 'emoji':
     case 'advice':
     case 'confession':
     case 'activity':
@@ -89,6 +92,7 @@ function tabForWidget(id: Exclude<WidgetId, null>): MainTab {
     case 'roadmap':
       return 'Profile';
     case 'streaks':
+    case 'voicespeed':
       return 'Connections';
     default:
       return 'Connections';
@@ -103,7 +107,7 @@ function tabHomeWidget(tab: MainTab, inRelationship: boolean): WidgetId {
   return inRelationship ? null : 'connections';
 }
 
-const RELATIONSHIP_LOCKED: Array<Exclude<WidgetId, null>> = ['activity', 'connections', 'highlights', 'datematch'];
+const RELATIONSHIP_LOCKED: Array<Exclude<WidgetId, null>> = ['activity', 'connections', 'highlights', 'datematch', 'voicespeed'];
 
 const Dashboard = () => {
   const { user, logout, updateUser } = useContext(AuthContext);
@@ -803,6 +807,22 @@ const Dashboard = () => {
               />
             )}
             {openWidget === 'streaks' && <SharedStreaksPanel />}
+            {openWidget === 'emoji' && (
+              <EmojiChallengePanel
+                onOpenChat={(userId) => {
+                  setOpenChatWithUserId(userId);
+                  setOpenWidget('chat');
+                }}
+              />
+            )}
+            {openWidget === 'voicespeed' && (
+              <VoiceSpeedDatePanel
+                onOpenChat={(userId) => {
+                  setOpenChatWithUserId(userId);
+                  setOpenWidget('chat');
+                }}
+              />
+            )}
             {openWidget === 'blueprint' && <CoupleBlueprintPanel />}
             {openWidget === 'roadmap' && (
               <PartnershipRoadmapPanel

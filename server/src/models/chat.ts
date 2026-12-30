@@ -78,6 +78,8 @@ export async function ensureMatchConversation(
     const { maybeStartBlindMode, recordMessageOnState } = await import('./connectionMechanics.js');
     await maybeStartBlindMode(fromUserId, toUserId);
     await recordMessageOnState(fromUserId, toUserId, seeded);
+    const { startEmojiChallenge } = await import('./emojiChallenge.js');
+    await startEmojiChallenge(fromUserId, toUserId, 'new_match');
   } catch (err) {
     console.error('conversation state after match seed:', err);
   }

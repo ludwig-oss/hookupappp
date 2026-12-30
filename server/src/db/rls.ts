@@ -590,6 +590,33 @@ CREATE POLICY shared_activity_months_read ON shared_activity_months FOR SELECT U
 DROP POLICY IF EXISTS shared_activity_months_write ON shared_activity_months;
 CREATE POLICY shared_activity_months_write ON shared_activity_months FOR ALL USING (app_rls_bypass()) WITH CHECK (app_rls_bypass());
 
+ALTER TABLE emoji_chat_challenges ENABLE ROW LEVEL SECURITY;
+ALTER TABLE emoji_chat_challenges FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS emoji_chat_challenges_rw ON emoji_chat_challenges;
+CREATE POLICY emoji_chat_challenges_rw ON emoji_chat_challenges FOR ALL USING (
+  app_rls_bypass() OR user_a = app_current_user_id() OR user_b = app_current_user_id()
+) WITH CHECK (
+  app_rls_bypass() OR user_a = app_current_user_id() OR user_b = app_current_user_id()
+);
+
+ALTER TABLE voice_speed_queue ENABLE ROW LEVEL SECURITY;
+ALTER TABLE voice_speed_queue FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS voice_speed_queue_rw ON voice_speed_queue;
+CREATE POLICY voice_speed_queue_rw ON voice_speed_queue FOR ALL USING (
+  app_rls_bypass() OR user_id = app_current_user_id()
+) WITH CHECK (
+  app_rls_bypass() OR user_id = app_current_user_id()
+);
+
+ALTER TABLE voice_speed_sessions ENABLE ROW LEVEL SECURITY;
+ALTER TABLE voice_speed_sessions FORCE ROW LEVEL SECURITY;
+DROP POLICY IF EXISTS voice_speed_sessions_rw ON voice_speed_sessions;
+CREATE POLICY voice_speed_sessions_rw ON voice_speed_sessions FOR ALL USING (
+  app_rls_bypass() OR user_a = app_current_user_id() OR user_b = app_current_user_id()
+) WITH CHECK (
+  app_rls_bypass() OR user_a = app_current_user_id() OR user_b = app_current_user_id()
+);
+
 CREATE OR REPLACE FUNCTION app_append_post_comment(p_post_id TEXT, p_comment JSONB) RETURNS BOOLEAN AS $$
 DECLARE
   actor TEXT;

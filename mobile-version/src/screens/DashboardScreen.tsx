@@ -30,6 +30,8 @@ import { shell } from '../components/dashboard/chrome';
 import { RELATIONSHIP_LOCKED, tabForWidget, tabHomeWidget, type MainTab, type WidgetId } from '../components/dashboard/types';
 import { BlueprintPanel, RoadmapPanel } from '../components/dashboard/BlueprintPanels';
 import { StreaksPanel } from '../components/dashboard/StreaksPanel';
+import { EmojiChallengePanel } from '../components/dashboard/EmojiChallengePanel';
+import { VoiceSpeedDatePanel } from '../components/dashboard/VoiceSpeedDatePanel';
 import { isDemoMode } from '../demo/mode';
 
 const DOCK: Array<{ id: MainTab; icon: string; label: string }> = [
@@ -70,6 +72,8 @@ const DRAWER: Array<{
     title: 'Dates & Blueprints',
     items: [
       { id: 'chat', icon: '💬', label: 'Communication' },
+      { id: 'emoji', icon: '😊', label: 'Emoji-Only Challenge' },
+      { id: 'voicespeed', icon: '🎙️', label: 'Blind Voice Speed Date' },
       { id: 'datematch', icon: '⚔️', label: 'Weekly date' },
       { id: 'blueprint', icon: '💞', label: 'Couple Blueprint & Financial Split Simulator' },
     ],
@@ -275,6 +279,8 @@ export function DashboardScreen() {
     if (openWidget === 'blueprint') return <BlueprintPanel />;
     if (openWidget === 'roadmap') return <RoadmapPanel />;
     if (openWidget === 'streaks') return <StreaksPanel />;
+    if (openWidget === 'emoji') return <EmojiChallengePanel onOpenChat={openChat} />;
+    if (openWidget === 'voicespeed') return <VoiceSpeedDatePanel onOpenChat={openChat} />;
     if (activeTab === 'Profile') {
       return <ProfilePanel onSignOut={logout} onOpenSettings={() => openFeature('settings')} />;
     }

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import { chatAPI, icebreakerMatchId, type ChatIntent, type Conversation, type IcebreakerPrompt, type Message } from '../../api/chat';
+import { chatAPI, icebreakerMatchId, isEmojiOnlyMessage, type ChatIntent, type Conversation, type EmojiChallengeStatus, type IcebreakerPrompt, type Message } from '../../api/chat';
 import { formatAxiosError } from '../../lib/apiError';
 import { UgcSafetyActions } from '../UgcSafetyActions';
 import { Field, Hint, NeonButton, Notice, PanelTitle, StageFrame, shell } from './chrome';
@@ -35,6 +35,7 @@ export function ChatPanel({
   const [buttonPrompt, setButtonPrompt] = useState<IcebreakerPrompt | null>(null);
   const [buttonBusy, setButtonBusy] = useState(false);
   const [buttonNote, setButtonNote] = useState('');
+  const [emojiChallenge, setEmojiChallenge] = useState<EmojiChallengeStatus | null>(null);
 
   const loadList = useCallback(async () => {
     setLoading(true);
@@ -58,6 +59,7 @@ export function ChatPanel({
       try {
         const res = await chatAPI.getConversation(otherId, userId);
         setMessages(res.messages || []);
+        setEmojiChallenge(res.emojiChallenge ?? null);
         try {
           const matchId = icebreakerMatchId(userId, otherId);
           const current = await chatAPI.getIcebreaker(matchId);
@@ -100,11 +102,17 @@ export function ChatPanel({
   const send = async () => {
     if (!threadId || !draft.trim()) return;
     const content = draft.trim();
+    if (emojiChallenge?.active && !isEmojiOnlyMessage(content)) {
+      setError('Emoji-Only Challenge is on. Send emojis only until this round ends.');
+      return;
+    }
     setDraft('');
     try {
-      await chatAPI.sendMessage(threadId, content, userId);
+      const sent = await chatAPI.sendMessage(threadId, content, userId);
+      if (sent.emojiChallenge) setEmojiChallenge(sent.emojiChallenge);
       const fresh = await chatAPI.getConversation(threadId, userId);
       setMessages(fresh.messages || []);
+      setEmojiChallenge(fresh.emojiChallenge ?? sent.emojiChallenge ?? null);
       const current = await chatAPI.getIcebreaker(icebreakerMatchId(userId, threadId));
       setButtonPrompt(current.prompt);
     } catch (err) {
@@ -156,6 +164,7 @@ export function ChatPanel({
           ))}
         </View>
         {error ? <Notice tone="danger">{error}</Notice> : null}
+        {emojiChallenge?.active ? <Notice>{emojiChallenge.banner || 'Emoji-Only Challenge: emojis only this round.'}</Notice> : null}
         <View style={styles.hostCard}>
           <Text style={styles.hostKicker}>The Button</Text>
           <Text style={styles.hostQuestion}>
@@ -225,8 +234,21 @@ export function ChatPanel({
             void chatAPI.muteUser(threadId).catch((err) => setError(formatAxiosError(err, 'Could not mute.')));
           }}
         />
-        <Field placeholder="Message" value={draft} onChangeText={setDraft} />
-        <NeonButton label="Send" onPress={() => void send()} disabled={!draft.trim()} />
+        {emojiChallenge?.active ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
+            {['😀', '😍', '🔥', '😂', '🥰', '😅', '🤔', '👍', '🎉', '💬'].map((emoji) => (
+              <Pressable key={emoji} onPress={() => setDraft((prev) => `${prev}${emoji}`)}>
+                <Text style={{ fontSize: 22 }}>{emoji}</Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
+        <Field
+          placeholder={emojiChallenge?.active ? 'Emojis only this round...' : 'Message'}
+          value={draft}
+          onChangeText={(value) => setDraft(emojiChallenge?.active ? value.replace(/[A-Za-z0-9]/g, '') : value)}
+        />
+        <NeonButton label="Send" onPress={() => void send()} disabled={!draft.trim() || Boolean(emojiChallenge?.active && !isEmojiOnlyMessage(draft))} />
       </StageFrame>
     );
   }

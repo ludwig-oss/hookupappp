@@ -536,7 +536,22 @@ export function respondToDemo(config: InternalAxiosRequestConfig): DemoResult {
         if (message.fromUserId === otherUserId && message.toUserId === draft.me.id) message.read = true;
       }
     });
-    return { status: 200, data: { messages } };
+    const human = messages.filter((message) => message.fromUserId && message.content).length;
+    return {
+      status: 200,
+      data: {
+        messages,
+        emojiChallenge: human < 6
+          ? {
+              active: true,
+              remaining: Math.max(1, 6 - human),
+              endsAt: new Date(Date.now() + 1800000).toISOString(),
+              reason: 'new_match',
+              banner: `Emoji-Only Challenge: you can only communicate with emojis this round. ${Math.max(1, 6 - human)} messages left, then normal text unlocks.`,
+            }
+          : { active: false, remaining: 0, endsAt: null, reason: null, banner: null },
+      },
+    };
   }
   if ((path === '/api/chat/block' || path === '/api/chat/mute' || path === '/api/chat/unmatch') && method === 'post') {
     const otherId = text(body.blockedUserId) || text(body.mutedUserId) || text(body.unmatchedUserId);
@@ -593,6 +608,13 @@ export function respondToDemo(config: InternalAxiosRequestConfig): DemoResult {
       return { status: 403, data: { error: 'Messaging is off. You blocked or unmatched this person in the demo.' } };
     }
     const content = text(body.content).trim();
+    const emojiOnly = !content || (!/[A-Za-z0-9]/.test(content) && /\p{Extended_Pictographic}/u.test(content));
+    if (!emojiOnly && !content.startsWith('data:')) {
+      const threadCount = state.messages.filter((message) => message.toUserId === toUserId || message.fromUserId === toUserId).length;
+      if (threadCount < 6) {
+        return { status: 400, data: { error: 'Emoji-Only Challenge is on. Send emojis only until this round ends.', code: 'EMOJI_ONLY' } };
+      }
+    }
     const mine = {
       id: demoId('msg'),
       fromUserId: state.me.id,
@@ -1047,6 +1069,88 @@ export function respondToDemo(config: InternalAxiosRequestConfig): DemoResult {
         message: 'Safety actions stay inside the demo.',
       },
     };
+  }
+
+  if (path.startsWith('/api/voice-speed')) {
+    const person = state.people[0];
+    const queue = state.ui.empty || !person
+      ? []
+      : [
+          { userId: person.id, displayName: 'Mystery voice', label: 'niche', labelText: 'Niche Match', score: 42, shared: ['coffee'], city: person.city || null, hasVoicePrompt: false },
+          { userId: state.people[1]?.id || person.id, displayName: 'Mystery voice', label: 'trending', labelText: 'Trending / Hot', score: 36, shared: [], city: null, hasVoicePrompt: true },
+          { userId: state.people[2]?.id || person.id, displayName: 'Mystery voice', label: 'new', labelText: 'New', score: 20, shared: [], city: null, hasVoicePrompt: false },
+        ];
+    const session = {
+      id: 'demo-voice',
+      status: 'live',
+      label: 'niche',
+      labelText: 'Niche Match',
+      startedAt: new Date().toISOString(),
+      endsAt: new Date(Date.now() + 180000).toISOString(),
+      msRemaining: 180000,
+      myClip: null,
+      theirClip: null,
+      myLike: null,
+      theirLike: null,
+      revealed: false,
+      theirVoiceUrl: null,
+      partner: { id: person?.id || 'demo', name: 'Mystery voice', profilePicture: null },
+    };
+    if (path === '/api/voice-speed/emoji-challenges' && method === 'get') {
+      return {
+        status: 200,
+        data: {
+          challenges: person
+            ? [{
+                active: true,
+                remaining: 6,
+                endsAt: new Date(Date.now() + 1800000).toISOString(),
+                reason: 'new_match',
+                banner: 'Emoji-Only Challenge: you can only communicate with emojis this round. 6 messages left, then normal text unlocks.',
+                otherUserId: person.id,
+                name: person.name,
+                profilePicture: person.profilePicture || null,
+              }]
+            : [],
+        },
+      };
+    }
+    if (path === '/api/voice-speed/radio' && method === 'get') {
+      return { status: 200, data: { queue, session: null, historyCount: 0 } };
+    }
+    if (path === '/api/voice-speed/start' && method === 'post') {
+      return { status: 200, data: { queue, session, historyCount: 0 } };
+    }
+    if (path.endsWith('/clip') && method === 'post') {
+      return { status: 200, data: { queue, session: { ...session, myClip: text(body.clip) || 'data:audio/webm;base64,AA==', theirClip: 'data:audio/webm;base64,AA==', status: 'deciding' }, historyCount: 0 } };
+    }
+    if (path.endsWith('/decide') && method === 'post') {
+      const like = Boolean(body.like);
+      return {
+        status: 200,
+        data: {
+          queue,
+          session: like
+            ? { ...session, status: 'matched', myLike: true, theirLike: true, revealed: false, myClip: 'data:audio/webm;base64,AA==', theirClip: 'data:audio/webm;base64,AA==' }
+            : null,
+          historyCount: 1,
+        },
+      };
+    }
+    if (path === '/api/voice-speed/skip' && method === 'post') {
+      return { status: 200, data: { queue: queue.slice(1), session, historyCount: 1 } };
+    }
+    if (path.endsWith('/reveal') && method === 'post') {
+      return {
+        status: 200,
+        data: {
+          queue,
+          session: { ...session, status: 'matched', revealed: true, partner: { id: person?.id || 'demo', name: person?.name || 'Match', profilePicture: person?.profilePicture || null } },
+          historyCount: 1,
+        },
+      };
+    }
+    return { status: 200, data: { queue, session: null, historyCount: 0 } };
   }
 
   if (path.startsWith('/api/streaks')) {

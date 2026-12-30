@@ -76,6 +76,22 @@ export interface Conversation {
   mechanics?: import('./mechanics').ConversationMechanics;
 }
 
+export interface EmojiChallengeStatus {
+  active: boolean;
+  remaining: number;
+  endsAt: string | null;
+  reason: 'new_match' | 'periodic' | null;
+  banner: string | null;
+}
+
+export function isEmojiOnlyMessage(content: string): boolean {
+  const raw = String(content || '').trim();
+  if (!raw || raw.startsWith('data:') || raw.startsWith('{') || raw.startsWith('HOOKUPGIF:')) return false;
+  const stripped = raw.replace(/\s/g, '');
+  if (!stripped || /[A-Za-z0-9]/.test(stripped)) return false;
+  return /\p{Extended_Pictographic}/u.test(stripped);
+}
+
 export type ChatIntent = 'serious' | 'casual' | 'friends';
 
 export interface User {
@@ -91,7 +107,7 @@ export const chatAPI = {
     content: string,
     fromUserId: string,
     icebreaker?: { kind: 'photo' | 'prompt'; ref: string; label: string; mediaUrl?: string | null }
-  ): Promise<{ message: Message; replyDeadline?: ReplyDeadlineStatus }> => {
+  ): Promise<{ message: Message; replyDeadline?: ReplyDeadlineStatus; emojiChallenge?: EmojiChallengeStatus }> => {
     const response = await axios.post(`${API_URL}/send`, { toUserId, content, fromUserId, icebreaker });
     return response.data;
   },
@@ -112,6 +128,7 @@ export const chatAPI = {
     roulettePostId?: string | null;
     dateLock?: Conversation['dateLock'];
     mechanics?: Conversation['mechanics'];
+    emojiChallenge?: EmojiChallengeStatus;
   }> => {
     const response = await axios.get(`${API_URL}/conversation/${otherUserId}`, { params: { userId } });
     return response.data;

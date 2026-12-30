@@ -1,0 +1,117 @@
+.voice-radio,
+.emoji-challenge-panel {
+  margin: 10px 12px 16px;
+  padding: 14px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 143, 171, 0.35);
+  background: rgba(12, 8, 24, 0.78);
+  color: #fff;
+  font-family: Orbitron, 'Segoe UI', sans-serif;
+}
+
+.voice-radio h2,
+.emoji-challenge-panel h2 {
+  margin: 0 0 8px;
+  font-size: 14px;
+  letter-spacing: 0.04em;
+}
+
+.voice-radio-meta,
+.emoji-challenge-panel p {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: #d1d5db;
+  font-family: 'Segoe UI', sans-serif;
+}
+
+.voice-radio-stage,
+.voice-radio-card,
+.emoji-challenge-card {
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.voice-radio-blind {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle, #3b1d2e, #120814);
+  font-size: 32px;
+  margin: 8px auto;
+}
+
+.voice-radio-label {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  color: #120814;
+  background: #ff8fab;
+}
+
+.voice-radio-label.trending { background: #fbbf24; }
+.voice-radio-label.niche { background: #67e8f9; }
+.voice-radio-label.new { background: #86efac; }
+
+.voice-radio-actions,
+.voice-radio-queue {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.voice-radio button,
+.emoji-challenge-panel button {
+  border: 0;
+  border-radius: 999px;
+  padding: 8px 12px;
+  background: #ff4d8d;
+  color: #fff;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 12px;
+}
+
+.voice-radio button.ghost,
+.emoji-challenge-panel button.ghost {
+  background: transparent;
+  border: 1px solid rgba(255, 143, 171, 0.45);
+}
+
+.voice-radio audio,
+.voice-radio-stage audio {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.emoji-only-banner {
+  margin: 8px 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 77, 141, 0.16);
+  border: 1px solid rgba(255, 143, 171, 0.45);
+  color: #ffe4ee;
+  font-size: 13px;
+}
+
+.emoji-only-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 12px 0;
+}
+
+.emoji-only-strip button {
+  border: 0;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  font-size: 20px;
+  padding: 4px 6px;
+  cursor: pointer;
+}

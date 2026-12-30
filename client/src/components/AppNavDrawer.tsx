@@ -47,6 +47,8 @@ const SECTIONS: Array<{ id: string; title: string; items: Item[] }> = [
     title: 'Dates & Blueprints',
     items: [
       { id: 'chat', icon: '💬', label: 'Communication', action: { type: 'widget', id: 'chat' }, lockId: 'chat' },
+      { id: 'emoji', icon: '😊', label: 'Emoji-Only Challenge', action: { type: 'widget', id: 'emoji' }, lockId: 'emoji' },
+      { id: 'voicespeed', icon: '🎙️', label: 'Blind Voice Speed Date', action: { type: 'widget', id: 'voicespeed' }, lockId: 'voicespeed' },
       { id: 'datematch', icon: '⚔️', label: 'Date Arena', action: { type: 'widget', id: 'datematch' }, lockId: 'datematch' },
       { id: 'blueprint', icon: '💞', label: 'Couple Blueprint & Financial Split Simulator', action: { type: 'widget', id: 'blueprint' }, lockId: 'blueprint' },
     ],

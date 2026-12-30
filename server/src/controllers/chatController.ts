@@ -135,6 +135,15 @@ export const sendMessage = async (req: Request, res: Response) => {
       }
     }
 
+    if (!icebreaker) {
+      try {
+        const { assertEmojiChallengeAllows } = await import('../models/emojiChallenge.js');
+        await assertEmojiChallengeAllows(userId, toUserId, content);
+      } catch (err) {
+        return res.status(400).json({ error: err instanceof Error ? err.message : 'Emoji-Only Challenge is on.', code: 'EMOJI_ONLY' });
+      }
+    }
+
     const dateLock = await (await import('../models/dateMatch.js')).getDateChatLock(userId, toUserId);
     if (dateLock.locked) {
       return res.status(403).json({
@@ -188,6 +197,8 @@ export const sendMessage = async (req: Request, res: Response) => {
     }
     void import('../models/circlePrivacy.js').then(({ recordInteraction }) => recordInteraction(userId, toUserId, 'chat')).catch(() => undefined);
     await recordMessageOnState(userId, toUserId, message, icebreaker);
+    const { noteEmojiChallengeMessage } = await import('../models/emojiChallenge.js');
+    const emojiChallenge = await noteEmojiChallengeMessage(userId, toUserId, content, message.kind);
 
     notifyNewMessage(toUserId, { fromUserId: userId, conversationId: userId, messageId: message.id });
     sendPushToUser(toUserId, {
@@ -199,7 +210,7 @@ export const sendMessage = async (req: Request, res: Response) => {
     void maybeWarnDisinterest(userId, toUserId).catch((err) => console.error('Disinterest analysis:', err));
 
     const replyDeadline = await getReplyStatusForConversation(userId, toUserId);
-    res.json({ message, replyDeadline });
+    res.json({ message, replyDeadline, emojiChallenge });
   } catch (error) {
     console.error('Send message error:', error);
     res.status(500).json({ error: 'Internal server error' });
@@ -250,6 +261,8 @@ export const getConversationMessages = async (req: Request, res: Response) => {
     const { getHoldBetween } = await import('../models/singleAgain.js');
     const hold = await getHoldBetween(userId, otherUserId);
     const mechanics = await publicConversationMeta(userId, otherUserId);
+    const { getEmojiChallenge } = await import('../models/emojiChallenge.js');
+    const emojiChallenge = await getEmojiChallenge(userId, otherUserId);
     const maskedMessages = mechanics.blind.active
       ? messages
       : messages;
@@ -264,6 +277,7 @@ export const getConversationMessages = async (req: Request, res: Response) => {
       rouletteOwner: hold.isRoulette && hold.ownerUserId === userId,
       roulettePostId: hold.record?.postId || null,
       mechanics,
+      emojiChallenge,
     });
   } catch (error) {
     console.error('Get conversation error:', error);

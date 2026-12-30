@@ -203,6 +203,10 @@ export async function purgeAccount(userId: string): Promise<void> {
   await deleteProductExtrasForUser(id).catch(() => undefined);
   const { deleteSharedStreaksForUser } = await import('./sharedStreaks.js');
   await deleteSharedStreaksForUser(id).catch(() => undefined);
+  const { deleteEmojiChallengesForUser } = await import('./emojiChallenge.js');
+  await deleteEmojiChallengesForUser(id).catch(() => undefined);
+  const { deleteVoiceSpeedForUser } = await import('./voiceSpeedDate.js');
+  await deleteVoiceSpeedForUser(id).catch(() => undefined);
   if (user.username) await releaseUsername(user.username, id).catch(() => undefined);
   for (const fileName of JSON_STORES) {
     await stripJsonStore(fileName, id);

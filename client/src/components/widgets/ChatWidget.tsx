@@ -1,7 +1,8 @@
 import { useState, useEffect, useContext, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AuthContext } from '../../context/AuthContext';
-import { chatAPI, Conversation, Message, ReplyDeadlineStatus, User, ChatIntent, icebreakerMatchId, type IcebreakerPrompt } from '../../api/chat';
+import { chatAPI, Conversation, Message, ReplyDeadlineStatus, User, ChatIntent, icebreakerMatchId, isEmojiOnlyMessage, type IcebreakerPrompt, type EmojiChallengeStatus } from '../../api/chat';
+import '../voice/VoiceSpeedDate.css';
 import { relationshipAPI, RelationshipState } from '../../api/relationship';
 import { profileAPI } from '../../api/profile';
 import { activityAPI } from '../../api/activity';
@@ -178,6 +179,7 @@ const ChatWidget = ({
     return () => window.removeEventListener('chat:show-archived', showArchived);
   }, []);
   const [mechanics, setMechanics] = useState<ConversationMechanics | null>(null);
+  const [emojiChallenge, setEmojiChallenge] = useState<EmojiChallengeStatus | null>(null);
   const [icebreakerOptions, setIcebreakerOptions] = useState<IcebreakerOption[]>([]);
   const [selectedIcebreaker, setSelectedIcebreaker] = useState<IcebreakerOption | null>(null);
   const [showDateInvite, setShowDateInvite] = useState(false);
@@ -646,6 +648,7 @@ const ChatWidget = ({
       setRoulettePostId(data.roulettePostId || null);
       setMessages(data.messages);
       setMechanics(data.mechanics ?? null);
+      setEmojiChallenge(data.emojiChallenge ?? null);
       setSelectedIcebreaker(null);
       if (data.mechanics?.needsIcebreaker) {
         mechanicsAPI.icebreakerOptions(otherUserId).then((opts) => {
@@ -847,7 +850,11 @@ const ChatWidget = ({
         setError('Tap a photo or prompt to start this chat.');
         return;
       }
-      const { message, replyDeadline: nextDeadline } = await chatAPI.sendMessage(
+      if (emojiChallenge?.active && !selectedIcebreaker && !isEmojiOnlyMessage(content)) {
+        setError('Emoji-Only Challenge is on. Send emojis only until this round ends.');
+        return;
+      }
+      const { message, replyDeadline: nextDeadline, emojiChallenge: nextEmoji } = await chatAPI.sendMessage(
         selectedUserId,
         content,
         user.id,
@@ -858,6 +865,7 @@ const ChatWidget = ({
       setMessages((prev) => [...prev, message]);
       if (messages.length + 1 >= 4) requestReviewMilestone('chat');
       if (nextDeadline) setReplyDeadline(nextDeadline);
+      if (nextEmoji) setEmojiChallenge(nextEmoji);
       await loadConversations();
       void refreshButtonAnswers(selectedUserId);
       if (!content.startsWith('data:') && !parseChatGif(content) && !meetupDismissedForChat && MEETUP_KEYWORDS.test(content)) {
@@ -905,11 +913,13 @@ const ChatWidget = ({
             return;
           }
           setReplyDeadline(data.replyDeadline ?? null);
+          setMessages(data.messages);
+          setEmojiChallenge(data.emojiChallenge ?? null);
           if (showConnectionJourney) refreshConnectionJourney();
         })
         .catch(() => {});
     };
-    const id = setInterval(tick, 60_000);
+    const id = setInterval(tick, 8_000);
     return () => clearInterval(id);
   }, [view, selectedUserId, user?.id]);
 
@@ -2539,6 +2549,11 @@ const ChatWidget = ({
                 </button>
               </div>
             )}
+            {emojiChallenge?.active && (
+              <div className="emoji-only-banner" role="status">
+                {emojiChallenge.banner || 'Emoji-Only Challenge: you can only communicate with emojis this round.'}
+              </div>
+            )}
             {mechanics?.blind.active && (
               <div className="chat-focus-banner">
                 <span>Blind Vibe Check — photos stay blurred for {mechanics.blind.revealAfter} messages.</span>
@@ -2764,6 +2779,10 @@ const ChatWidget = ({
               startTab={gifPickerTab}
               onSend={(encoded) => {
                 setShowGifPicker(false);
+                if (emojiChallenge?.active) {
+                  setError('Emoji-Only Challenge is on. Send emojis only until this round ends.');
+                  return;
+                }
                 sendContent(encoded);
               }}
               onInsertEmoji={(emoji) => setInputText((prev) => `${prev}${emoji}`)}
@@ -2780,6 +2799,10 @@ const ChatWidget = ({
               type="button"
               className="chat-toolbar-btn"
               onClick={() => {
+                if (emojiChallenge?.active) {
+                  setError('Emoji-Only Challenge is on. GIFs unlock when the round ends.');
+                  return;
+                }
                 setGifPickerTab('gifs');
                 setShowGifPicker((v) => !(v && gifPickerTab === 'gifs'));
               }}
@@ -2802,7 +2825,7 @@ const ChatWidget = ({
               type="button"
               className={`chat-toolbar-btn ${recordingAudio ? 'recording' : ''}`}
               onClick={recordingAudio ? stopAudioRecording : startAudioRecording}
-              disabled={replyWindowExpired}
+              disabled={replyWindowExpired || Boolean(emojiChallenge?.active)}
               title={recordingAudio ? 'Stop recording' : 'Voice message'}
             >
               {recordingAudio ? '⏹ Stop' : '🎤'}
@@ -2811,7 +2834,7 @@ const ChatWidget = ({
               type="button"
               className={`chat-toolbar-btn ${recordingVideo ? 'recording' : ''}`}
               onClick={recordingVideo ? stopVideoRecording : startVideoRecording}
-              disabled={replyWindowExpired}
+              disabled={replyWindowExpired || Boolean(emojiChallenge?.active)}
               title={recordingVideo ? 'Stop recording' : 'Record short clip (GIF-like)'}
             >
               {recordingVideo ? '⏹ Stop' : '📹'}
@@ -2913,6 +2936,13 @@ const ChatWidget = ({
                 <button type="button" className="chat-ask-button" onClick={() => mechanicsAPI.archive(selectedUserId, 'off_app').then(() => { setView('list'); loadConversations(); })}>Moved off-app</button>
               </>
             )}
+            {emojiChallenge?.active && (
+              <div className="emoji-only-strip" aria-label="Emoji-only replies">
+                {['😀', '😍', '🔥', '😂', '🥰', '😅', '🤔', '👍', '🎉', '💬'].map((emoji) => (
+                  <button key={emoji} type="button" onClick={() => setInputText((prev) => `${prev}${emoji}`)}>{emoji}</button>
+                ))}
+              </div>
+            )}
             <input
               ref={chatInputRef}
               type="text"
@@ -2922,11 +2952,16 @@ const ChatWidget = ({
                   ? 'Chat unlocks on the day of the date'
                   : rouletteHold && !rouletteOwner
                     ? 'On hold until they are ready to chat'
-                    : 'Type a message...'
+                    : emojiChallenge?.active
+                      ? 'Emojis only this round...'
+                      : 'Type a message...'
               }
               value={inputText}
               disabled={Boolean(dateLock?.locked) || (rouletteHold && !rouletteOwner)}
-              onChange={(e) => setInputText(e.target.value)}
+              onChange={(e) => {
+                const next = e.target.value;
+                setInputText(emojiChallenge?.active ? next.replace(/[A-Za-z0-9]/g, '') : next);
+              }}
               onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && handleSend()}
             />
             <button
@@ -2939,7 +2974,8 @@ const ChatWidget = ({
                 Boolean(dateLock?.locked) ||
                 (rouletteHold && !rouletteOwner) ||
                 Boolean(mechanics?.archived) ||
-                Boolean(mechanics?.needsIcebreaker && !selectedIcebreaker)
+                Boolean(mechanics?.needsIcebreaker && !selectedIcebreaker) ||
+                Boolean(emojiChallenge?.active && !isEmojiOnlyMessage(inputText))
               }
             >
               Send

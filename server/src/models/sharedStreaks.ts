@@ -836,6 +836,22 @@ export async function dashboardFor(userId: string) {
     .slice(0, 12);
 
   const mine = activities.filter((row) => row.creatorUserId === userId).slice(0, 20);
+  const featuredIds = new Set([
+    `${month}-two-truths`,
+    `${month}-wyr-friend`,
+    `${month}-wyr-couple`,
+    `${month}-vibe-check`,
+    `${month}-wingman`,
+    `${month}-twenty-q`,
+    `${month}-compat`,
+    `${month}-date-night`,
+    `${month}-gratitude`,
+    `${month}-doodle`,
+  ]);
+  const featured = activities
+    .filter((row) => row.monthBatch === month && row.status === 'approved' && row.source === 'catalog' && PLAYABLE_GAME_KINDS.includes(row.gameKind))
+    .sort((a, b) => Number(featuredIds.has(b.id)) - Number(featuredIds.has(a.id)) || a.title.localeCompare(b.title))
+    .slice(0, 18);
 
   return {
     monthBatch: month,
@@ -844,6 +860,7 @@ export async function dashboardFor(userId: string) {
     streaks: cards,
     community,
     mySuggestions: mine,
+    featured,
   };
 }
 

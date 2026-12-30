@@ -84,6 +84,7 @@ export interface StreakDashboard {
   streaks: StreakCard[];
   community: SharedActivity[];
   mySuggestions: SharedActivity[];
+  featured: SharedActivity[];
 }
 
 export interface PlayState {

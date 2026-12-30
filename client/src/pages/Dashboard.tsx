@@ -48,6 +48,7 @@ import RecapBanner from '../components/recap/RecapBanner';
 import ChatCapacityBanner from '../components/ChatCapacityBanner';
 import DailyMomentumBar from '../components/DailyMomentumBar';
 import SharedStreaksWidget from '../components/streaks/SharedStreaksWidget';
+import SharedStreaksPanel from '../components/streaks/SharedStreaksPanel';
 import LiveScenePanel from '../components/LiveScenePanel';
 import NearbyHintBanner from '../components/NearbyHintBanner';
 import AppNavDrawer, { type DrawerAction } from '../components/AppNavDrawer';
@@ -86,8 +87,9 @@ function tabForWidget(id: Exclude<WidgetId, null>): MainTab {
     case 'help':
     case 'blueprint':
     case 'roadmap':
-    case 'streaks':
       return 'Profile';
+    case 'streaks':
+      return 'Connections';
     default:
       return 'Connections';
   }
@@ -636,7 +638,9 @@ const Dashboard = () => {
       <FeaturePulseCard />
       <ChatCapacityBanner />
       <DailyMomentumBar />
-      <SharedStreaksWidget />
+      {openWidget !== 'streaks' && (
+        <SharedStreaksWidget compact onOpen={() => openWidgetFromHome('streaks')} />
+      )}
       <LiveScenePanel />
       <ComfortViewBoot />
       <NearbyHintBanner />
@@ -798,7 +802,7 @@ const Dashboard = () => {
                 onTextingHelpResumed={() => setResumeTextingHelpId(null)}
               />
             )}
-            {openWidget === 'streaks' && <SharedStreaksWidget expanded />}
+            {openWidget === 'streaks' && <SharedStreaksPanel />}
             {openWidget === 'blueprint' && <CoupleBlueprintPanel />}
             {openWidget === 'roadmap' && (
               <PartnershipRoadmapPanel

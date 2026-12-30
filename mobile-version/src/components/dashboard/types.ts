@@ -14,7 +14,8 @@ export type WidgetId =
   | 'scout'
   | 'settings'
   | 'blueprint'
-  | 'roadmap';
+  | 'roadmap'
+  | 'streaks';
 
 export type MainTab = 'Connections' | 'Feed' | 'Communications' | 'Profile';
 

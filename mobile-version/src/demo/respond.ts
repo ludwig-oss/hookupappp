@@ -1049,6 +1049,115 @@ export function respondToDemo(config: InternalAxiosRequestConfig): DemoResult {
     };
   }
 
+  if (path.startsWith('/api/streaks')) {
+    const partner = state.people[0];
+    const month = new Date().toISOString().slice(0, 7);
+    const featured = [
+      {
+        id: `${month}-wingman`,
+        title: 'Wingman: Rate a Profile Prompt',
+        description: 'Score a dating prompt together and leave one rewrite.',
+        audience: 'friend',
+        category: 'friend',
+        gameKind: 'wingman',
+        monthBatch: month,
+        status: 'approved',
+        source: 'catalog',
+        creatorUserId: null,
+        creatorName: 'Hookup',
+        payload: { prompt: 'The way to my heart is a specific plan, not a vague hangout.' },
+        timesPlayed: 4,
+      },
+      {
+        id: `${month}-compat`,
+        title: 'Compatibility Quiz',
+        description: 'Five lifestyle picks. Your score is how often you match.',
+        audience: 'couple',
+        category: 'game',
+        gameKind: 'compatibility',
+        monthBatch: month,
+        status: 'approved',
+        source: 'catalog',
+        creatorUserId: null,
+        creatorName: 'Hookup',
+        payload: {
+          questions: [
+            { q: 'Ideal Friday', options: ['Night in', 'Night out'] },
+            { q: 'Texting pace', options: ['Fast', 'Slow'] },
+            { q: 'Travel style', options: ['Plan it', 'Wander'] },
+            { q: 'Conflict', options: ['Talk now', 'Cool off'] },
+            { q: 'Money dates', options: ['Split', 'Treat'] },
+          ],
+        },
+        timesPlayed: 3,
+      },
+    ];
+    const dashboard = {
+      monthBatch: month,
+      monthActivityCount: 120,
+      partners: partner
+        ? [{ id: partner.id, name: partner.name, username: partner.username, profilePicture: partner.profilePicture, kinds: ['friend'], reason: 'Inner Circle' }]
+        : [],
+      streaks: partner
+        ? [{
+            streak: {
+              id: 'demo-streak',
+              kind: 'friend',
+              status: 'active',
+              streakCount: 2,
+              longestStreak: 2,
+              freezeTokens: 1,
+              freezeUntil: null,
+              windowExpiresAt: new Date(Date.now() + 20 * 60 * 60 * 1000).toISOString(),
+              recoverUntil: null,
+              previousStreak: 0,
+            },
+            partner: { id: partner.id, name: partner.name, username: partner.username, profilePicture: partner.profilePicture },
+            incoming: false,
+            outgoing: false,
+            frozen: false,
+            recovering: false,
+            urgency: 'calm',
+            msRemaining: 20 * 60 * 60 * 1000,
+            session: { myDone: false, partnerDone: false, myPayload: null, partnerPayload: null, completedAt: null },
+            activity: featured[0],
+          }]
+        : [],
+      community: [],
+      mySuggestions: [],
+      featured,
+    };
+    if (path === '/api/streaks' && method === 'get') return { status: 200, data: dashboard };
+    if (path === '/api/streaks/suggest' && method === 'post') {
+      return { status: 200, data: { activity: { ...featured[0], id: demoId('suggest'), title: text(bodyOf(config).title) || 'Suggested task', status: 'pending', source: 'community' } } };
+    }
+    if (path.endsWith('/play') && method === 'get') {
+      return {
+        status: 200,
+        data: {
+          streak: dashboard.streaks[0]?.streak,
+          activity: featured[0],
+          session: { myDone: false, partnerDone: false, myPayload: null, partnerPayload: null, completedAt: null },
+          reveal: false,
+          recovering: false,
+        },
+      };
+    }
+    if (path.endsWith('/play') && method === 'post') {
+      return {
+        status: 200,
+        data: {
+          streak: dashboard.streaks[0]?.streak,
+          activity: featured[0],
+          session: { myDone: true, partnerDone: false, myPayload: bodyOf(config), partnerPayload: null, completedAt: null },
+          reveal: false,
+          recovering: false,
+        },
+      };
+    }
+    return { status: 200, data: { streak: dashboard.streaks[0]?.streak, ok: true } };
+  }
+
   if (path.startsWith('/api/confession')) {
     return {
       status: 200,

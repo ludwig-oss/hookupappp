@@ -48,8 +48,8 @@ export default function CommunityTaskCreator({ onCreated }: { onCreated: () => v
         }
       }}
     >
-      <h3>Create & Suggest Activity</h3>
-      <p className="streak-meta">Share a friend challenge, date idea, or mini-game. Mods approve it before it hits the community feed.</p>
+      <h3>Suggest an Activity</h3>
+      <p className="streak-meta">Share a friend challenge, date idea, or mini-game. Mods approve it before it is recommended to other friends and couples.</p>
       <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title" maxLength={80} required />
       <textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="How do you play?" rows={3} maxLength={280} required />
       <select value={audience} onChange={(e) => setAudience(e.target.value as StreakKind | 'both')}>

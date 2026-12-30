@@ -30,6 +30,7 @@ export interface DanceMove {
   year: number;
   genres: DanceGenre[];
   cue: string;
+  steps?: string[];
 }
 
 export interface DanceCandidate {

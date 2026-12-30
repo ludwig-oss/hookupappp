@@ -4,7 +4,19 @@ import type { DanceCandidate, DanceMove, DancePairView, DanceState } from '../ap
 const KEY = 'demoDancePair';
 const LOCK_KEY = 'demoDanceLock';
 const TALK_MS = 45_000;
-const FOLLOWUP_MS = 20_000;
+const FOLLOWUP_MS = 10 * 60 * 60 * 1000;
+
+function babySteps(move: DanceMove): string[] {
+  if (move.steps?.length) return move.steps;
+  return [
+    'Stand still. Put your feet a little apart, like two train tracks.',
+    'Bend your knees a tiny bit. Soft knees, not a big squat.',
+    'Listen for the beat. Nod your head: one, two, three, four.',
+    `Now try ${move.name}, very slowly: ${move.cue}`,
+    'Do that same small move four times. Slow is perfect.',
+    'Stop, smile, and ask: want to try this with me?',
+  ];
+}
 
 const GENRE_DEMO: Record<string, string> = {
   afrobeats: 'demo-maya',
@@ -99,7 +111,9 @@ export function demoDanceState(base: DanceState, music?: string): DanceState {
   }
   const freshLock = readLock();
   const pair = readPair();
-  const ticked = pair ? tick(pair) : null;
+  if (pair && (pair.stage === 'done' || pair.stage === 'declined')) writePair(null);
+  const live = readPair();
+  const ticked = live ? tick(live) : null;
   if (ticked) writePair(ticked);
   const genre = music || ticked?.music || 'pop';
   return {
@@ -184,7 +198,7 @@ export function demoMove(base: DanceState, move: DanceMove, theirMove: DanceMove
     pair.stage = 'dance_chat';
     pair.messages.push({
       fromUserId: 'system',
-      text: `Dance suggestions: ${move.name} — ${move.cue} ${theirMove.name} — ${theirMove.cue}`,
+      text: `Baby steps for ${move.name}: ${babySteps(move).join(' ')} Then ${theirMove.name}: ${babySteps(theirMove).join(' ')}`,
       at: new Date().toISOString(),
     });
     return pair;
@@ -252,12 +266,14 @@ export function demoEject(base: DanceState): DanceState {
 
 export function demoFollowup(base: DanceState, continueTalking: boolean): DanceState {
   if (continueTalking) writeLock({ misses: 0, lockedUntil: null });
-  return updateDemoDance(base, (pair) => {
+  const next = updateDemoDance(base, (pair) => {
     pair.myFollowup = continueTalking;
     pair.theirFollowup = continueTalking;
     pair.stage = 'done';
     return pair;
   });
+  writePair(null);
+  return { ...next, pair: next.pair ? { ...next.pair, stage: 'done', myFollowup: continueTalking } : null };
 }
 
 export function demoMiss(base: DanceState): DanceState {

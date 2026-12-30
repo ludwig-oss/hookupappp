@@ -9,7 +9,6 @@ import {
   demoMessage,
   demoMiss,
   demoMove,
-  demoNextDay,
   demoPrompt,
   demoSmoke,
   demoStyle,
@@ -27,6 +26,28 @@ function clock(ms: number): string {
 
 function isDemoId(id?: string | null) {
   return Boolean(id && (id.startsWith('demo-') || id.startsWith('demo-dance-')));
+}
+
+function babySteps(move: DanceMove): string[] {
+  if (move.steps?.length) return move.steps;
+  return [
+    'Stand still. Put your feet a little apart, like two train tracks.',
+    'Bend your knees a tiny bit. Soft knees, not a big squat.',
+    'Listen for the beat. Nod your head: one, two, three, four.',
+    `Now try ${move.name}, very slowly: ${move.cue}`,
+    'Do that same small move four times. Slow is perfect.',
+    'Stop, smile, and ask: want to try this with me?',
+  ];
+}
+
+function hoursLeft(iso: string | null | undefined, now: number): string {
+  if (!iso) return 'about 10 hours';
+  const ms = Math.max(0, new Date(iso).getTime() - now);
+  const totalMin = Math.max(1, Math.ceil(ms / 60_000));
+  const hours = Math.floor(totalMin / 60);
+  const minutes = totalMin % 60;
+  if (hours <= 0) return `${minutes} min`;
+  return `${hours}h ${minutes}m`;
 }
 
 export default function DancePairPanel() {
@@ -196,7 +217,7 @@ export default function DancePairPanel() {
 
           {pair.stage === 'moves' && (
             <div className="challenge-card">
-              <p>Pick a dance move from the 1970s through 2026. Both of you choose.</p>
+              <p>Pick a dance move from the 1970s through 2026. Each move has baby steps, one small action at a time.</p>
               <div className="live-scene-modes">
                 <button type="button" className={decade === 'all' ? 'is-active' : ''} onClick={() => setDecade('all')}>All years</button>
                 {DECADES.map((item) => (
@@ -221,7 +242,11 @@ export default function DancePairPanel() {
                   >
                     <strong>{move.name}</strong>
                     <small>{move.decade} · {move.year}</small>
-                    <span>{move.cue}</span>
+                    <ol className="dance-baby-steps">
+                      {babySteps(move).map((step) => (
+                        <li key={step}>{step}</li>
+                      ))}
+                    </ol>
                   </button>
                 ))}
               </div>
@@ -304,12 +329,11 @@ export default function DancePairPanel() {
 
           {pair.stage === 'breather' && (
             <div className="challenge-card">
-              <p>You will reply later to see if you are a match. Take a breather. Tomorrow we will ask if you want to continue talking.</p>
-              {demo && (
-                <button type="button" onClick={() => apply(demoNextDay(state))}>
-                  It is the next day
-                </button>
-              )}
+              <p>
+                You will reply later to see if you are a match. Take a breather.
+                After clubbing hours and your meetup, in about 10 hours, we will ask if you want to continue talking.
+                Time left: {hoursLeft(pair.followupAt, now)}.
+              </p>
             </div>
           )}
 

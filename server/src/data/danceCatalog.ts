@@ -19,6 +19,7 @@ export interface DanceMove {
   year: number;
   genres: DanceGenre[];
   cue: string;
+  steps: string[];
 }
 
 export const DANCE_GENRES: Array<{ id: DanceGenre; label: string }> = [
@@ -36,7 +37,7 @@ export const DANCE_GENRES: Array<{ id: DanceGenre; label: string }> = [
   { id: 'country', label: 'Country / Line' },
 ];
 
-export const DANCE_MOVES: DanceMove[] = [
+const RAW_DANCE_MOVES: Array<Omit<DanceMove, 'steps'>> = [
   { id: 'hustle', name: 'The Hustle', decade: '1970s', year: 1975, genres: ['disco'], cue: 'Partner steps, turn on the 2, keep it smooth.' },
   { id: 'bus-stop', name: 'Bus Stop', decade: '1970s', year: 1975, genres: ['disco', 'pop'], cue: 'Side step, clap, change direction with the room.' },
   { id: 'the-bump', name: 'The Bump', decade: '1970s', year: 1974, genres: ['disco', 'rnb'], cue: 'Face your partner and bump hips on the beat.' },
@@ -119,6 +120,22 @@ export const DANCE_MOVES: DanceMove[] = [
   { id: 'rnb-2026', name: '2026 Slow Wine', decade: '2020s', year: 2026, genres: ['rnb'], cue: 'Slow hip circle, breathe, stay close but respectful.' },
   { id: 'kpop-2026', name: '2026 Point-and-Go', decade: '2020s', year: 2026, genres: ['kpop'], cue: 'Point, freeze, then travel two steps.' },
 ];
+
+export function babyStepsFor(move: Pick<DanceMove, 'name' | 'cue'>): string[] {
+  return [
+    'Stand still. Put your feet a little apart, like two train tracks.',
+    'Bend your knees a tiny bit. Soft knees, not a big squat.',
+    'Listen for the beat. Nod your head: one, two, three, four.',
+    `Now try ${move.name}, very slowly: ${move.cue}`,
+    'Do that same small move four times. Slow is perfect.',
+    'Stop, smile, and ask: want to try this with me?',
+  ];
+}
+
+export const DANCE_MOVES: DanceMove[] = RAW_DANCE_MOVES.map((move) => ({
+  ...move,
+  steps: babyStepsFor(move),
+}));
 
 export function movesForGenre(genre: string): DanceMove[] {
   const key = genre as DanceGenre;

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { sceneHubAPI, type LiveSceneMode, type LiveSceneStatus, type SceneChallenge, type ScenePerson } from '../api/sceneHub';
 import DancePairPanel from './DancePairPanel';
+import SceneHelpPanel from './SceneHelpPanel';
 import './SceneHub.css';
 
 const MODES: Array<{ id: LiveSceneMode; label: string; hint: string }> = [
@@ -101,6 +102,10 @@ export default function LiveScenePanel() {
                 </div>
               ))}
             </div>
+          )}
+
+          {(mode === 'study' || mode === 'gym' || mode === 'campus' || mode === 'errands') && (
+            <SceneHelpPanel mode={mode} people={people} />
           )}
 
           {mode === 'study' && (

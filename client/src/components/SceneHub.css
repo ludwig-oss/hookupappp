@@ -299,6 +299,15 @@
 }
 .dance-move-list button.is-active { border-color: #ff8fab; background: rgba(255, 107, 157, 0.2); }
 .dance-move-list small, .dance-move-list span { color: #d1d5db; font-size: 11px; }
+.dance-baby-steps {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  color: #e5e7eb;
+  font-size: 11px;
+  line-height: 1.35;
+}
+.scene-help { margin-top: 10px; }
+.scene-help h4 { margin: 0 0 6px; }
 .dance-chat {
   margin-top: 8px;
   padding: 8px;

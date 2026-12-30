@@ -96,8 +96,8 @@ function nowIso(): string {
   return new Date().toISOString();
 }
 
-function tomorrowIso(): string {
-  return new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+function followupIso(): string {
+  return new Date(Date.now() + 10 * 60 * 60 * 1000).toISOString();
 }
 
 function isUserA(pair: DancePair, userId: string): boolean {
@@ -291,7 +291,7 @@ function advance(pair: DancePair): DancePair {
   if (next.stage === 'moves' && next.aMoveId && next.bMoveId) next.stage = 'dance_chat';
   if (next.stage === 'talk' && next.talkEndsAt && new Date(next.talkEndsAt).getTime() <= Date.now()) {
     next.stage = 'breather';
-    next.followupAt = tomorrowIso();
+    next.followupAt = followupIso();
   }
   if (next.stage === 'breather' && next.followupAt && new Date(next.followupAt).getTime() <= Date.now()) {
     next.stage = 'followup';
@@ -402,7 +402,7 @@ export async function chooseDanceMove(userId: string, pairId: string, moveId: st
     const bMove = DANCE_MOVES.find((move) => move.id === next.bMoveId);
     next.messages.push({
       fromUserId: 'system',
-      text: `Dance suggestions: ${aMove?.name || 'your move'} — ${aMove?.cue || ''} ${bMove?.name || 'their move'} — ${bMove?.cue || ''}`,
+      text: `Baby steps for ${aMove?.name || 'your move'}: ${(aMove?.steps || []).join(' ')} Then ${bMove?.name || 'their move'}: ${(bMove?.steps || []).join(' ')}`,
       at: nowIso(),
     });
   }
@@ -454,7 +454,7 @@ export async function ejectDanceTalk(userId: string, pairId: string): Promise<Da
   const pair = await loadPairFor(userId, pairId);
   if (pair.stage !== 'talk') return writePair(pair);
   pair.stage = 'breather';
-  pair.followupAt = tomorrowIso();
+  pair.followupAt = followupIso();
   pair.messages.push({
     fromUserId: 'system',
     text: 'The round ended. You will reply later to see if you are a match. Take a breather.',
